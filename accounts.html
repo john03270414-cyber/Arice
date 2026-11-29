@@ -45,6 +45,7 @@ td input{width:110px;font:inherit;font-size:16px;padding:8px 10px;border-radius:
 .sheet{width:182mm;height:250mm;box-sizing:content-box;display:grid;grid-template-columns:88mm 88mm;grid-template-rows:repeat(5,45mm);gap:5mm 6mm;align-content:start;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
 .sheet:last-child{break-after:auto;page-break-after:auto}
 .card{height:45mm;display:flex;align-items:center;gap:4mm;padding:0 4mm;border:1.2px dashed #777;border-radius:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;background:#fff;font-family:"BiauKai","DFKai-SB","標楷體","TW-Kai","Kaiti TC",serif;color:#000}
+.blank{height:45mm}
 .card .qr{width:33mm;height:33mm;flex:none}.card .qr svg{display:block;width:100%;height:100%}
 .card .tx{flex:1;min-width:0}
 .card .nm{font-size:19pt;font-weight:700;line-height:1.15;margin:0 0 3mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -78,8 +79,8 @@ td input{width:110px;font:inherit;font-size:16px;padding:8px 10px;border-radius:
 <p class="lead">幫學生建帳號，他們就能在補習班平板或家裡的手機、平板登入學習島和勇者衝鋒。登入後會直接進到自己的頁面，紀錄都會回到你的後台。</p>
 <div id="app"><p class="lead">載入中…</p></div>
 <div id="msg" role="status"></div>
-<div class="note">・帳號統一是 <b>a115</b> 加上順序號碼（a11501、a11502…），照學校、名單的順序排。<br>・所有學生第一次都用同一組「通行碼」登入，登入後一定要設定自己的密碼才能進去；設好之後通行碼對他就沒用了，老師也看不到他的新密碼。<br>・學生忘記密碼時按「重設密碼」：他的密碼會變回通行碼，下次登入再重新設定。<br>・還沒設定自己密碼的學生，任何人知道帳號和通行碼都能登入他的帳號，所以帳號卡發下去後請盡快讓學生登入設定。<br>・「停用」後那個學生就登不進去；要再開放就按「重新開通」。<br>・按「列印帳號卡」可以印成小卡（只印已經有帳號的人）：一頁 10 張，學生卡在前，家長卡另起一頁；家長掃卡上的 QR 會自動選好小孩。</div>
-<div id="pbar"><button class="pri" id="printNow">🖨 列印</button><button id="pvClose">✕ 關閉預覽</button><span id="pvCount" style="color:var(--dim);font-size:14px"></span><div class="hint">按「列印」沒有跳出列印畫面的話：點瀏覽器的「分享」鈕 <b>⇧</b> → 往下找「列印」。印表機設定選 A4、縮放 100%。</div></div>
+<div class="note">・帳號統一是 <b>a115</b> 加上順序號碼（a11501、a11502…），照學校、名單的順序排。<br>・所有學生第一次都用同一組「通行碼」登入，登入後一定要設定自己的密碼才能進去；設好之後通行碼對他就沒用了，老師也看不到他的新密碼。<br>・學生忘記密碼時按「重設密碼」：他的密碼會變回通行碼，下次登入再重新設定。<br>・還沒設定自己密碼的學生，任何人知道帳號和通行碼都能登入他的帳號，所以帳號卡發下去後請盡快讓學生登入設定。<br>・「停用」後那個學生就登不進去；要再開放就按「重新開通」。<br>・按「列印帳號卡」可以印成小卡（只印已經有帳號的人）：一頁 10 張，用雙面（長邊翻頁）印：正面學生卡、背面是同一位學生的家長卡；家長掃卡上的 QR 會自動選好小孩。</div>
+<div id="pbar"><button class="pri" id="printNow">🖨 列印</button><button id="pvClose">✕ 關閉預覽</button><span id="pvCount" style="color:var(--dim);font-size:14px"></span><div class="hint">按「列印」沒有跳出列印畫面的話：點瀏覽器的「分享」鈕 <b>⇧</b> → 往下找「列印」。印表機設定選 A4、縮放 100%、<b>雙面（長邊翻頁）</b>：正面學生卡、背面家長卡，剪下來剛好對上。</div></div>
 <div class="cards" id="cards"></div>
 </main>
 <script>
@@ -154,16 +155,19 @@ function render0(){
        :`<button data-mk="${esc(st.id)}" ${A.busy?'disabled':''}>重設密碼</button><button class="warn" data-off="${esc(st.id)}" ${A.busy?'disabled':''}>停用</button>`}</div></td>
      <td>${pOn(st.id)?`${pSetOf(st.id)?'<span class="st ok">家長已設密碼</span>':`<span class="st wait">通行碼 <span class="pw">${esc(A.psec[st.id].pw||'000000')}</span></span>`}<div class="acts" style="margin-top:6px"><button data-pmk="${esc(st.id)}" ${A.busy?'disabled':''}>重設密碼</button><button class="warn" data-poff="${esc(st.id)}" ${A.busy?'disabled':''}>停用</button></div>`:`<span class="st no">${A.psec[st.id]?'已停用':'還沒有'}</span><div class="acts" style="margin-top:6px"><button class="pri" data-pmk="${esc(st.id)}" ${A.busy?'disabled':''}>建立</button></div>`}</td></tr>`}).join('')}
   </tbody></table></div>`;
-  /* 帳號卡：學生卡先印，家長卡另起一頁（方便分開發）；一頁 10 張 */
+  /* 帳號卡：雙面列印用。正面一頁 10 張學生卡，緊接著背面是同一批學生的家長卡，
+     左右對調（長邊翻頁時背面會左右鏡像），剪下來正面學生、背面家長剛好對上；沒有家長帳號的位置留白 */
   const qrOf=url=>{try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:1,margin:2,scalable:true})}catch(e){return ''}};
   const stuQr=qrOf(SITE);
   const card=(nm,qr,acc,pw)=>`<div class="card"><div class="qr">${qr}</div><div class="tx"><div class="nm">${nm}</div><div class="row"><span class="k">帳號：</span>${acc}</div><div class="row"><span class="k">密碼：</span>${pw}</div></div></div>`;
   const big=t=>`<span class="v">${esc(t)}</span>`,txt=t=>`<span class="v t">${esc(t)}</span>`;
   const printed=A.roster.filter(s=>active(s.id));
   const stuCards=printed.map(st=>{const s=secOf(st.id);return card(esc(st.name),stuQr,big(s.code),pwSetOf(st.id)?txt('已自己設定'):big(s.pw))});
-  const parCards=printed.filter(st=>pOn(st.id)).map(st=>{const p=A.psec[st.id];return card(esc(st.name)+'<small>家長</small>',qrOf(SITE+'parent.html?c='+encodeURIComponent(p.code)),txt('掃碼即可'),pSetOf(st.id)?txt('已自己設定'):big(p.pw||''))});
-  const sheets=list=>{let h='';for(let i=0;i<list.length;i+=10)h+=`<div class="sheet">${list.slice(i,i+10).join('')}</div>`;return h};
-  $('#cards').innerHTML=sheets(stuCards)+sheets(parCards);}
+  const parOf=st=>{if(!pOn(st.id))return '<div class="blank"></div>';const p=A.psec[st.id];return card(esc(st.name)+'<small>家長</small>',qrOf(SITE+'parent.html?c='+encodeURIComponent(p.code)),txt('掃碼即可'),pSetOf(st.id)?txt('已自己設定'):big(p.pw||''))};
+  const anyPar=printed.some(st=>pOn(st.id));/* 只要有家長卡就每張正面都配一張背面，頁數才不會錯開 */
+  let pages='';for(let k=0;k<printed.length;k+=10){const grp=printed.slice(k,k+10);pages+=`<div class="sheet">${stuCards.slice(k,k+10).join('')}</div>`;
+    if(anyPar){const back=[];grp.forEach((st,j)=>{back[j^1]=parOf(st)});for(let j=0;j<back.length;j++)if(!back[j])back[j]='<div class="blank"></div>';pages+=`<div class="sheet back">${back.join('')}</div>`}}
+  $('#cards').innerHTML=pages;}
 const msg=t=>{$('#msg').textContent=t};
 function creator(){const ex=firebase.apps.find(a=>a.name==='creator');const app=ex||firebase.initializeApp(ARICE.cfg,'creator');return app.auth()}
 async function make(sid,newCode,skipCheck){const st=A.roster.find(x=>x.id===sid);if(!st)return;
