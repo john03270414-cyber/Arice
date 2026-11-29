@@ -40,26 +40,37 @@ td input{width:110px;font:inherit;font-size:16px;padding:8px 10px;border-radius:
 .acts button{min-height:36px;padding:0 12px;font-size:14px}
 .note{margin-top:16px;color:var(--dim);font-size:14px;line-height:1.8}
 #msg{min-height:24px;color:var(--accent);margin-top:10px}
-.cards{display:none}
+/* 帳號卡：一張卡只有名字、QR code、帳號、密碼。一頁固定 10 張（2×5），
+   內容區 182×245mm，A4 和 Letter 紙都放得下，印表機邊界也不會切到 */
+.sheet{width:182mm;height:250mm;box-sizing:content-box;display:grid;grid-template-columns:88mm 88mm;grid-template-rows:repeat(5,45mm);gap:5mm 6mm;align-content:start;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+.sheet:last-child{break-after:auto;page-break-after:auto}
+.card{height:45mm;display:flex;align-items:center;gap:4mm;padding:0 4mm;border:1.2px dashed #777;border-radius:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;background:#fff;font-family:"BiauKai","DFKai-SB","標楷體","TW-Kai","Kaiti TC",serif;color:#000}
+.card .qr{width:33mm;height:33mm;flex:none}.card .qr svg{display:block;width:100%;height:100%}
+.card .tx{flex:1;min-width:0}
+.card .nm{font-size:19pt;font-weight:700;line-height:1.15;margin:0 0 3mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .nm small{font-size:12pt;font-weight:400;margin-left:1.5mm}
+.card .row{display:flex;align-items:baseline;gap:2mm;margin:1.5mm 0;font-size:12pt;white-space:nowrap}
+.card .k{flex:none}
+.card .v{font:700 16pt "Courier New",Menlo,Consolas,monospace;letter-spacing:.03em}
+.card .v.t{font:12pt "BiauKai","DFKai-SB","標楷體","TW-Kai","Kaiti TC",serif;letter-spacing:0}
+/* 螢幕上：按「列印帳號卡」先開預覽（手機也看得到印出來的樣子） */
+#pbar{display:none}
+@media screen{
+  .cards{display:none}
+  body.pv main>*:not(.cards):not(#pbar){display:none!important}
+  body.pv>*:not(main){display:none!important}
+  body.pv #pbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:sticky;top:0;z-index:5;margin:0 -16px 14px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+  #pbar .hint{flex-basis:100%;color:var(--dim);font-size:14px;line-height:1.6}
+  body.pv .cards{display:block}
+  body.pv .sheet{background:#fff;padding:10mm;margin:0 auto 6mm;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+}
 @media print{
-  /* 一張卡只有：名字、QR code、帳號、密碼。一頁固定 10 張（2×5），
-     內容區 182×245mm，A4 和 Letter 紙都放得下，印表機邊界也不會切到 */
   @page{size:A4;margin:10mm}
   html,body{background:#fff!important;color:#000;margin:0;padding:0}
   body>*:not(main){display:none!important}
   main{max-width:none;margin:0;padding:0!important}main>*:not(.cards){display:none!important}
-  .cards{display:block}
-  .sheet{width:182mm;height:250mm;margin:0 auto;display:grid;grid-template-columns:88mm 88mm;grid-template-rows:repeat(5,45mm);gap:5mm 6mm;align-content:start;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
-  .sheet:last-child{break-after:auto;page-break-after:auto}
-  .card{height:45mm;display:flex;align-items:center;gap:4mm;padding:0 4mm;border:1.2px dashed #777;border-radius:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;font-family:"BiauKai","DFKai-SB","標楷體","TW-Kai","Kaiti TC",serif;color:#000}
-  .card .qr{width:33mm;height:33mm;flex:none}.card .qr svg{display:block;width:100%;height:100%}
-  .card .tx{flex:1;min-width:0}
-  .card .nm{font-size:19pt;font-weight:700;line-height:1.15;margin:0 0 3mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .card .nm small{font-size:12pt;font-weight:400;margin-left:1.5mm}
-  .card .row{display:flex;align-items:baseline;gap:2mm;margin:1.5mm 0;font-size:12pt;white-space:nowrap}
-  .card .k{flex:none}
-  .card .v{font:700 16pt "Courier New",Menlo,Consolas,monospace;letter-spacing:.03em}
-  .card .v.t{font:12pt "BiauKai","DFKai-SB","標楷體","TW-Kai","Kaiti TC",serif;letter-spacing:0}
+  .cards{display:block;zoom:1!important}
+  .sheet{margin:0 auto;padding:0}
 }
 </style></head><body><main>
 <a href="./">← 回首頁</a>
@@ -68,6 +79,7 @@ td input{width:110px;font:inherit;font-size:16px;padding:8px 10px;border-radius:
 <div id="app"><p class="lead">載入中…</p></div>
 <div id="msg" role="status"></div>
 <div class="note">・帳號統一是 <b>a115</b> 加上順序號碼（a11501、a11502…），照學校、名單的順序排。<br>・所有學生第一次都用同一組「通行碼」登入，登入後一定要設定自己的密碼才能進去；設好之後通行碼對他就沒用了，老師也看不到他的新密碼。<br>・學生忘記密碼時按「重設密碼」：他的密碼會變回通行碼，下次登入再重新設定。<br>・還沒設定自己密碼的學生，任何人知道帳號和通行碼都能登入他的帳號，所以帳號卡發下去後請盡快讓學生登入設定。<br>・「停用」後那個學生就登不進去；要再開放就按「重新開通」。<br>・按「列印帳號卡」可以印成小卡（只印已經有帳號的人）：一頁 10 張，學生卡在前，家長卡另起一頁；家長掃卡上的 QR 會自動選好小孩。</div>
+<div id="pbar"><button class="pri" id="printNow">🖨 列印</button><button id="pvClose">✕ 關閉預覽</button><span id="pvCount" style="color:var(--dim);font-size:14px"></span><div class="hint">按「列印」沒有跳出列印畫面的話：點瀏覽器的「分享」鈕 <b>⇧</b> → 往下找「列印」。印表機設定選 A4、縮放 100%。</div></div>
 <div class="cards" id="cards"></div>
 </main>
 <script>
@@ -190,6 +202,10 @@ async function parList(){const list=A.roster.filter(st=>pOn(st.id)).map(st=>({c:
 async function run(f,label){if(A.busy)return;A.busy=true;render();try{await f();msg(label||'完成')}catch(e){console.error(e);msg(e&&e.friendly||('沒有成功：'+((e&&e.code)||e&&e.message||e)))}A.busy=false;render()}
 document.addEventListener('input',e=>{const c=e.target.dataset&&e.target.dataset.code;if(c)A.codes[c]=e.target.value;if(e.target.id==='newName')A.newName=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id==='newSchool')A.newSchool=e.target.value});
+/* 列印預覽：卡片照實際尺寸排，螢幕太窄就整頁縮小顯示（列印時不縮） */
+function fitPv(){const c=$('#cards');if(!document.body.classList.contains('pv'))return;c.style.zoom='';const sh=c.querySelector('.sheet');if(!sh)return;const w=sh.getBoundingClientRect().width,avail=document.documentElement.clientWidth-40;c.style.zoom=w>avail?String(Math.max(.3,avail/w)):''}
+function openPv(){document.body.classList.add('pv');const n=$('#cards').querySelectorAll('.card').length,pg=$('#cards').querySelectorAll('.sheet').length;$('#pvCount').textContent=`共 ${n} 張、${pg} 頁`;scrollTo(0,0);fitPv()}
+addEventListener('resize',fitPv);
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.sch!=null){A.school=t.dataset.sch;render();return}
   if(t.dataset.mk){const sid=t.dataset.mk;const st=A.roster.find(x=>x.id===sid);const s=secOf(sid);
@@ -199,7 +215,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='mkAll'){const todo=A.roster.filter(s=>!secOf(s.id));if(!todo.length){msg('每個人都有帳號了。');return}
     if(!confirm('要幫 '+todo.length+' 位學生建立帳號嗎？'))return;
     run(async()=>{let k=0;for(const st of todo){msg('建立中… '+(++k)+' / '+todo.length+'（'+st.name+'）');await make(st.id)}},'全部建立好了，共 '+todo.length+' 位。');return}
-  if(t.id==='print'){window.print();return}
+  if(t.id==='print'){openPv();try{window.print()}catch(e){}return}
+  if(t.id==='printNow'){try{window.print()}catch(e){}return}
+  if(t.id==='pvClose'){document.body.classList.remove('pv');$('#cards').style.zoom='';scrollTo(0,0);return}
   /* 一行一個名字（照目前選的學校），貼到點餐表之類的地方 */
   if(t.id==='copyNames'){const L=A.roster.filter(s=>!A.school||s.school===A.school).map(s=>s.name);navigator.clipboard.writeText(L.join('\n')).then(()=>msg('已複製 '+L.length+' 位學生的名字。'),()=>msg('沒辦法自動複製，請改用 Safari 或 Chrome 再試一次。'));return}
   if(t.dataset.pmk){const sid=t.dataset.pmk;const st=A.roster.find(x=>x.id===sid);const on=pOn(sid);
