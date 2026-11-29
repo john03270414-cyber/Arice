@@ -85,6 +85,8 @@ window.ARICE_LOGIN=function(msg){
   L.msg=msg||'';if(L.list)drawLogin();
 };
 const L={list:null,school:'',code:'',msg:'',teacher:false};
+/* 家長帳號卡的 QR 會帶 ?c=家長代碼，名單讀到後自動選好學校和小孩 */
+L.want=(()=>{try{return new URLSearchParams(location.search).get('c')||''}catch(e){return ''}})();
 function escL(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function drawLogin(){
   const o=document.getElementById('ar-login');if(!o)return;
@@ -96,6 +98,7 @@ function drawLogin(){
       ARICE.auth().signInWithEmailAndPassword(o.querySelector('#tem').value.trim(),o.querySelector('#tpw').value).catch(x=>{L.msg='帳號或密碼不對（'+((x&&x.code)||'')+'）';drawLogin()})};
     return}
   const list=L.list||[];const schools=[...new Set(list.map(x=>x.s||''))];
+  if(L.want){const k=list.find(x=>x.c===L.want);if(k){L.school=k.s||'';L.code=k.c}L.want=''}
   if(!L.school&&schools.length===1)L.school=schools[0];
   const kids=list.filter(x=>(x.s||'')===L.school);
   o.innerHTML=`<div class="box"><div class="eyebrow">中正補習班・Arice</div><h1>家長專區</h1><p class="muted">選小孩的學校和名字，再輸入密碼。<br>第一次登入請用老師給您的<b>通行碼</b>，登入後會請您設定自己的密碼。</p>
