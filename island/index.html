@@ -706,6 +706,59 @@ const savers={};
 function save(path,data){if(!S.db)return;let sv=savers[path];if(!sv){sv=savers[path]={pending:null,busy:false};}sv.pending=data;if(!sv.busy)flush(path)}
 // shortcut: merge preserves separate question keys across devices; same-key simultaneous answers still need a transaction if they occur.
 async function flush(path){const sv=savers[path];sv.busy=true;while(sv.pending){const d=sv.pending;sv.pending=null;try{await S.db.doc(path).set(d,path.startsWith('stu/')?{merge:true}:undefined)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*800));if(!sv.pending)sv.pending=d}else{console.warn('save fail',path,e);toast(e&&e.code==='quota_exceeded'?'雲端空間滿了，請老師清理舊紀錄':'沒有存成功，請截圖給老師（'+((e&&e.code)||e)+'）');break}}}sv.busy=false}
+/* ---------- 💬 老師↔學生即時訊息：老師在「即時狀況」按「傳訊息」，學生畫面右下角跳出懸浮視窗，做題中也能回覆。
+   11/30 直接上線。一則訊息一筆 chat/{sid}_{時間}，看過到哪一則記在這台裝置。 ---------- */
+const chatOn=()=>true;  // 使用者要求 11/30 當天直接上線，不等時間
+const CH={msgs:[],sid:null,stu:false,open:false,seenNew:0};
+const chatSeen=sid=>{try{return +localStorage.getItem('isl-chat-'+sid)||0}catch(e){return 0}};
+function chatMark(sid){const L=CH.msgs.filter(x=>x.sid===sid);if(!L.length)return;try{localStorage.setItem('isl-chat-'+sid,String(L[L.length-1].at))}catch(e){}}
+const chatUnread=sid=>{const me=CH.stu?'s':'t',t=chatSeen(sid);return CH.msgs.filter(x=>x.sid===sid&&x.f!==me&&x.at>t).length};
+function chatInit(){const me=(window.ARICE&&ARICE.me)||{};if(!S.db||!chatOn())return;
+  const on=q=>{const old=CH.msgs.length;CH.msgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string').sort((a,b)=>a.at-b.at);
+    if(CH.stu&&chatUnread(CH.sid))CH.open=true;
+    if(!CH.stu&&old&&!q.metadata.hasPendingWrites){const n=CH.msgs.filter(x=>x.f==='s'&&x.at>CH.seenNew&&!(CH.open&&x.sid===CH.sid)&&x.at>chatSeen(x.sid));if(n.length)toast('💬 '+chatName(n[n.length-1].sid)+' 回覆了')}
+    CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;chatDraw();if(S.view.n==='teacher'&&S.tTab==='live')render()};
+  if(me.role==='student'&&me.sid){CH.stu=true;CH.sid=me.sid;S.db.collection('chat').where('sid','==',me.sid).onSnapshot(on,()=>{})}
+  // shortcut: 老師只聽最近 2 天的訊息，舊訊息留在雲端不會自動刪；量變大再加清理按鈕
+  else if(me.role==='teacher')S.db.collection('chat').where('at','>',Date.now()-2*DAY).onSnapshot(on,()=>{})}
+const chatName=sid=>((S.live[sid]||S.stu[sid]||{}).name)||sid;
+function chatDraw(){const sid=CH.sid;let w=document.getElementById('chatw');
+  if(!sid||(CH.stu?!CH.msgs.length:!CH.open)){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='chatw';
+    w.innerHTML=`<style>
+#chatw{position:fixed;right:14px;bottom:14px;z-index:150000;font-family:inherit}
+#chatw .cw-fab{width:62px;height:62px;border-radius:50%;border:0;background:#0E7C77;color:#fff;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.3);position:relative;cursor:pointer}
+#chatw .cw-fab .cw-n{position:absolute;top:-4px;right:-4px}
+.cw-n{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:#E53935;color:#fff;font:700 14px/22px system-ui;font-style:normal;text-align:center}
+#chatw .cw-box{width:min(340px,calc(100vw - 28px));background:#fff;color:#222;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.32);overflow:hidden;display:flex;flex-direction:column}
+#chatw .cw-hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0E7C77;color:#fff}
+#chatw .cw-hd b{flex:1;font-size:17px}
+#chatw .cw-x{border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;width:40px;height:40px;border-radius:12px;cursor:pointer}
+#chatw .cw-list{display:flex;flex-direction:column;gap:6px;padding:10px;max-height:38vh;overflow-y:auto;background:#F3F7F6}
+#chatw .cw-m{max-width:85%;padding:7px 11px;border-radius:14px;font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #DDE6E4;align-self:flex-start}
+#chatw .cw-m.me{align-self:flex-end;background:#0E7C77;color:#fff;border-color:#0E7C77}
+#chatw .cw-m small{display:block;font-size:12px;opacity:.7}
+#chatw form{display:flex;gap:6px;padding:8px;border-top:1px solid #E3E9E8}
+#chatw input{flex:1;min-width:0;font-size:17px;padding:9px 11px;border:1.5px solid #C9D6D3;border-radius:12px}
+#chatw form button{border:0;border-radius:12px;padding:0 16px;background:#0E7C77;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+</style><button class="cw-fab" type="button" aria-label="打開訊息">💬</button><div class="cw-box" role="dialog"><div class="cw-hd"><b></b><button class="cw-x" type="button"></button></div><div class="cw-list" aria-live="polite"></div><form><input maxlength="200" autocomplete="off" aria-label="訊息內容"><button>送出</button></form></div>`;
+    document.body.appendChild(w);
+    w.querySelector('.cw-fab').onclick=()=>{CH.open=true;chatDraw();w.querySelector('input').focus()};
+    w.querySelector('.cw-x').onclick=()=>{CH.open=false;chatDraw()};
+    w.querySelector('form').onsubmit=e=>{e.preventDefault();const i=w.querySelector('input');const t=i.value.trim();if(!t||!S.db)return;i.value='';const at=Date.now();
+      S.db.doc('chat/'+CH.sid+'_'+at).set({sid:CH.sid,f:CH.stu?'s':'t',t,at}).catch(er=>{i.value=t;toast('訊息沒送出去，再按一次送出（'+((er&&er.code)||er)+'）')})}}
+  const me=CH.stu?'s':'t',L=CH.msgs.filter(x=>x.sid===sid);
+  w.querySelector('.cw-hd b').textContent=CH.stu?'💬 老師的訊息':'💬 '+chatName(sid);
+  const x=w.querySelector('.cw-x');x.textContent=CH.stu?'－':'✕';x.setAttribute('aria-label',CH.stu?'縮小':'關閉');
+  w.querySelector('input').placeholder=CH.stu?'回覆老師…':'傳訊息給學生…';
+  w.querySelector('.cw-box').setAttribute('aria-label',w.querySelector('.cw-hd b').textContent);
+  w.querySelector('.cw-box').style.display=CH.open?'':'none';w.querySelector('.cw-fab').style.display=CH.open?'none':'';
+  const tm=at=>new Date(at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+  const list=w.querySelector('.cw-list');
+  list.innerHTML=L.length?L.map(m=>`<div class="cw-m ${m.f===me?'me':''}">${esc(m.t)}<small>${m.f==='t'?'老師':(CH.stu?'我':chatName(sid))}・${tm(m.at)}</small></div>`).join(''):'<div class="small muted">還沒有訊息，打字傳給他吧。</div>';
+  list.scrollTop=list.scrollHeight;
+  if(CH.open)chatMark(sid);
+  const n=CH.open?0:chatUnread(sid);w.querySelector('.cw-fab').innerHTML='💬'+(n?`<em class="cw-n">${n}</em>`:'')}
 async function initDB(){
   let db=null;try{db=await window.claude?.use?.('db')}catch(e){db=null}
   if(!db){S.dbState='none';S.cfgState='none';render();return}
@@ -1517,7 +1570,7 @@ function tLive(){
     return `<div class="lcard ${cls}"><div class="spread"><b style="font-size:18px">${esc(x.name)}</b><span class="pill ${x.done?'p-none':idle?'p-bad':stuck?'p-warn':'p-good'}">${state}</span></div>
     <div class="small">${esc(x.subj)}・${esc(x.pub)}・${esc(x.unit)}</div><div class="small muted">${x.game?esc(x.game):x.mode==='review'?'錯題複習':x.mode==='final'?'總複習':'練習'}・${esc(x.type)}・第 ${x.qi}/${x.qn} 題${x.score!=null?'・'+x.score+' 分':''}</div>
     <div class="small">答對 ${x.correct} / ${x.answered}</div><div class="dotrow">${(x.recent||[]).map(o=>`<i class="${o?'':'x'}"></i>`).join('')}</div>
-    ${!x.done&&x.qtext?`<div class="small muted">現在：${esc(x.qtext)}…</div>`:''}${x.lw?`<div class="small" style="color:var(--bad)">剛剛錯：${esc(String(x.lw.q).slice(0,30))}<br>他答 ${esc(String(x.lw.ans).slice(0,40))}／正解 ${esc(String(x.lw.right).slice(0,40))}</div>`:''}<div class="small muted">${ago(x.ts)}</div></div>`}).join('');
+    ${!x.done&&x.qtext?`<div class="small muted">現在：${esc(x.qtext)}…</div>`:''}${x.lw?`<div class="small" style="color:var(--bad)">剛剛錯：${esc(String(x.lw.q).slice(0,30))}<br>他答 ${esc(String(x.lw.ans).slice(0,40))}／正解 ${esc(String(x.lw.right).slice(0,40))}</div>`:''}<div class="small muted">${ago(x.ts)}</div>${chatOn()?`<button class="btn ghost sm" style="justify-self:start" data-act="chatOpen" data-id="${esc(x.sid)}">💬 傳訊息${chatUnread(x.sid)?` <em class="cw-n">${chatUnread(x.sid)}</em>`:''}</button>`:''}</div>`}).join('');
   return `<div class="spread" style="margin-bottom:10px"><span class="small muted">超過 1 分鐘停在同一題會變橘色，5 分鐘沒動靜變紅色。</span><button class="btn ghost sm" data-act="clearLive">清空即時資料</button></div><div class="live">${cards}</div>`;
 }
 function subjTotals(sid,subj){const ss=subjState(sid,subj);if(ss.lock)return null;let c={new:0,learn:0,weak:0,done:0},tot=0,n=0,w=0;const m=stuDoc(sid).m||{};ss.units.forEach(u=>{const s=unitSummary(sid,subj,ss.pub,u);tot+=s.tot;for(const k in c)c[k]+=s.c[k];u.items.forEach(it=>{const r=m[ukey(subj,ss.pub,u.id)+'|'+it.id];if(r){n+=r.n;w+=r.w}})});return {c,tot,acc:n?(n-w)/n:null,pub:ss.pub}}
@@ -1729,6 +1782,7 @@ const A={
   pcmSave:async()=>{const sid=S.parSel;if(!sid)return;const t=(S.pcmDraft||'').trim();try{await S.db.doc('pcm/'+sid).set({sid,text:t,at:Date.now()});S.parForce=1;render();S.parForce=0;toast(t?'評語存好了':'評語已清空')}catch(e){toast('沒有存成功：'+((e&&e.code)||e))}},
   parSend:async()=>{const sid=S.parSel;const t=(S.parMsg||'').trim();if(!sid||!t)return toast('請先寫回覆內容');const at=Date.now();
     try{await S.db.doc('pmsg/'+sid+'_'+at).set({sid,from:'t',text:t.slice(0,500),at});S.parMsg='';S.tread=Object.assign({},S.tread,{[sid]:at});S.db.doc('tread/main').set(S.tread).catch(()=>{});S.parForce=1;render();S.parForce=0;toast('回覆送出了')}catch(e){toast('沒有送出成功：'+((e&&e.code)||e))}},
+  chatOpen:e=>{CH.sid=e.dataset.id;CH.open=true;chatDraw();const i=document.querySelector('#chatw input');if(i)i.focus()},
   clearLive:async()=>{if(!S.db)return;for(const id of Object.keys(S.live)){try{await S.db.doc('live/'+id).delete()}catch(e){}}toast('已清空')},
   addSchool:()=>{const d=ensureDraft();let n='新學校',i=1;while(d.schoolOrder.includes(n))n='新學校'+(++i);d.schoolOrder.push(n);d.schools[n]={};render()},
   delSchool:e=>{const d=ensureDraft();const s=d.schoolOrder[+e.dataset.i];if(d.students.some(x=>x.school===s))return toast('這間學校還有學生，先把學生移走或刪除');d.schoolOrder.splice(+e.dataset.i,1);delete d.schools[s];render()},
@@ -1771,7 +1825,7 @@ function fsHelp(){let o=document.getElementById('fshelp');if(o){o.remove();retur
   if(!req){b.hidden=true;return}
   b.onclick=async()=>{try{if(isFs()){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=req.call(de);if(r&&r.then)await r}}catch(e){toast('這裡沒辦法全螢幕，請用 iPad 的「引導使用模式」')}setTimeout(upd,200)};
   document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd)})();
-render();initDB();
+render();initDB().then(chatInit);
 })();
 </script>
 

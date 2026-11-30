@@ -57,6 +57,16 @@ test('學生看不到家長留言', async () => {
   await assertFails(db('uA').doc('isl_pmsg/s02_1').get());
 });
 
+test('老師↔學生訊息：學生只看得到、只寫得了自己的', async () => {
+  await env.withSecurityRulesDisabled((c) => c.firestore().doc('isl_chat/s02_1').set({ sid: 's02', f: 't', t: '加油', at: 1 }));
+  await assertSucceeds(db('uA').doc('isl_chat/s01_5').set({ sid: 's01', f: 's', t: '好', at: 5, _uid: 'uA' }));
+  await assertSucceeds(db('uA').collection('isl_chat').where('sid', '==', 's01').get());
+  await assertFails(db('uA').collection('isl_chat').get());                 // 不能列出全班的訊息
+  await assertFails(db('uA').doc('isl_chat/s02_1').get());
+  await assertFails(db('uA').doc('isl_chat/s01_6').set({ sid: 's01', f: 't', t: '假老師', at: 6, _uid: 'uA' }));
+  await assertFails(db('uA').doc('isl_chat/s02_7').set({ sid: 's02', f: 's', t: 'hi', at: 7, _uid: 'uA' }));
+});
+
 test('沒登入：能查單一帳號，不能列出全部', async () => {
   await assertSucceeds(db(null).doc('login/a11501').get());
   await assertFails(db(null).collection('login').get());

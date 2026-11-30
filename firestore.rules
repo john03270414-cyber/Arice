@@ -17,6 +17,10 @@ service cloud.firestore {
     // 自由新增（隨機 id）只給遊戲成績這類集合；學習紀錄和設定不行，否則學生可以先在同學名下建立假紀錄
     function newMine(coll) { return request.resource.data.get('_uid', '') == request.auth.uid
       && !(coll in ['isl_stu', 'isl_log', 'isl_cfg', 'brv_cfg']); }
+    // 老師↔學生訊息：學生只能用自己的名義寫（f 一定是 's'），最多 200 字
+    function chatOK(coll) { return coll != 'isl_chat' || (request.resource.data.get('sid', '') == mySid()
+      && request.resource.data.get('f', '') == 's' && request.resource.data.get('t', 0) is string
+      && request.resource.data.t.size() <= 200); }
     function oldMine() { return resource.data.get('_uid', '') == request.auth.uid; }
 
     // 家長可以讀：學習島設定和公告、自己小孩的學習紀錄、老師評語、和老師的留言
@@ -52,13 +56,14 @@ service cloud.firestore {
     // 勇者衝鋒等其他遊戲資料（設定、排行榜、對戰）照常可讀。家長只能讀自己小孩的資料
     match /{coll}/{id} {
       allow read: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && (!(coll in ['isl_stu', 'isl_log']) || ownId(id)))
+        || (!special(coll) && !parentOnly(coll) && isStudent() && (!(coll in ['isl_stu', 'isl_log', 'isl_chat']) || ownId(id)))
+        || (coll == 'isl_chat' && isStudent() && resource.data.sid == mySid())
         || parentRead(coll, id);
       allow create: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && (ownId(id) || shared(coll) || newMine(coll)))
+        || (!special(coll) && !parentOnly(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || newMine(coll)))
         || parentWrite(coll, id);
       allow update: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
+        || (!special(coll) && !parentOnly(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
         || (isParent() && coll == 'isl_pread' && id == mySid());
       allow delete: if isTeacher()
         || (!special(coll) && !parentOnly(coll) && isStudent() && (ownId(id) || shared(coll) || oldMine()));
