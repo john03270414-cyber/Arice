@@ -589,9 +589,9 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 'use strict';
 const DAY=864e5;
 /* 🎄 聖誕主題：網址加 ?theme=xmas 開啟（記在這台裝置），?theme=normal 關掉 */
-/* 時間表（台灣時間 UTC+8）：11/30 18:00 開始維修公告 → 12/1 15:00 自動換成聖誕版 → 1/8 00:00 換回原本的樣子 */
+/* 時間表（台灣時間 UTC+8）：11/30 20:00 開始維修公告 → 12/1 15:00 自動換成聖誕版 → 1/8 00:00 換回原本的樣子 */
 const TWT=(y,mo,d,h,mi)=>Date.UTC(y,mo-1,d,h-8,mi||0);
-const SCHED={maintFrom:TWT(2026,11,30,18),maintTo:TWT(2026,12,1,15),xmasFrom:TWT(2026,12,1,15),xmasTo:TWT(2027,1,8,0)};
+const SCHED={maintFrom:TWT(2026,11,30,20),maintTo:TWT(2026,12,1,15),xmasFrom:TWT(2026,12,1,15),xmasTo:TWT(2027,1,8,0)};
 const XMAS=(()=>{let v=null;try{const q=new URLSearchParams(location.search).get('theme');if(q==='xmas'||q==='normal')localStorage.setItem('island-theme',q);v=localStorage.getItem('island-theme')}catch(e){}
   const now=Date.now();if(now>=SCHED.xmasTo)return false;if(window.ARPV)return true;if(v==='normal')return false;if(v==='xmas')return true;return now>=SCHED.xmasFrom})();
 if(XMAS){document.documentElement.classList.add('xmas');const mk=()=>{if(document.querySelector('.snowfall'))return;const w=document.createElement('div');w.className='snowfall';w.setAttribute('aria-hidden','true');let h='';for(let i=0;i<34;i++){const s=3+Math.random()*5;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;--s:${s.toFixed(1)}px;--d:${(9+Math.random()*10).toFixed(1)}s;--dl:-${(Math.random()*18).toFixed(1)}s;--x:${(Math.random()*60-30).toFixed(0)}px;opacity:${(.5+Math.random()*.5).toFixed(2)}"></i>`}w.innerHTML=h;document.body.appendChild(w)};if(document.body)mk();else document.addEventListener('DOMContentLoaded',mk)}
@@ -929,7 +929,7 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
   const b=document.createElement('div');b.className='xm-burst';b.style.left=(r.left+r.width/2)+'px';b.style.top=(r.top+Math.min(r.height/2,200))+'px';
   const E=['❄️','🎁','⭐','❄️','🔔','🍬','❄️','🎄'];let h='';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const d=90+Math.random()*80;h+=`<span style="--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d-30).toFixed(0)}px;--r:${(Math.random()*120-60).toFixed(0)}deg">${E[i%E.length]}</span>`}
   b.innerHTML=h;document.body.appendChild(b);setTimeout(()=>b.remove(),1100);setTimeout(()=>SFX.jingle(),120)}
-/* ---------- 🎄 版本更新公告（11/30 18:00～12/1 15:00 自動出現；網址加 ?preview=1 可以略過，給老師檢查用） ---------- */
+/* ---------- 🎄 版本更新公告（11/30 20:00～12/1 15:00 自動出現；網址加 ?preview=1 可以略過，給老師檢查用） ---------- */
 (function(){
   let skip=false;try{if(new URLSearchParams(location.search).get('preview')==='1')sessionStorage.setItem('island-preview','1');skip=sessionStorage.getItem('island-preview')==='1'||!!window.ARPV}catch(e){}
   const inWin=()=>{const n=Date.now();return n>=SCHED.maintFrom&&n<SCHED.maintTo};
