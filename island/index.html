@@ -682,6 +682,8 @@ function gameItemsLoose(un,g){const a=gameItems(un,g);if(a.length)return a;retur
 
 /* ---------- config / students ---------- */
 const students=()=>(S.cfg&&S.cfg.students)||[];
+const TEST_SCHOOL='測試';  // 學校叫「測試」的學生＝老師的測試帳號：不進排行榜、首頁名單和統計，只在「即時狀況」出現
+const kids=()=>students().filter(s=>s.school!==TEST_SCHOOL);
 const stuById=id=>students().find(s=>s.id===id);
 const schoolsList=()=>{const c=S.cfg||{};const o=c.schoolOrder||Object.keys(c.schools||{});students().forEach(s=>{if(s.school&&!o.includes(s.school))o.push(s.school)});return o};
 const pubOf=(sid,subj)=>{const s=stuById(sid);return s&&S.cfg.schools&&S.cfg.schools[s.school]?S.cfg.schools[s.school][subj]||'':''};
@@ -854,7 +856,7 @@ const prevWk=()=>{const d=wkDays(wkKey());return wkKey(new Date(+d[0].slice(0,4)
 const wkLabel=wk=>{const d=wkDays(wk);const f=k=>+k.slice(4,6)+'/'+ +k.slice(6);return f(d[0])+'～'+f(d[6])};
 /* 一週的題數和正確率：dok＝每天答對題數（11/21 之後才有；更早的天數從作答紀錄補算，補不到的天不算進正確率） */
 function wkStat(sid,wk){const d=stuDoc(sid),ds=d.days||{},dk=d.dok||{};let n=0,kn=0,ok=0;wkDays(wk).forEach(k=>{const c=ds[k]||0;n+=c;if(c&&dk[k]!=null){kn+=c;ok+=Math.min(dk[k],c)}});return {n,acc:kn?ok/kn:null}}
-function wkRank(wk){const all=students().map(s=>Object.assign({s},wkStat(s.id,wk))).filter(x=>x.n>0);
+function wkRank(wk){const all=kids().map(s=>Object.assign({s},wkStat(s.id,wk))).filter(x=>x.n>0);
   const el=all.filter(x=>x.n>=WSTAR.min&&x.acc!=null);
   el.forEach(x=>{x.pn=Math.min(x.n,WSTAR.full)/WSTAR.full*50;x.pa=x.acc*50;x.sc=Math.round((x.pn+x.pa)*10)/10});
   el.sort((a,b)=>b.sc-a.sc||b.acc-a.acc||b.n-a.n);el.forEach((x,i)=>{x.r=i&&el[i-1].sc===x.sc?el[i-1].r:i+1});
@@ -894,7 +896,7 @@ function dokFill(sid){
     if(!Object.keys(patch).length)return;d.dok=Object.assign({},d.dok||{},patch);S.stu[sid]=d;st.fixed=(st.fixed||0)+1;
     S.db.doc('stu/'+sid).set({dok:patch},{merge:true}).catch(e=>{S.dokDone[sid]=0;st.err=(e&&e.code)||String(e);console.warn('dokFill',sid,e);if(S.view.n==='teacher')render()})})}
 /* 老師後台：幫全部學生補算（進度顯示在「學習之星」分頁；「重新補算」隨時可以按） */
-function dokFillAll(force){if((S.dokAll&&!force)||!S.db||!S.stuReady)return;if(force)S.dokDone={};S.dokAll=1;const L=students().map(s=>s.id);let i=0,left=L.length;
+function dokFillAll(force){if((S.dokAll&&!force)||!S.db||!S.stuReady)return;if(force)S.dokDone={};S.dokAll=1;const L=kids().map(s=>s.id);let i=0,left=L.length;
   const st=S.dokStat={run:1,tot:L.length,done:0,fixed:0,nolog:0,err:'',off:navigator.onLine===false};const rr=()=>{if(S.dokStat===st&&S.view.n==='teacher'&&S.tTab==='pts')render()};
   if(!L.length){st.run=0;rr();return}
   const next=()=>{if(i>=L.length||S.dokStat!==st)return;dokFill(L[i++]).catch(()=>{}).finally(()=>{st.done++;if(--left===0)st.run=0;rr();next()})};for(let j=0;j<4;j++)next();rr()}
@@ -947,7 +949,7 @@ function xmData(sid){const d=stuDoc(sid);const x=d.xm||{};return {g:x.g||{},s:x.
 function xmTotal(sid){const x=xmData(sid);let t=0;for(const k in x.g)t+=+x.g[k]||0;for(const k in x.s)t+=+x.s[k]||0;return t}
 function ymKey(t){return ymd(t).slice(0,6)}
 function monthCount(sid,ym){const d=stuDoc(sid).days||{};let n=0;for(const k in d)if(k.slice(0,6)===ym)n+=d[k]||0;return n}
-function monthRank(ym){const L=students().map(st=>({id:st.id,n:monthCount(st.id,ym)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+function monthRank(ym){const L=kids().map(st=>({id:st.id,n:monthCount(st.id,ym)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
   const cut=L.length>=2?L[1].n:(L[0]?L[0].n:Infinity);return {list:L,top:L.filter(x=>x.n>=cut).map(x=>x.id)}}
 function prevYM(){const d=new Date();return ymKey(new Date(d.getFullYear(),d.getMonth()-1,15).getTime())}
 function xmStarCheck(sid){
@@ -1184,19 +1186,19 @@ function sceneSVG0(){
   function palm(x,y,dir){const s=dir;const k=Math.abs(dir);return `<g class="palm" style="transform-origin:${x}px ${y}px"><g transform="translate(${x} ${y}) scale(${s>0?k:-k} ${k})"><path d="M0 0 C-4 -30 2 -62 16 -88" stroke="url(#gTrunk)" stroke-width="9" fill="none" stroke-linecap="round"/><g fill="#2F9A4C"><path d="M16 -88 C-8 -104 -36 -96 -48 -78 C-28 -90 -6 -88 16 -86Z"/><path d="M16 -88 C34 -110 62 -108 76 -92 C56 -98 36 -94 18 -86Z"/></g><g fill="#49B85A"><path d="M16 -88 C2 -116 -20 -124 -34 -118 C-14 -112 2 -100 14 -86Z"/><path d="M16 -88 C30 -120 52 -128 66 -120 C48 -114 30 -102 18 -86Z"/><path d="M16 -88 C10 -60 -6 -48 -22 -46 C-6 -56 6 -70 14 -88Z"/></g><circle cx="12" cy="-82" r="5" fill="#7A4A1F"/><circle cx="20" cy="-80" r="5" fill="#6A3E18"/></g></g>`}
 }
 function vHome(){
-  const ready=S.cfgState==='ok'&&S.dbState==='ok'&&students().length;
-  const today=ready?students().filter(s=>(stuDoc(s.id).days||{})[ymd()]):[];
+  const ready=S.cfgState==='ok'&&S.dbState==='ok'&&kids().length;
+  const today=ready?kids().filter(s=>(stuDoc(s.id).days||{})[ymd()]):[];
   const openN=(()=>{const o=(S.cfg&&S.cfg.open)||{};let n=Object.keys(o).filter(k=>o[k]===true).length;const pubs=new Set(Object.values((S.cfg&&S.cfg.schools)||{}).map(x=>x&&x['社會']).filter(Boolean));pubs.forEach(p=>unitsOf('社會',p).forEach(u=>{if(isOpen('社會',p,u.id))n++}));return n})();
   const hero=`<section class="hero">${sceneSVG()}<div class="hero-card"><div class="eyebrow">${dateLabel()}${XMAS?'<span class="xm-tag">🎄 聖誕特別版</span>':''}</div><h1 class="hero-title">Arice ${XMAS?'聖誕島':'學習島'}</h1><p class="hero-sub">五年級上學期・期末考衝刺，國語 數學 社會 自然 英語一起闖關！</p>
-    ${ready?`<div class="hero-stats"><div><b>${today.length}</b><span>今天已上島</span></div><div><b>${students().length}</b><span>島民</span></div><div><b>${openN}</b><span>開放單元</span></div></div>`:''}</div>
+    ${ready?`<div class="hero-stats"><div><b>${today.length}</b><span>今天已上島</span></div><div><b>${kids().length}</b><span>島民</span></div><div><b>${openN}</b><span>開放單元</span></div></div>`:''}</div>
     <button class="scene-mute" data-act="mute" aria-label="音效開關">${SFX.label}</button></section>`;
   let body='';
   if(S.cfgState==='wait')body='<div class="panel muted"><span class="ar-spin" aria-hidden="true"></span>正在讀取學生名單…</div>';
   else if(S.cfgState==='slow')body='<div class="panel">連不到雲端資料，請確認 Wi-Fi 有連上，再按下面的按鈕。<br><button class="ar-retry" type="button" onclick="location.reload()">重新整理</button></div>';
   else if(S.dbState==='none')body='<div class="panel stack"><h3>這台平板沒有登入老師的帳號</h3><p class="muted">學生名單和成績都存在老師的帳號裡。請用老師登入的平板打開，或請老師幫你登入。</p></div>';
-  else if(!students().length)body='<div class="panel stack"><h3>還沒有學生名單</h3><p class="muted">請老師按左下角「老師」→「設定」新增學生和學校版本。</p></div>';
+  else if(!kids().length)body='<div class="panel stack"><h3>還沒有學生名單</h3><p class="muted">請老師按左下角「老師」→「設定」新增學生和學校版本。</p></div>';
   else{
-    const sch=schoolsList();if(!S.school||!sch.includes(S.school))S.school=sch[0];
+    const sch=schoolsList().filter(s=>s!==TEST_SCHOOL);if(!S.school||!sch.includes(S.school))S.school=sch[0];
     const seg=sch.map(s=>{const n=students().filter(x=>x.school===s).length;return `<button class="seg ${s===S.school?'on':''}" data-act="school" data-s="${esc(s)}"><span>${esc(s)}</span><i>${n}</i></button>`}).join('');
     const names=students().filter(s=>s.school===S.school).map((s,i)=>{const a=avatar(s.id);const st=streak(s.id),wk=weekCount(s.id);const done=(stuDoc(s.id).days||{})[ymd()];
       return `<button class="name" data-act="pickStu" data-id="${esc(s.id)}" style="--av:${a.c};animation-delay:${i*40}ms"><span class="av">${a.e}${done?'<em title="今天練習過">✓</em>':''}</span><span class="nm"><b>${esc(s.name)}</b><small>${st?`🔥 連續 ${st} 天`:'今天開始第一天'}${wk?`・本週 ${wk} 題`:''}</small></span><span class="chev">›</span></button>`}).join('')||'<p class="muted">這間學校還沒有學生。</p>';
@@ -1536,7 +1538,7 @@ function tWeek(){
   const days7=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return ymd(d.getTime())});
   if(!want.length)return nav+`<div class="card">這週：${esc(p[3]||'')}</div>`+tWeekCount(days7);
   const lockNote=new Set();
-  const rows=students().map(st=>{let all=true,any=false;
+  const rows=kids().map(st=>{let all=true,any=false;
     const cells=want.map(([subj,ids])=>{const pub=pubOf(st.id,subj);if(!pub){all=false;return '<td class="small muted">版本還沒設定</td>'}
       const us=unitsOf(subj,pub);
       const parts=ids.map(id=>{const u=us.find(x=>x.id===id);if(!u){all=false;return `<div class="small muted">${id}：題庫沒有（${esc(pub)}）</div>`}
@@ -1554,7 +1556,7 @@ function tWeek(){
     ${lockNote.size?`<div class="small" style="color:var(--bad);margin-top:4px">有範圍還沒開放，學生看不到：${[...lockNote].map(esc).join('、')}（到「設定」打開）</div>`:''}</div>`;
   return nav+head+`<div class="tbl"><table><thead><tr><th>學生</th>${want.map(([s])=>`<th>${s}</th>`).join('')}<th>狀態</th><th>本週答題</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table></div>`;
 }
-function tWeekCount(days7){const rows=students().map(st=>{const d=stuDoc(st.id).days||{};return {st,n:days7.reduce((a,k)=>a+(d[k]||0),0)}}).sort((a,b)=>a.n-b.n);
+function tWeekCount(days7){const rows=kids().map(st=>{const d=stuDoc(st.id).days||{};return {st,n:days7.reduce((a,k)=>a+(d[k]||0),0)}}).sort((a,b)=>a.n-b.n);
   return `<div class="tbl"><table><thead><tr><th>學生</th><th>本週答題</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-act="openStuT" data-id="${esc(r.st.id)}"><td><b>${esc(r.st.name)}</b><div class="small muted">${esc(r.st.school)}</div></td><td>${r.n}</td></tr>`).join('')}</tbody></table></div>`}
 function vTeacher(){
   setTimeout(dokFillAll,300);
@@ -1576,7 +1578,7 @@ function tLive(){
 function subjTotals(sid,subj){const ss=subjState(sid,subj);if(ss.lock)return null;let c={new:0,learn:0,weak:0,done:0},tot=0,n=0,w=0;const m=stuDoc(sid).m||{};ss.units.forEach(u=>{const s=unitSummary(sid,subj,ss.pub,u);tot+=s.tot;for(const k in c)c[k]+=s.c[k];u.items.forEach(it=>{const r=m[ukey(subj,ss.pub,u.id)+'|'+it.id];if(r){n+=r.n;w+=r.w}})});return {c,tot,acc:n?(n-w)/n:null,pub:ss.pub}}
 function tProg(){
   if(!students().length)return '<div class="card muted">還沒有學生，請到「設定」新增。</div>';
-  const rows=students().map(st=>{const d=stuDoc(st.id);const cells=SUBJS.map(subj=>{const t=subjTotals(st.id,subj);if(!t)return '<td class="muted">🔒</td>';return `<td><div style="min-width:90px">${barHTML(t.c,t.tot)}</div><div class="small">${t.c.done}/${t.tot}${t.acc!=null?' ・ '+Math.round(t.acc*100)+'%':''}${t.c.weak?` <span style="color:var(--bad)">弱 ${t.c.weak}</span>`:''}</div></td>`}).join('');
+  const rows=kids().map(st=>{const d=stuDoc(st.id);const cells=SUBJS.map(subj=>{const t=subjTotals(st.id,subj);if(!t)return '<td class="muted">🔒</td>';return `<td><div style="min-width:90px">${barHTML(t.c,t.tot)}</div><div class="small">${t.c.done}/${t.tot}${t.acc!=null?' ・ '+Math.round(t.acc*100)+'%':''}${t.c.weak?` <span style="color:var(--bad)">弱 ${t.c.weak}</span>`:''}</div></td>`}).join('');
     return `<tr class="click" data-act="openStuT" data-id="${esc(st.id)}"><td><b>${esc(st.name)}</b><div class="small muted">${esc(st.school)}</div></td>${cells}<td class="small">${dueList(st.id).length}</td><td class="small">${ago(d.t)}</td></tr>`}).join('');
   return `<p class="small muted">每格：已學會題數／開放題數・答對率；「弱」是錯 2 次以上還沒學會的題數。點學生看詳細。</p><div class="tbl"><table><thead><tr><th>學生</th>${SUBJS.map(s=>`<th>${s}</th>`).join('')}<th>待複習</th><th>最後練習</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -1592,7 +1594,7 @@ function tStu(){
 }
 function rightText(it){switch(it.type){case 'num':return it.ans.t==='frac'?it.ans.n+'/'+it.ans.d:it.ans.v+(it.ans.u||'');case 'multi':return it.ans.map(i=>it.items[i]).join('、');case 'write':return it.char+(it.word?'（'+it.word+'）':'');case 'mc':case 'listen':return it.opts[it.a];case 'order':return it.steps.join(' → ');case 'tiles':return /[A-Za-z]/.test(it.tiles.join(''))?it.tiles.join(' '):it.tiles.join('');case 'spell':return it.word;case 'match':return it.pairs.map(p=>p[0]+'→'+p[1]).join('；');case 'label':return it.spots.map(p=>p.a).join('、');case 'classify':return it.items.map(x=>x[0]+'：'+it.cats[x[1]]).join('；');case 'evidence':return it.opts[it.a]+'（第 '+it.ev.map(i=>i+1).join('、')+' 句）';case 'errstep':return '第 '+(it.a+1)+' 步';}return ''}
 function tWeak(){
-  const combos={};students().forEach(st=>SUBJS.forEach(subj=>{const p=pubOf(st.id,subj);if(p&&unitsOf(subj,p).length)(combos[subj+'|'+p]=combos[subj+'|'+p]||[]).push(st)}));
+  const combos={};kids().forEach(st=>SUBJS.forEach(subj=>{const p=pubOf(st.id,subj);if(p&&unitsOf(subj,p).length)(combos[subj+'|'+p]=combos[subj+'|'+p]||[]).push(st)}));
   const keys=Object.keys(combos);if(!keys.length)return '<div class="card muted">還沒有開放的科目。題庫放進來、在「設定」開放單元後，這裡會列出全班最常錯的題目和技能。</div>';
   return '<div class="stack">'+keys.map(k=>{const [subj,pub]=k.split('|');const sts=combos[k];const us=unitsOf(subj,pub).filter(u=>isOpen(subj,pub,u.id));
     const items={},skills={};us.forEach(u=>u.items.forEach(it=>{const q=ukey(subj,pub,u.id)+'|'+it.id;let wn=0,n=0,who=[];sts.forEach(st=>{const r=(stuDoc(st.id).m||{})[q];if(r){n+=r.n;wn+=r.w;if(r.w&&(r.ok||0)<2)who.push(st.name)}});if(n){items[q]={it,u,wn,n,who};const sk=it.skill||TYPE_NAME[it.type];skills[sk]=skills[sk]||{n:0,w:0};skills[sk].n+=n;skills[sk].w+=wn}}));
@@ -1606,7 +1608,7 @@ function tWeak(){
 function ensureDraft(){if(!S.draft)S.draft=JSON.parse(JSON.stringify(S.cfg||{schools:{},schoolOrder:[],students:[],open:{}}));const d=S.draft;d.schools=d.schools||{};d.students=d.students||[];d.open=d.open||{};d.schoolOrder=d.schoolOrder||Object.keys(d.schools);return d}
 function tWStar(){
   const wk=wkKey(),pw=prevWk(),R=wkRank(wk),P=wkRank(pw),md=['🥇','🥈','🥉'];
-  const hist={};students().forEach(st=>{const ws=stuDoc(st.id).ws||{};for(const k in ws)if(ws[k])(hist[k]=hist[k]||[]).push({st,w:ws[k]})});
+  const hist={};kids().forEach(st=>{const ws=stuDoc(st.id).ws||{};for(const k in ws)if(ws[k])(hist[k]=hist[k]||[]).push({st,w:ws[k]})});
   const hk=Object.keys(hist).sort().reverse().slice(0,8);
   const pTop=pw<WSTAR.from?'':P.list.filter(x=>x.r<=3).map(x=>{const got=(stuDoc(x.s.id).ws||{})[pw];return `<tr><td>${md[x.r-1]}</td><td><b>${esc(x.s.name)}</b><div class="small muted">${esc(x.s.school||'')}</div></td><td>${x.n}</td><td>${pct(x.acc)}</td><td><b>${x.sc}</b></td><td>+${WSTAR.pts[x.r-1]}</td><td>${got?'✅ 已通知':'<span class="muted">還沒上線（下次進來會跳通知）</span>'}</td></tr>`}).join('');
   const row=x=>`<tr><td>${x.r}</td><td><b>${esc(x.s.name)}</b><div class="small muted">${esc(x.s.school||'')}</div></td><td>${x.n}</td><td>${pct(x.acc)}</td><td>${x.pn.toFixed(1)}</td><td>${x.pa.toFixed(1)}</td><td><b>${x.sc}</b></td></tr>`;
@@ -1621,7 +1623,7 @@ function tPts(){
   return tWStar()+tXmPts()}
 function tXmPts(){
   const ym=ymKey(Date.now()),pm=prevYM();const mr=monthRank(ym);
-  const rows=students().map(st=>{const x=xmData(st.id);const gk=Object.keys(x.g);const gp=gk.reduce((a,k)=>a+(+x.g[k]||0),0);const sp=Object.values(x.s).reduce((a,v)=>a+(+v||0),0);
+  const rows=kids().map(st=>{const x=xmData(st.id);const gk=Object.keys(x.g);const gp=gk.reduce((a,k)=>a+(+x.g[k]||0),0);const sp=Object.values(x.s).reduce((a,v)=>a+(+v||0),0);
     return {st,gn:gk.length,gp,sp,sk:Object.keys(x.s),tot:gp+sp,mn:monthCount(st.id,ym)}}).sort((a,b)=>b.tot-a.tot||b.mn-a.mn);
   const f=n=>(+n).toFixed(1).replace(/\.0$/,'');
   return `<div class="card stack"><h2>🎁 聖誕加點</h2><p class="small muted">學生在倒數日曆打開禮物（有練習的那天才能開）會隨機得到 0.5～4 點；每個月全五年級做題數前 2 名，下個月第一次進來時自動 +10 點。這裡的點數可以拿來換你班上的獎勵。</p>
@@ -1641,7 +1643,7 @@ function parUnread(sid){const L=S.pmsg||[];const t=S.tread||{};return L.filter(x
 function tPar(){
   if(!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'))return '<div class="card muted">要用老師的帳號登入，才看得到家長留言。</div>';
   if(S.parErr)return `<div class="card" style="color:var(--bad)">家長留言讀不到（${esc(S.parErr)}）。請確認 Firebase 規則已經更新成家長版。</div>`;
-  const sts=students();const last=sid=>{const L=(S.pmsg||[]).filter(x=>x.sid===sid);return L.length?L.reduce((a,b)=>(b.at||0)>(a.at||0)?b:a):null};
+  const sts=kids();const last=sid=>{const L=(S.pmsg||[]).filter(x=>x.sid===sid);return L.length?L.reduce((a,b)=>(b.at||0)>(a.at||0)?b:a):null};
   const order=sts.slice().sort((a,b)=>(parUnread(b.id)-parUnread(a.id))||(((last(b.id)||{}).at||0)-((last(a.id)||{}).at||0)));
   const sel=S.parSel&&stuById(S.parSel)?S.parSel:null;
   const list=`<div class="stack">${order.map(st=>{const u=parUnread(st.id),l=last(st.id),c=(S.pcm||{})[st.id];return `<button class="lcard click" style="text-align:left;${sel===st.id?'outline:3px solid var(--accent,#0E7C77)':''}" data-act="parSel" data-id="${esc(st.id)}"><div class="spread"><b>${esc(st.name)}</b>${u?`<span class="pill p-bad">${u} 則新留言</span>`:''}</div><div class="small muted">${esc(st.school||'')}・${c&&c.text?'已寫評語':'還沒寫評語'}</div>${l?`<div class="small" style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.from==='t'?'你：':'家長：'}${esc(l.text)}</div>`:''}</button>`}).join('')}</div>`;
