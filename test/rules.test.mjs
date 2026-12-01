@@ -15,6 +15,7 @@ before(async () => {
     await f.doc('members/uP').set({ sid: 's02', role: 'parent' }); // s02 的家長
     await f.doc('isl_stu/s01').set({ m: {} });
     await f.doc('isl_stu/s02').set({ m: {} });
+    await f.doc('isl_rank/s02').set({ days: { '20261126': 4 } });
     await f.doc('isl_pmsg/s02_1').set({ sid: 's02', from: 'p', text: 'hi' });
     await f.doc('login/a11501').set({ email: 'a11501.v1@stu.arice.app', sid: 's01' });
   });
@@ -31,6 +32,22 @@ test('學生只能寫自己的紀錄', async () => {
   await assertFails(db('uA').doc('isl_stu/s02').set({ m: {}, _uid: 'uA' }));
 });
 
+test('學生只能讀公開排行榜和自己的詳細紀錄', async () => {
+  await assertSucceeds(db('uA').doc('isl_rank/s02').get());
+  await assertSucceeds(db('uA').doc('isl_stu/s01').get());
+  await assertFails(db('uA').doc('isl_stu/s02').get());
+  await assertFails(db('uA').doc('isl_log/s02_20261120').get());
+});
+
+test('學生照常讀得到勇者衝鋒和學習島設定', async () => {
+  await assertSucceeds(db('uA').doc('brv_cfg/main').get());
+  await assertSucceeds(db('uA').collection('kj_lb').get());
+  await assertSucceeds(db('uA').doc('kj_battles/r1').get());
+  await assertSucceeds(db('uA').doc('isl_cfg/notice').get());
+  await assertSucceeds(db('uA').collection('isl_rank').get());
+  await assertFails(db('uA').collection('isl_stu').get()); // 不能一次列出全班的詳細紀錄
+});
+
 test('學生不能在同學名下建立假紀錄', async () => {
   await assertFails(db('uA').doc('isl_log/s02_20261120').set({ a: [], _uid: 'uA' }));
   await assertSucceeds(db('uA').collection('kj_results').add({ n: 1, _uid: 'uA' })); // 遊戲成績照常可以新增
@@ -38,6 +55,16 @@ test('學生不能在同學名下建立假紀錄', async () => {
 
 test('學生看不到家長留言', async () => {
   await assertFails(db('uA').doc('isl_pmsg/s02_1').get());
+});
+
+test('老師↔學生訊息：學生只看得到、只寫得了自己的', async () => {
+  await env.withSecurityRulesDisabled((c) => c.firestore().doc('isl_chat/s02_1').set({ sid: 's02', f: 't', t: '加油', at: 1 }));
+  await assertSucceeds(db('uA').doc('isl_chat/s01_5').set({ sid: 's01', f: 's', t: '好', at: 5, _uid: 'uA' }));
+  await assertSucceeds(db('uA').collection('isl_chat').where('sid', '==', 's01').get());
+  await assertFails(db('uA').collection('isl_chat').get());                 // 不能列出全班的訊息
+  await assertFails(db('uA').doc('isl_chat/s02_1').get());
+  await assertFails(db('uA').doc('isl_chat/s01_6').set({ sid: 's01', f: 't', t: '假老師', at: 6, _uid: 'uA' }));
+  await assertFails(db('uA').doc('isl_chat/s02_7').set({ sid: 's02', f: 's', t: 'hi', at: 7, _uid: 'uA' }));
 });
 
 test('沒登入：能查單一帳號，不能列出全部', async () => {
