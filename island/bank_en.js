@@ -35,7 +35,12 @@ const HL3=[
  M('a25',"Let's take a picture. Say ______!",['cheese','pears','lemons','apples'],'拍照時說 Say cheese!','日常用語'),
  M('a26','A: Where is she going?　B: ______',["She's going to the library.",'Yes, she is.',"No, she isn't.","It's on Red Street."],'問去哪裡，要回答地點，不是 Yes/No。','Where is she going?'),
  M('a27',"I'm sick. I'm going to the ______.",['hospital','bank','museum','park'],'生病要去 hospital 醫院。','地點'),
- M('a28','哪一個字的 o 唸長音 /o/？',['note','not','hot','dog'],'o_e 的 o 唸長音：note。其他都是短音。','長音 o')
+ M('a28','哪一個字的 o 唸長音 /o/？',['note','not','hot','dog'],'o_e 的 o 唸長音：note。其他都是短音。','長音 o'),
+ L('a29','bookstore',['bookstore','bank','museum','library'],'bookstore 書店。','地點'),
+ W('a30','bookstore','書店',['book','st','ore'],['buk','or'],'book + store。','地點拼字'),
+ L('a31','rose',['rose','rise','ran','rush'],'o_e 唸長音 /o/：rose 玫瑰。','長音 o（o_e）'),
+ L('a32','low',['low','law','lie','loud'],'ow 唸長音 /o/：low 低的。','長音 o（ow）'),
+ M('a33','A: Where are you going?　B: ______ going to the supermarket.',["We're",'We','Our','We is'],"we 搭配 are：We're = We are。",'Where are you going?')
 ];
 const HL4=[
  L('b1','zebra',['zebra','tiger','koala','turtle'],'zebra 斑馬。','動物'),
@@ -64,7 +69,13 @@ const HL4=[
  M('b24',"A: Run! It's a bear.　B: ______",['Calm down.','Here you are.','I like tigers.','Me, too.'],'Calm down. 冷靜一點。','日常用語'),
  M('b25','They are gray. They are big. They have a long nose and big ears. 牠們是什麼？',['elephants','zebras','turtles','monkeys'],'灰色、很大、長鼻子大耳朵：大象。','閱讀'),
  M('b26','A: I like horses.　B: Me, too.　——「Me, too.」是什麼意思？',['我也是','我不喜歡','謝謝你','冷靜一點'],'Me, too. 我也是。','日常用語'),
- M('b27','下面哪一個字和 blue 的 ue 唸一樣？',['true','cut','bus','sun'],'ue 唸長音 /u/：blue、true、glue。','長音 u')
+ M('b27','下面哪一個字和 blue 的 ue 唸一樣？',['true','cut','bus','sun'],'ue 唸長音 /u/：blue、true、glue。','長音 u'),
+ L('b28','flute',['flute','fruit','flat','float'],'u_e 唸長音 /u/：flute 長笛。','長音 u（u_e）'),
+ L('b29','glue',['glue','glow','gift','go'],'ue 唸長音 /u/：glue 膠水。','長音 u（ue）'),
+ L('b30','suit',['suit','seat','sit','soup'],'ui 唸長音 /u/：suit 西裝。','長音 u（ui）'),
+ L('b31','fuse',['fuse','fuss','face','fox'],'u_e 唸長音 /ju/：fuse 保險絲。','長音 u（u_e）'),
+ M('b32','A: How many lions are there?　B: ______ one lion.',["There's",'There are',"They're","It's"],"一隻用 There's（= There is）。",'There is / There are'),
+ M('b33',"A: Does she like horses?　B: No, she doesn't. She ______ zebras.",['likes','like','liking','is like'],'she 後面的 like 要加 s。','動詞加 s')
 ];
 const HF=[
  L('c1','star',['star','store','stay','start'],'star 星星。','聖誕節'),
@@ -85,7 +96,11 @@ const HF=[
  M('c16',"Let's decorate the ______. （我們來裝飾聖誕樹）",['tree','star','gift','bell'],'decorate the tree 裝飾聖誕樹。','聖誕節'),
  M('c17','聖誕襪的英文是哪一個？',['stocking','star','bell','sleigh'],'stocking 聖誕襪；sleigh 雪橇。','聖誕節'),
  M('c18','The gifts are ______. （禮物準備好了）',['ready','read','red','reading'],'ready 準備好的。','節慶用語'),
- M('c19','「Merry Christmas!」是什麼意思？',['聖誕快樂','新年快樂','生日快樂','謝謝你'],'Merry Christmas 聖誕快樂。','節慶用語')
+ M('c19','「Merry Christmas!」是什麼意思？',['聖誕快樂','新年快樂','生日快樂','謝謝你'],'Merry Christmas 聖誕快樂。','節慶用語'),
+ L('c20','Christmas tree',['Christmas tree','Christmas card','candy cane','stocking'],'Christmas tree 聖誕樹。','聖誕節'),
+ L('c21','candy cane',['candy cane','Christmas tree','Santa Claus','stocking'],'candy cane 拐杖糖。','聖誕節'),
+ L('c22','Santa Claus',['Santa Claus','candy cane','Christmas tree','star'],'Santa Claus 聖誕老公公。','聖誕節'),
+ M('c23','聖誕老公公出現時會說什麼？',['Ho, ho, ho! Merry Christmas!','Calm down.','Say cheese!','Me, too.'],'課本 p.79：Ho, ho, ho! Merry Christmas!','節慶用語')
 ];
 const JL3=[
  L('d1','sunny',['sunny','Sunday','Sammy','funny'],'sunny 晴朗的。','天氣'),
