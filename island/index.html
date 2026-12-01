@@ -442,6 +442,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 .keypad button{height:58px;border-radius:14px;background:var(--sunk);border:1.5px solid var(--line);font-size:24px;font-weight:700;box-shadow:0 3px 0 var(--line)}
 .keypad button:active{transform:translateY(2px);box-shadow:none}
 .multi{display:flex;flex-wrap:wrap;gap:10px}
+.sdwrap{max-width:560px;width:100%;background:#fff;border-radius:16px;border:2px solid var(--line);padding:4px}.sdgrid{width:100%;height:auto;display:block;touch-action:manipulation}
 .mchip{min-width:70px;min-height:56px;padding:6px 16px;border-radius:14px;border:2.5px solid var(--line);background:var(--sunk);font-size:22px;font-weight:700}
 .mchip.on{border-color:var(--sc-c,var(--accent));background:var(--surface);box-shadow:inset 0 0 0 2px var(--sc-c,var(--accent))}
 .mchip.right{border-color:var(--good);background:var(--good-bg)}.mchip.wrong{border-color:var(--bad);background:var(--bad-bg)}.mchip.miss{border-style:dashed;border-color:var(--good)}
@@ -572,7 +573,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 <div class="bgm-bar"><button class="xm-next" id="xmNext" type="button" hidden aria-label="換下一首音樂">⏭ 換一首</button><button class="xm-bgm" id="xmBgm" type="button" aria-pressed="false"><span class="nt">🎵</span><span class="lb">背景音樂</span></button></div>
 
 <script src="bank.js"></script>
-<script src="bank_math.js"></script>
+<script src="bank_math.js?v=20261201"></script>
 <script src="bank_en.js"></script>
 <script src="bank_zh.js?v=1795720000"></script>
 <script src="zh_parts.js?v=1795630000"></script>
@@ -600,7 +601,7 @@ const SM={國語:{z:'zh',g:'語'},數學:{z:'ma',g:'數'},社會:{z:'so',g:'社'
 const PUBS=['翰林','康軒','南一','何嘉仁'];
 const GAMES={
   國語:[{k:'write',n:'生字挑戰',ic:'🧩',d:'看注音組出國字、選出正確的字',types:['write']},{k:'char',n:'形近字救援',ic:'🔍',d:'選出句子裡正確的字',types:['mc']},{k:'tiles',n:'句子拼拼樂',ic:'🧩',d:'把詞卡排成通順的句子',types:['tiles']},{k:'evid',n:'閱讀偵探',ic:'🕵️',d:'選答案，還要點出證據句',types:['evidence']}],
-  數學:[{k:'calc',n:'計算魔王',ic:'🧮',d:'算出答案打進去',types:['num']},{k:'pick',n:'全部勾出來',ic:'☑️',d:'符合的全部勾起來',types:['multi']},{k:'mono',n:'大富翁',ic:'🎲',d:'答對才能擲骰前進',types:['mc'],board:true},{k:'order',n:'步驟排隊',ic:'🪜',d:'把解題步驟排好',types:['order']},{k:'err',n:'找錯偵探',ic:'🔎',d:'找出算錯的那一步',types:['errstep']}],
+  數學:[{k:'calc',n:'計算魔王',ic:'🧮',d:'算出答案打進去',types:['num']},{k:'pick',n:'全部勾出來',ic:'☑️',d:'符合的全部勾起來',types:['multi']},{k:'mono',n:'大富翁',ic:'🎲',d:'答對才能擲骰前進',types:['mc'],board:true},{k:'order',n:'步驟排隊',ic:'🪜',d:'把解題步驟排好',types:['order']},{k:'err',n:'找錯偵探',ic:'🔎',d:'找出算錯的那一步',types:['errstep']},{k:'draw',n:'畫出另一半',ic:'✏️',d:'在方格上點出對稱點，畫完整個圖形',types:['symdraw']}],
   社會:[{k:'time',n:'時間軸排序',ic:'⏳',d:'把事件排出先後',types:['order']},{k:'cause',n:'因果配對',ic:'🔗',d:'原因連到結果',types:['match']},{k:'map',n:'地圖放置',ic:'🗺️',d:'把名稱放到地圖上',types:['label']}],
   自然:[{k:'exp',n:'實驗步驟排序',ic:'🧪',d:'把實驗步驟排好',types:['order']},{k:'var',n:'變因判斷',ic:'⚖️',d:'分出三種變因',types:['classify']},{k:'lab',n:'圖片標記',ic:'🏷️',d:'把名稱標到圖上',types:['label']}],
   英語:[{k:'listen',n:'聽音選字',ic:'👂',d:'聽發音選出單字',types:['listen']},{k:'spell',n:'拼字積木',ic:'🔤',d:'用字母組合拼出單字',types:['spell']},{k:'sent',n:'句型重組',ic:'💬',d:'把單字排成句子',types:['tiles']}]
@@ -614,6 +615,7 @@ const COVER={
   evid:{h:'🕵️',d:['🔍','📜','❓','👣','💡'],t:'答案要有證據！在文章裡找出線索才能破案。'},
   mono:{h:'🎲',d:['⭐','🎁','🔁','💰','🏁','🎲'],t:'答對才能擲骰子前進！走到 🔁 會遇到以前錯過的題目。'},
   order:{h:'🪜',d:['1','2','3','➜','✔️'],t:'解題步驟被打亂了，一步一步排回正確順序！'},
+  draw:{h:'✏️',d:['📐','↔️','⬛','✔️','◻️'],t:'圖形只剩一半！沿著紅色對稱軸，在方格上把另一半畫回來。'},
   err:{h:'🔎',d:['❌','✏️','➗','✖️','➕','＝'],t:'有人算錯了！找出是哪一步出了問題。'},
   time:{h:'⏳',d:['1624','1661','1683','1895','📜','🏯'],t:'時光機故障了！把歷史事件排回正確的年代。'},
   cause:{h:'🔗',d:['因為','所以','➜','💡','❓'],t:'每件事都有原因，把原因和結果連起來！'},
@@ -660,7 +662,7 @@ const SFX=(()=>{
 function confetti(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}const c=document.createElement('canvas');c.className='confetti';document.body.appendChild(c);const dpr=window.devicePixelRatio||1;const W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr;const x=c.getContext('2d');const cols=['#D2503F','#2C79C9','#E2B23F','#2A9550','#7656BE','#3CB7AF','#FF8FB1'];
   const P=Array.from({length:150},()=>({x:Math.random()*W,y:-Math.random()*H*.6,vx:(Math.random()-.5)*3*dpr,vy:(2+Math.random()*3)*dpr,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,s:(7+Math.random()*8)*dpr,c:cols[Math.random()*cols.length|0]}));
   const t0=performance.now();(function f(t){x.clearRect(0,0,W,H);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04*dpr;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(t-t0<3200)requestAnimationFrame(f);else c.remove()})(t0)}
-const TYPE_NAME={num:'計算',multi:'勾選',write:'寫國字',mc:'選擇',order:'排序',match:'配對',tiles:'詞卡造句',evidence:'閱讀證據',classify:'分類',errstep:'找錯',listen:'聽音',spell:'拼字',label:'圖片標記'};
+const TYPE_NAME={symdraw:'畫對稱圖形',num:'計算',multi:'勾選',write:'寫國字',mc:'選擇',order:'排序',match:'配對',tiles:'詞卡造句',evidence:'閱讀證據',classify:'分類',errstep:'找錯',listen:'聽音',spell:'拼字',label:'圖片標記'};
 const TAGC=['#2C79C9','#D2503F','#2A9550','#B98000','#7656BE','#0E7C77','#C2417A','#5B6B7A'];
 const S={db:null,dbState:'wait',cfg:null,cfgState:'wait',stu:{},live:{},notices:[],logs:{},view:{n:'home'},tOK:false,sess:null,school:null,draft:null,tTab:'live',pinBuf:'',pinMode:null,pin1:'',tryPick:{}};
 const $=s=>document.querySelector(s);
@@ -677,6 +679,7 @@ const unitsOf=(subj,pub)=>bank(pub==='示範')?.[subj]?.[pub]?.units||[];
 const ukey=(subj,pub,uid)=>subj+'|'+pub+'|'+uid;
 function findQ(q){const [s,p,u,i]=q.split('|');const un=unitsOf(s,p).find(x=>x.id===u);const it=un&&un.items.find(x=>x.id===i);return it?{subj:s,pub:p,unit:un,it}:null}
 function wrap(subj,pub,un,it,m){const q=ukey(subj,pub,un.id)+'|'+it.id;let item=it;if(it.alt&&m&&m[q]&&m[q].w)item=Object.assign({},it,it.alt);return {subj,pub,uid:un.id,uname:un.name,qid:q,it:item}}
+const gamesOf=(subj,un)=>GAMES[subj].filter(g=>!un||!un.games||un.games.includes(g.k));
 const gameItems=(un,g)=>un.items.filter(it=>it.g?it.g===g.k:g.types.includes(it.type)&&!it.g);
 function gameItemsLoose(un,g){const a=gameItems(un,g);if(a.length)return a;return un.items.filter(it=>g.types.includes(it.type))}
 
@@ -1274,7 +1277,7 @@ function vUnit(v){
   const {sid,subj,uid}=v;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===uid);const z=SM[subj].z;
   if(!un||!isOpen(subj,pub,uid))return vSubj(v);
   const s=unitSummary(sid,subj,pub,un);const k=ukey(subj,pub,uid);const passed=!!(stuDoc(sid).pass||{})[k];
-  const gb=GAMES[subj].map(g=>{const n=gameItemsLoose(un,g).length;const best=(stuDoc(sid).best||{})[k+'|'+g.k];if(n<3)return '';
+  const gb=gamesOf(subj,un).map(g=>{const n=gameItemsLoose(un,g).length;const best=(stuDoc(sid).best||{})[k+'|'+g.k];if(n<3)return '';
     return `<button class="gtile" ${passed?'':'disabled'} data-act="startGame" data-u="${esc(uid)}" data-g="${g.k}"><span class="gi">${(COVER[g.k]||{}).h||g.ic}</span><b>${g.n}</b><span class="small" style="opacity:.9">${g.d}</span><span class="gs">${best?'★'.repeat(best)+'☆'.repeat(3-best):''}</span></button>`}).join('');
   return `<div class="z-${z}"><section class="sbanner"><span class="wm">${SM[subj].g}</span><button class="back light" data-act="backSubj">← ${subj}島</button><div class="grow"><div class="eyebrow">${esc(pub)}版・${esc(subj)}</div><h1>${esc(un.name)}</h1></div>${ring(s.tot?s.c.done/s.tot:0,null,72)}</section>
   <div class="ucard"><div class="spread"><div><h2>✏️ 練習</h2><div class="muted small">每次 10 題，還沒學會的題目會優先出現${s.acc!=null?`・目前答對率 ${Math.round(s.acc*100)}%`:''}</div></div>${pill(s.st)}</div>${barHTML(s.c,s.tot)}
@@ -1331,15 +1334,38 @@ function initQ(it){
     case 'num':q.s='';q.n='';q.d='';q.f='n';break;
     case 'multi':q.sel=[];break;
     case 'errstep':q.pick=null;break;
+    case 'symdraw':q.pts=[];break;
   }
   return q;
 }
 function tokens(pool,lane,act,col){const byK=k=>pool.find(p=>String(p.k)===String(k));
   return `<div class="lane ${col?'col':''}">${lane.length?lane.map((k,i)=>`<button class="chip" data-act="${act}Out" data-i="${i}">${col?`<span class="n">${i+1}</span>`:''}${esc(byK(k).t)}</button>`).join(''):'<span class="hint">點下面的卡片放到這裡；點這裡的卡片可以拿回去</span>'}</div>
   <div class="pool ${col?'col':''}">${pool.map(p=>`<button class="chip ${lane.map(String).includes(String(p.k))?'used':''}" data-act="${act}In" data-k="${p.k}">${esc(p.t)}</button>`).join('')}</div>`}
+
+/* ---------- ✏️ 畫出線對稱圖形的另一半（symdraw）：it.ax={t:'v',at:5} 或 {t:'h',at:4}；it.half 是一半的頂點，頭尾都在對稱軸上 ---------- */
+const sdMir=(it,[x,y])=>it.ax.t==='v'?[2*it.ax.at-x,y]:[x,2*it.ax.at-y];
+const sdNeed=it=>it.half.slice(1,-1).map(p=>sdMir(it,p)).reverse();
+const sdTxt=L=>L.length?L.map(([x,y])=>`(${x},${y})`).join('→'):'（沒畫）';
+function sdView(it,q,locked){const W=it.w||10,H=it.h||8,c=44,pd=24,X=x=>pd+x*c,Y=y=>pd+y*c;
+  const line=(pts,st)=>`<polyline points="${pts.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="none" ${st} stroke-linejoin="round" stroke-linecap="round"/>`;
+  let g='';for(let x=0;x<=W;x++)g+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(H)}" stroke="#C9D3D1" stroke-width="1.5"/>`;
+  for(let y=0;y<=H;y++)g+=`<line x1="${X(0)}" y1="${Y(y)}" x2="${X(W)}" y2="${Y(y)}" stroke="#C9D3D1" stroke-width="1.5"/>`;
+  g+=it.ax.t==='v'?`<line x1="${X(it.ax.at)}" y1="${Y(0)-14}" x2="${X(it.ax.at)}" y2="${Y(H)+14}" stroke="#E53935" stroke-width="3.5" stroke-dasharray="10 7"/>`
+                  :`<line x1="${X(0)-14}" y1="${Y(it.ax.at)}" x2="${X(W)+14}" y2="${Y(it.ax.at)}" stroke="#E53935" stroke-width="3.5" stroke-dasharray="10 7"/>`;
+  g+=line(it.half,'stroke="#222" stroke-width="5"');
+  const end=it.half[it.half.length-1];
+  if(locked)g+=line([end].concat(sdNeed(it),[it.half[0]]),'stroke="#2E9E5B" stroke-width="5" stroke-dasharray="9 7"');
+  if(q.pts.length)g+=line([end].concat(q.pts),`stroke="${locked?'#1565C0':'#1E88E5'}" stroke-width="5"`);
+  q.pts.forEach(([x,y])=>{g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="9" fill="#1E88E5"/>`});
+  if(!locked&&!q.pts.length)g+=`<circle cx="${X(end[0])}" cy="${Y(end[1])}" r="13" fill="#fff" stroke="#1E88E5" stroke-width="4"/><text x="${X(end[0])+(end[0]>W/2?-18:18)}" y="${Y(end[1])+(end[1]>0?-18:38)}" text-anchor="${end[0]>W/2?'end':'start'}" font-size="20" font-weight="700" fill="#1E88E5">從這裡開始</text>`;
+  if(!locked)for(let x=0;x<=W;x++)for(let y=0;y<=H;y++)g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="20" fill="transparent" data-act="sdTap" data-x="${x}" data-y="${y}" style="cursor:pointer"/>`;
+  return `<div class="qtext">${esc(it.q)}</div><div class="hint">紅色虛線是對稱軸。從藍色圈圈開始，依序點出另一半的每個頂點；點錯可以再點一次或按「擦掉一點」</div>
+  <div class="sdwrap"><svg class="sdgrid" viewBox="0 0 ${2*pd+W*c} ${2*pd+H*c}" role="img" aria-label="方格紙">${g}</svg></div>
+  ${locked?'':`<div class="row"><button class="btn ghost" data-act="sdUndo" ${q.pts.length?'':'disabled'}>⌫ 擦掉一點</button><button class="btn ghost" data-act="sdClear" ${q.pts.length?'':'disabled'}>全部清掉</button><button class="btn" data-act="check" ${q.pts.length?'':'disabled'}>檢查</button></div>`}`}
 function qBody(it,q,locked){
   const dis=locked?'disabled':'';
   switch(it.type){
+    case 'symdraw':return sdView(it,q,locked);
     case 'mc':{const big=it.opts.every(o=>String(o).length<=2);return `<div class="qtext">${esc(it.q)}</div>${it.img?`<div class="fig qfig">${it.img}</div>`:''}<div class="opts">${q.order.map(i=>`<button class="opt ${big?'big':''} ${optCls(it,q,i,locked)}" ${dis} data-act="pick" data-i="${i}">${esc(it.opts[i])}</button>`).join('')}</div>`}
     case 'listen':return `<div class="qtext">聽聽看，是哪一個字？</div><button class="speak" data-act="say" aria-label="再聽一次">🔊</button><div class="opts">${q.order.map(i=>`<button class="opt big ${optCls(it,q,i,locked)}" ${dis} data-act="pick" data-i="${i}" style="font-size:26px">${esc(it.opts[i])}</button>`).join('')}</div>`;
     case 'order':return `<div class="qtext">${esc(it.q)}</div>${it.img?`<div class="fig qfig">${it.img}</div>`:''}<div class="hint">依照順序一張一張點</div>${tokens(q.pool,q.lane,'ord',true)}${locked?'':`<button class="btn" data-act="check" ${q.lane.length===q.pool.length?'':'disabled'}>檢查</button>`}`;
@@ -1384,6 +1410,7 @@ function judge(it,q){
       if(q.zm==='parts'){const P=(window.ZH_PARTS||{})[it.char];const a=q.sel.map(k=>q.tiles.find(x=>x.k===k).t);const ok=a.slice().sort().join()===P.slice().sort().join();return {ok,ans:a.join('＋')||'（沒選）',right:P.join('＋')+'＝'+rt}}
       if(q.zm==='pick'){const a=q.opts&&q.pick!=null?q.opts[q.pick]:'';return {ok:a===it.char,ans:a||'（沒選）',right:rt}}
       return {ok:!!q.self,ans:q.self?'自己檢查：寫對':'自己檢查：寫錯',right:rt}}
+    case 'symdraw':{const need=sdNeed(it),k=p=>p.join(),got=new Set(q.pts.map(k));const ok=q.pts.length===need.length&&need.every(p=>got.has(k(p)));return {ok,ans:sdTxt(q.pts),right:sdTxt(need),note:ok?'':'綠色虛線是正確的另一半：每個對稱點到對稱軸的格數，要跟原來的點一樣。'}}
     case 'errstep':return {ok:q.pick===it.a,ans:'第 '+(q.pick+1)+' 步',right:'第 '+(it.a+1)+' 步',note:it.fix?'正確寫法：'+it.fix:''};
   }
   return {ok:false,ans:'',right:''};
@@ -1592,7 +1619,7 @@ function tStu(){
   const days=Object.entries(d.days||{}).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,10).map(([k,v])=>`<span class="pill p-none">${k.slice(4,6)}/${k.slice(6)}：${v} 題</span>`).join(' ');
   return `<div class="topbar"><button class="back" data-act="tTab" data-k="prog">← 學生進度</button><div class="grow"><h2>${esc(st.name)}</h2><div class="small muted">${esc(st.school)}・最後練習 ${ago(d.t)}・待複習 ${dueList(sid).length} 題・密碼${d.pin?'已設定':'未設定'}</div></div>${d.pin?`<button class="btn ghost sm" data-act="resetSPin" data-id="${esc(sid)}">重設學生密碼</button>`:''}</div><div class="stack">${days?`<div class="row">${days}</div>`:''}${per}</div>`;
 }
-function rightText(it){switch(it.type){case 'num':return it.ans.t==='frac'?it.ans.n+'/'+it.ans.d:it.ans.v+(it.ans.u||'');case 'multi':return it.ans.map(i=>it.items[i]).join('、');case 'write':return it.char+(it.word?'（'+it.word+'）':'');case 'mc':case 'listen':return it.opts[it.a];case 'order':return it.steps.join(' → ');case 'tiles':return /[A-Za-z]/.test(it.tiles.join(''))?it.tiles.join(' '):it.tiles.join('');case 'spell':return it.word;case 'match':return it.pairs.map(p=>p[0]+'→'+p[1]).join('；');case 'label':return it.spots.map(p=>p.a).join('、');case 'classify':return it.items.map(x=>x[0]+'：'+it.cats[x[1]]).join('；');case 'evidence':return it.opts[it.a]+'（第 '+it.ev.map(i=>i+1).join('、')+' 句）';case 'errstep':return '第 '+(it.a+1)+' 步';}return ''}
+function rightText(it){switch(it.type){case 'symdraw':return sdTxt(sdNeed(it));case 'num':return it.ans.t==='frac'?it.ans.n+'/'+it.ans.d:it.ans.v+(it.ans.u||'');case 'multi':return it.ans.map(i=>it.items[i]).join('、');case 'write':return it.char+(it.word?'（'+it.word+'）':'');case 'mc':case 'listen':return it.opts[it.a];case 'order':return it.steps.join(' → ');case 'tiles':return /[A-Za-z]/.test(it.tiles.join(''))?it.tiles.join(' '):it.tiles.join('');case 'spell':return it.word;case 'match':return it.pairs.map(p=>p[0]+'→'+p[1]).join('；');case 'label':return it.spots.map(p=>p.a).join('、');case 'classify':return it.items.map(x=>x[0]+'：'+it.cats[x[1]]).join('；');case 'evidence':return it.opts[it.a]+'（第 '+it.ev.map(i=>i+1).join('、')+' 句）';case 'errstep':return '第 '+(it.a+1)+' 步';}return ''}
 function tWeak(){
   const combos={};kids().forEach(st=>SUBJS.forEach(subj=>{const p=pubOf(st.id,subj);if(p&&unitsOf(subj,p).length)(combos[subj+'|'+p]=combos[subj+'|'+p]||[]).push(st)}));
   const keys=Object.keys(combos);if(!keys.length)return '<div class="card muted">還沒有開放的科目。題庫放進來、在「設定」開放單元後，這裡會列出全班最常錯的題目和技能。</div>';
@@ -1678,7 +1705,7 @@ function tTry(){
   <div class="tabs">${SUBJS.map(s=>`<button class="tab ${P.subj===s?'on':''}" data-act="tryPick" data-f="subj" data-v="${s}">${s}</button>`).join('')}</div>
   <div class="tabs">${pubs.map(p=>`<button class="tab ${P.pub===p?'on':''}" data-act="tryPick" data-f="pub" data-v="${p}">${p}</button>`).join('')}</div>
   ${us.length>1?`<div class="tabs">${us.map(u=>`<button class="tab ${P.uid===u.id?'on':''}" data-act="tryPick" data-f="uid" data-v="${esc(u.id)}">${esc(u.name)}</button>`).join('')}</div>`:''}
-  ${un?`<div class="row z-${SM[P.subj].z}"><button class="btn" data-act="tryStart" data-g="">✏️ 練習</button>${GAMES[P.subj].map(g=>{const n=gameItemsLoose(un,g).length;return `<button class="gbtn" ${n<3?'disabled':''} data-act="tryStart" data-g="${g.k}">${g.ic} ${g.n}<span class="small muted">（${n} 題）</span></button>`}).join('')}</div><div class="small muted">${GAMES[P.subj].map(g=>`${g.ic} ${g.n}：${g.d}`).join('　')}</div>`:''}</div>`;
+  ${un?`<div class="row z-${SM[P.subj].z}"><button class="btn" data-act="tryStart" data-g="">✏️ 練習</button>${gamesOf(P.subj,un).map(g=>{const n=gameItemsLoose(un,g).length;return `<button class="gbtn" ${n<3?'disabled':''} data-act="tryStart" data-g="${g.k}">${g.ic} ${g.n}<span class="small muted">（${n} 題）</span></button>`}).join('')}</div><div class="small muted">${GAMES[P.subj].map(g=>`${g.ic} ${g.n}：${g.d}`).join('　')}</div>`:''}</div>`;
 }
 
 /* ---------- speech ---------- */
@@ -1742,6 +1769,9 @@ const A={
   wHand:()=>{const s=S.sess;if(!s||s.phase!=='q')return;ZH_HAND=s.qs.zm!=='hand';try{localStorage.setItem('island-zh-hand',ZH_HAND?'1':'0')}catch(e){}const it=s.items[s.i].it;s.qs.reveal=false;s.qs.self=null;zhInit(it,s.qs);if(s.qs.zm==='hand'&&!ZH_HAND)toast('這個字只能手寫');resetPads();render()},
   nFocus:e=>{S.sess.qs.f=e.dataset.f;render()},
   nKey:e=>{const q=S.sess.qs,it=S.sess.items[S.sess.i].it;SFX.tap();const k=e.dataset.k;const fr=it.ans.t==='frac';const f=fr?q.f:'s';let v=q[f];if(k==='⌫')v=v.slice(0,-1);else if(k==='.'){if(!v.includes('.'))v=(v||'0')+'.'}else if(v.length<10)v=(v==='0'?'':v)+k;q[f]=v;render()},
+  sdTap:e=>{const q=S.sess.qs;const p=[+e.dataset.x,+e.dataset.y];SFX.tap();const i=q.pts.findIndex(a=>a.join()===p.join());q.pts=i<0?q.pts.concat([p]):q.pts.filter((_,j)=>j!==i);render()},
+  sdUndo:()=>{S.sess.qs.pts.pop();render()},
+  sdClear:()=>{S.sess.qs.pts=[];render()},
   mTog:e=>{const q=S.sess.qs;const i=+e.dataset.i;SFX.tap();q.sel=q.sel.includes(i)?q.sel.filter(x=>x!==i):q.sel.concat(i);render()},
   wReveal:()=>{if(!wpad().strokes)return toast('先在格子裡寫字喔');SFX.tap();S.sess.qs.reveal=true;render()},
   wSelf:e=>{const s=S.sess;if(s.phase!=='q')return;s.qs.self=e.dataset.v==='1';answer()},
