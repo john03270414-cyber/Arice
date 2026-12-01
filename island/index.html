@@ -1347,6 +1347,9 @@ function tokens(pool,lane,act,col){const byK=k=>pool.find(p=>String(p.k)===Strin
 /* ---------- ✏️ 畫出線對稱圖形的另一半（symdraw）：it.ax={t:'v',at:5} 或 {t:'h',at:4}；it.half 是一半的頂點，頭尾都在對稱軸上 ---------- */
 const sdMir=(it,[x,y])=>it.ax.t==='v'?[2*it.ax.at-x,y]:[x,2*it.ax.at-y];
 const sdNeed=it=>it.half.slice(1,-1).map(p=>sdMir(it,p)).reverse();
+// 比形狀不比點擊次數：補上回到起點的那一筆、拿掉直線中間多點的格點，再依順序比對
+const sdSimp=P=>P.filter((p,i)=>{if(i===0||i===P.length-1)return true;const a=P[i-1],b=P[i+1],ux=p[0]-a[0],uy=p[1]-a[1],vx=b[0]-p[0],vy=b[1]-p[1];return !(ux*vy===uy*vx&&ux*vx+uy*vy>0)&&(ux||uy)});
+const sdOk=(it,pts)=>{const s=it.half[0],e=it.half[it.half.length-1],P=[e,...pts];if(P[P.length-1].join()!==s.join())P.push(s);return sdSimp(P).join('|')===sdSimp([e,...sdNeed(it),s]).join('|')};
 const sdTxt=L=>L.length?L.map(([x,y])=>`(${x},${y})`).join('→'):'（沒畫）';
 function sdView(it,q,locked){const W=it.w||10,H=it.h||8,c=44,pd=24,X=x=>pd+x*c,Y=y=>pd+y*c;
   const line=(pts,st)=>`<polyline points="${pts.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="none" ${st} stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -1432,7 +1435,7 @@ function judge(it,q){
       if(q.zm==='pick'){const a=q.opts&&q.pick!=null?q.opts[q.pick]:'';return {ok:a===it.char,ans:a||'（沒選）',right:rt}}
       return {ok:!!q.self,ans:q.self?'自己檢查：寫對':'自己檢查：寫錯',right:rt}}
     case 'symaxis':{const need=new Set(it.axes.map(([a,b])=>lnKey(a,b))),got=new Set(q.ls.map(([a,b])=>lnKey(a,b)));const ok=got.size===need.size&&[...need].every(k=>got.has(k));return {ok,ans:'畫了 '+got.size+' 條',right:axTxt(need.size),note:ok?'':'綠色虛線是正確的對稱軸；紅線是畫錯的。沿著對稱軸對摺，兩邊要完全重合。'}}
-    case 'symdraw':{const need=sdNeed(it),k=p=>p.join(),got=new Set(q.pts.map(k));const ok=q.pts.length===need.length&&need.every(p=>got.has(k(p)));return {ok,ans:sdTxt(q.pts),right:sdTxt(need),note:ok?'':'綠色虛線是正確的另一半：每個對稱點到對稱軸的格數，要跟原來的點一樣。'}}
+    case 'symdraw':{const need=sdNeed(it);const ok=sdOk(it,q.pts);return {ok,ans:sdTxt(q.pts),right:sdTxt(need),note:ok?'':'綠色虛線是正確的另一半：每個對稱點到對稱軸的格數，要跟原來的點一樣。'}}
     case 'errstep':return {ok:q.pick===it.a,ans:'第 '+(q.pick+1)+' 步',right:'第 '+(it.a+1)+' 步',note:it.fix?'正確寫法：'+it.fix:''};
   }
   return {ok:false,ans:'',right:''};
