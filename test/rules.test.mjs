@@ -71,3 +71,19 @@ test('沒登入：能查單一帳號，不能列出全部', async () => {
   await assertSucceeds(db(null).doc('login/a11501').get());
   await assertFails(db(null).collection('login').get());
 });
+
+test('進度點數表：學生只讀得到自己的，不能改', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await c.firestore().doc('pts/s01').set({ d: { '20261202': 1 } });
+    await c.firestore().doc('pts/s02').set({ d: {} });
+    await c.firestore().doc('pts_cfg/main').set({ ex: {} });
+  });
+  await assertSucceeds(db('uA').doc('pts/s01').get());
+  await assertFails(db('uA').doc('pts/s02').get());
+  await assertFails(db('uA').collection('pts').get());
+  await assertSucceeds(db('uA').doc('pts_cfg/main').get());
+  await assertFails(db('uA').doc('pts/s01').set({ d: { '20261203': 1 }, _uid: 'uA' }, { merge: true }));
+  await assertFails(db('uA').doc('pts/s01').delete());
+  await assertFails(db('uA').doc('pts_cfg/main').set({ ex: {}, _uid: 'uA' }));
+  await assertFails(db('uP').doc('pts_cfg/main').set({ ex: {} }));
+});

@@ -13,6 +13,8 @@ service cloud.firestore {
     function special(coll) { return coll in ['login', 'members', 'secret']; }
     // 家長和老師之間的資料（留言、評語、已讀）：學生看不到
     function parentOnly(coll) { return coll in ['isl_pmsg', 'isl_pcm', 'isl_pread', 'isl_tread']; }
+    // 進度點數表：只有老師能寫；學生只讀得到自己的點數（pts）和大卷清單（pts_cfg）
+    function teacherWrite(coll) { return coll in ['pts', 'pts_cfg']; }
     function shared(coll) { return coll.matches('.*_(battles|bplayers|bsync)$'); }
     // 自由新增（隨機 id）只給遊戲成績這類集合；學習紀錄和設定不行，否則學生可以先在同學名下建立假紀錄
     function newMine(coll) { return request.resource.data.get('_uid', '') == request.auth.uid
@@ -56,17 +58,17 @@ service cloud.firestore {
     // 勇者衝鋒等其他遊戲資料（設定、排行榜、對戰）照常可讀。家長只能讀自己小孩的資料
     match /{coll}/{id} {
       allow read: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && (!(coll in ['isl_stu', 'isl_log', 'isl_chat']) || ownId(id)))
+        || (!special(coll) && !parentOnly(coll) && isStudent() && (!(coll in ['isl_stu', 'isl_log', 'isl_chat', 'pts']) || ownId(id)))
         || (coll == 'isl_chat' && isStudent() && resource.data.sid == mySid())
         || parentRead(coll, id);
       allow create: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || newMine(coll)))
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || newMine(coll)))
         || parentWrite(coll, id);
       allow update: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
         || (isParent() && coll == 'isl_pread' && id == mySid());
       allow delete: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && (ownId(id) || shared(coll) || oldMine()));
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && (ownId(id) || shared(coll) || oldMine()));
     }
   }
 }
