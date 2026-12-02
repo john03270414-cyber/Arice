@@ -53,7 +53,7 @@ body.teacher .tools{display:flex}
 /* 聖誕頭像工坊：聖誕期間（或老師的新版本預覽）才出現 */
 .app.xm{display:none}html.ar-xmas .app.xm{display:flex}
 /* 進度點數表：上線時間到了（或老師開新版本預覽）才出現；學生在遊戲卡片下面，老師在工具列 */
-.app.pts,.tools .ptsl{display:none}html.ar-pts body.student .app.pts{display:flex}html.ar-pts body.teacher .tools .ptsl{display:inline-flex}
+.app.pts{display:none}html.ar-pts body.student .app.pts,body.teacher .app.pts{display:flex}
 .app .pico{width:96px;height:96px;border-radius:22px;flex:none;display:grid;place-items:center;font-size:52px;background:linear-gradient(145deg,#f6c85a,#d9862a);box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .tools a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:15px}
 details{margin-top:30px;border-radius:20px;border:1px dashed var(--line);color:var(--dim);line-height:1.8;font-size:15px}
@@ -75,7 +75,7 @@ summary{cursor:pointer;padding:14px 20px;color:var(--ink);font-weight:700;min-he
   <a class="app pts" href="points.html"><span class="pico" aria-hidden="true">🏅</span><div><b>我的點數</b><span id="ptsSub">每天完成進度、大卷考得好都能加點</span></div><i aria-hidden="true">›</i></a>
   <a class="app xm" href="xmas/"><img src="xmas/icon-512.png" alt="" width="96" height="96"><div><b>聖誕頭像工坊</b><span>自己搭配聖誕 Q 版大頭貼</span></div><i aria-hidden="true">›</i></a>
 </div>
-<div class="tools"><a class="ptsl" href="points.html">🏅 進度點數表</a><a href="parent.html">👪 家長專區</a><a href="accounts.html">👥 學生帳號管理</a><button type="button" id="pv">🧪 試玩新版本</button></div>
+<div class="tools"><a href="parent.html">👪 家長專區</a><a href="accounts.html">👥 學生帳號管理</a><button type="button" id="pv">🧪 試玩新版本</button></div>
 <details><summary>老師／家長：怎麼放到主畫面</summary><div class="how">
 <p style="margin:0">把<b>這一頁</b>加到主畫面一次就好：兩個遊戲都在裡面，全螢幕、只要登入一次。</p>
 <h2>iPad／iPhone</h2>
@@ -121,6 +121,7 @@ window.addEventListener('DOMContentLoaded',function(){
     var me=ARICE.me,fs=ARICE.raw();
     if(me.role==='parent'){location.replace('parent.html');return}
     document.body.className=me.role==='teacher'?'teacher':'student';
+    if(me.role==='teacher'){var pc=document.querySelector('.app.pts');pc.querySelector('b').textContent='進度點數表';$('ptsSub').textContent='記每日進度、輸入國數大卷成績，看全班每月點數';}
     $('out').hidden=false;
     $('hello').textContent=(me.name||'同學')+'，歡迎回來！';
     if(me.role==='student'){
