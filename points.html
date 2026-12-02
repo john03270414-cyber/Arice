@@ -158,6 +158,8 @@ const ptsOn=()=>Date.now()>=PTS_FROM||!!window.ARPV;
 const SUBJ={zh:'國語',ma:'數學'};
 const DEF_RULES={zh:{t:[[85,2],[75,1]],low:70,pen:'重背解釋',minus:0},ma:{t:[[85,3],[75,2]],low:70,pen:'口訣重點抄 5 遍並重背',minus:0}};
 const WD='日一二三四五六';
+/* 不列入點數表的帳號（老師 12/2 指定）：名字有「測試」的也不列 */
+const SKIP=n=>['蔡學毅','林程楷'].includes(String(n||'').trim())||/測試/.test(String(n||''));
 const S={me:null,fs:null,roster:[],order:[],pts:{},cfg:{rules:null,ex:{}},tab:'day',sch:'',sort:'seat',showWe:false,ym:'',day:'',edit:null,err:'',ready:{pts:false,cfg:false,roster:false}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -363,7 +365,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(S.me.role==='teacher'){
       Promise.all(['isl_cfg/main','brv_cfg/main'].map(p=>S.fs.doc(p).get().catch(()=>null))).then(([a,b])=>{const seen={};
         S.order=((a&&a.exists&&a.data().schoolOrder)||(b&&b.exists&&b.data().schoolOrder)||[]);
-        [a,b].forEach(s=>{if(s&&s.exists)(s.data().students||[]).forEach(x=>{if(x&&x.id&&!seen[x.id]){seen[x.id]=1;S.roster.push({id:String(x.id),name:x.name||x.id,school:x.school||''})}})});
+        [a,b].forEach(s=>{if(s&&s.exists)(s.data().students||[]).forEach(x=>{if(x&&x.id&&!seen[x.id]&&!SKIP(x.name)){seen[x.id]=1;S.roster.push({id:String(x.id),name:x.name||x.id,school:x.school||''})}})});
         S.roster.sort((x,y)=>(S.order.indexOf(x.school)-S.order.indexOf(y.school))||x.id.localeCompare(y.id,'en',{numeric:true}));
         if(S.sch&&!S.roster.some(x=>x.school===S.sch))S.sch='';S.ready.roster=true;render()});
       S.fs.collection('pts').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pts[c.doc.id];else S.pts[c.doc.id]=c.doc.data()});S.ready.pts=true;if(!S.edit)render()},fail('點數'));
