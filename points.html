@@ -162,7 +162,7 @@ details.rs .in{padding:0 16px 16px;display:grid;gap:14px}
 <script src="lib/config.js" defer></script>
 <script src="lib/shim.js?v=1795340000" data-app="pts" data-prefix="" defer></script>
 <script>
-/* 進度點數表：老師每天記「進度完成」、輸入國數大卷成績；學生看自己每個月拿到幾點。
+/* 進度點數表：老師每天記「進度完成」、輸入國數大卷成績；學生看自己累計幾點（不會每月歸零），也能看每個月拿了幾點。
    - 當天完成進度 +1、之後才補完 +0.5、沒完成 0；國數大卷依「加點規則」加點或懲罰。
    - 資料：pts/{學生代號} = { d:{YYYYMMDD:1|0.5|0}, x:{大卷id:{s:分數,p:點數,f:0沒懲罰/1要訂正/2已訂正}} }；
            pts_cfg/main = { rules, ex:{大卷id:{k:'zh'|'ma',n:名稱,d:YYYYMMDD}} }。只有老師能寫（firestore.rules 的 teacherWrite）。
@@ -196,10 +196,12 @@ function scorePts(k,s){const r=rules()[k];if(s==null||s===''||isNaN(s))return nu
   if(s<r.low)return {p:-(+r.minus||0),pen:true};
   const t=(r.t||[]).slice().sort((a,b)=>b[0]-a[0]).find(x=>s>=x[0]);return {p:t?+t[1]:0,pen:false}}
 function calc(sid,ym){const doc=S.pts[sid]||{},d=doc.d||{},x=doc.x||{},bb=doc.b||{};let full=0,late=0,miss=0,ep=0,pen=0,bp=0;
-  for(const id in bb)if(bb[id]&&ymOf(String(bb[id].d))===ym)bp+=+bb[id].v||0;
-  for(const k in d)if(ymOf(k)===ym){const v=+d[k];if(v===1)full++;else if(v===.5)late++;else if(v===0)miss++}
-  for(const id in x){const e=S.cfg.ex[id];if(!e||ymOf(e.d)!==ym)continue;ep+=+x[id].p||0;if(x[id].f===1)pen++}
+  for(const id in bb)if(bb[id]&&(!ym||ymOf(String(bb[id].d))===ym))bp+=+bb[id].v||0;
+  for(const k in d)if(!ym||ymOf(k)===ym){const v=+d[k];if(v===1)full++;else if(v===.5)late++;else if(v===0)miss++}
+  for(const id in x){const e=S.cfg.ex[id];if(!e||(ym&&ymOf(e.d)!==ym))continue;ep+=+x[id].p||0;if(x[id].f===1)pen++}
   const dp=full+late*.5;return {full,late,miss,dp,ep,pen,bp,tot:dp+ep+bp}}
+/* 點數一直累加，不會每個月歸零（老師 12/2 指定）：all=全部累計，calc(sid,ym)=那個月拿到的 */
+const all=sid=>calc(sid,null);
 function toast(t,bad){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
   el.textContent=t;el.classList.toggle('err',!!bad);el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true},bad?5000:2200)}
 const saveErr=e=>toast('沒有存成功，請確認網路後再按一次（'+((e&&e.code)||e)+'）',true);
@@ -237,22 +239,22 @@ function tDay(){
     const b=(val,cls,txt,sub)=>`<button class="${cls} ${v===val?'on':''}" data-act="mark" data-id="${esc(s.id)}" data-v="${val}" aria-pressed="${v===val}">${txt}<small>${sub}</small></button>`;
     return `<div class="it"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.school||'')}</small></div>
       <div class="seg">${b(1,'s1','✓ 完成','+1')}${b(.5,'s5','補完','+0.5')}${b(0,'s0','✗ 沒完成','0')}</div>
-      <div class="tt"><b>${fmt(t.tot)}</b><small>${+ym.slice(4)} 月點數</small><button class="addb" data-act="bonus" data-id="${esc(s.id)}">＋加點</button></div></div>`}).join('');
+      <div class="tt"><b>${fmt(all(s.id).tot)}</b><small>累計點數</small><button class="addb" data-act="bonus" data-id="${esc(s.id)}">＋加點</button></div></div>`}).join('');
   return nav+sum+`<div class="list">${rows}</div><p class="small muted" style="margin-top:12px">當天完成 +1；之後才補完，回到那一天改成「補完」+0.5。再點一次同一個按鈕可以取消。</p>`;
 }
 function monthHeader(){const now=ymd().slice(0,6);return `<div class="nav"><button class="arw" data-act="ymNav" data-d="-1" aria-label="上個月">‹</button><div class="lbl">${ymLabel(S.ym)}${S.ym===now?'<small>這個月</small>':''}</div><button class="arw" data-act="ymNav" data-d="1" aria-label="下個月" ${S.ym>=now?'disabled':''}>›</button></div>`}
 function tMonth(){
   const ym=S.ym,today=ymd(),L=kids();
   const days=monthDays(ym).filter(k=>S.showWe||!isWE(k)||L.some(s=>((S.pts[s.id]||{}).d||{})[k]!=null));
-  let rows=L.map(s=>({s,t:calc(s.id,ym)}));
-  if(S.sort==='pts')rows.sort((a,b)=>b.t.tot-a.t.tot);
+  let rows=L.map(s=>({s,t:calc(s.id,ym),a:all(s.id).tot}));
+  if(S.sort==='pts')rows.sort((a,b)=>b.a-a.a);
   const th=days.map(k=>{const d=toDate(k);return `<th class="${isWE(k)?'we':''} ${k===today?'today':''}">${d.getDate()}<small>${WD[d.getDay()]}</small></th>`}).join('');
   const sym={1:'✓',.5:'補',0:'✗'},cls={1:'v1',.5:'v5',0:'v0'};
-  const body=rows.map(({s,t})=>{const d=(S.pts[s.id]||{}).d||{};
-    return `<tr><td class="c-nm"><button class="nmb" data-act="bonus" data-id="${esc(s.id)}" title="額外加點"><b>${esc(s.name)}</b><small>${esc(s.school||'')}・＋加點</small></button></td><td class="c-tt"><b>${fmt(t.tot)}</b><small>進度 ${fmt(t.dp)}${t.ep?'<br>卷 '+sign(t.ep):''}${t.bp?'<br>加 '+sign(t.bp):''}</small></td>${days.map(k=>{const v=d[k];const f=k>today;
+  const body=rows.map(({s,t,a})=>{const d=(S.pts[s.id]||{}).d||{};
+    return `<tr><td class="c-nm"><button class="nmb" data-act="bonus" data-id="${esc(s.id)}" title="額外加點"><b>${esc(s.name)}</b><small>${esc(s.school||'')}・＋加點</small></button></td><td class="c-tt"><b>${fmt(a)}</b><small>本月 ${sign(t.tot)}${t.ep?'<br>卷 '+sign(t.ep):''}${t.bp?'<br>加 '+sign(t.bp):''}</small></td>${days.map(k=>{const v=d[k];const f=k>today;
       return `<td class="cell ${k===today?'today':''}">${f?'':`<button class="mk ${v!=null?cls[v]:''}" data-act="cyc" data-id="${esc(s.id)}" data-k="${k}" aria-label="${esc(s.name)} ${md(k)}：${v==null?'沒記':v===1?'完成':v===.5?'補完':'沒完成'}">${v!=null?sym[v]:'·'}</button>`}</td>`}).join('')}</tr>`}).join('');
   return monthHeader()+`<div class="spread" style="margin-bottom:10px"><div class="row"><button class="chip ${S.sort==='pts'?'on':''}" data-act="sort">${S.sort==='pts'?'✓ ':''}依點數排序</button><button class="chip ${S.showWe?'on':''}" data-act="we">${S.showWe?'✓ ':''}顯示週末</button></div><button class="btn ghost sm" data-act="print">🖨️ 列印</button></div>
-  <div class="tw"><table><thead><tr><th class="c-nm">學生</th><th class="c-tt">合計</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th class="c-nm">學生</th><th class="c-tt">累計</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
   <div class="legend"><span><i style="background:var(--okb);color:var(--ok)">✓</i>當天完成 +1</span><span><i style="background:var(--lateb);color:var(--late)">補</i>之後補完 +0.5</span><span><i style="background:var(--missb);color:var(--miss)">✗</i>沒完成 0</span><span>點格子依序切換，第四下清除；點名字可以額外加點</span></div>`;
 }
 function tExam(){
@@ -290,7 +292,7 @@ function bonusList(sid,ym,canDel){const bb=(S.pts[sid]||{}).b||{};const L=Object
 function openBonus(sid){S.bonus={sid,d:S.tab==='day'?S.day:ymd()};drawBonus();setTimeout(()=>{const i=$('#bv');i&&i.focus()},30)}
 function drawBonus(){const el=$('#dlg');if(!S.bonus){el.innerHTML='';return}const {sid,d}=S.bonus;const st=S.roster.find(x=>x.id===sid)||{name:sid};const ym=ymOf(d);const t=calc(sid,ym);const list=bonusList(sid,ym,true);
   el.innerHTML=`<div class="dlg" data-act="bClose"><div class="box" role="dialog" aria-modal="true" aria-label="額外加點">
-    <h3>🎁 額外加點・${esc(st.name)}</h3><div class="small muted">記在 ${md(d)}（${WD[toDate(d).getDay()]}）・${+ym.slice(4)} 月目前 <b style="color:var(--accent)">${fmt(t.tot)}</b> 點</div>
+    <h3>🎁 額外加點・${esc(st.name)}</h3><div class="small muted">記在 ${md(d)}（${WD[toDate(d).getDay()]}）・目前累計 <b style="color:var(--accent)">${fmt(all(sid).tot)}</b> 點</div>
     <div class="in2"><input id="bv" type="number" inputmode="decimal" step="0.5" min="-100" max="100" placeholder="點數" aria-label="點數（可以填負數）"><input id="br" maxlength="20" placeholder="原因（可不填），例如：幫忙收作業" aria-label="原因"></div>
     <div class="row">${[1,2,3,5,-1].map(n=>`<button class="chip" data-act="bQuick" data-v="${n}">${sign(n)}</button>`).join('')}</div>
     <div class="acts"><button class="btn ghost" data-act="bCloseBtn">關閉</button><button class="btn" data-act="bSave">加上去</button></div>
@@ -353,8 +355,8 @@ function vStudent(){
   const exHTML=ex.map(([id,r,e])=>`<div class="sx"><span class="tag ${e.k}">${SUBJ[e.k]}</span><div><b>${esc(e.n||SUBJ[e.k]+'大卷')}</b> <span class="muted small">${md(e.d)}・${fmt(r.s)} 分</span>${r.f?`<div><span class="pen ${r.f===2?'done':''}">${r.f===2?'✓ 已訂正':'要訂正：'+esc(R[e.k].pen)}</span></div>`:''}</div><span class="p" style="color:${r.p>0?'var(--ok)':r.p<0?'var(--miss)':'var(--dim)'}">${r.p?sign(r.p):'0'}</span></div>`).join('');
   const now=today.slice(0,6);
   return head('我的點數')+`<div class="nav"><button class="arw" data-act="ymNav" data-d="-1" aria-label="上個月">‹</button><div class="lbl">${ymLabel(ym)}${ym===now?'<small>這個月</small>':''}</div><button class="arw" data-act="ymNav" data-d="1" aria-label="下個月" ${ym>=now?'disabled':''}>›</button></div>
-  <div class="card hero"><div class="muted">${esc(S.me.name||'')} ${+ym.slice(4)} 月拿到</div><div class="big">${fmt(t.tot)}<small>點</small></div>
-    <div class="bk"><span>✓ 當天完成 ${t.full} 天</span><span>補完 ${t.late} 天</span><span>大卷 ${sign(t.ep)} 點</span>${t.bp?`<span>額外 ${sign(t.bp)} 點</span>`:''}</div>
+  <div class="card hero"><div class="muted">${esc(S.me.name||'')} 目前累計</div><div class="big">${fmt(all(sid).tot)}<small>點</small></div>
+    <div class="bk"><span style="color:var(--accent);font-weight:800">${+ym.slice(4)} 月 ${sign(t.tot)} 點</span><span>✓ 當天完成 ${t.full} 天</span><span>補完 ${t.late} 天</span><span>大卷 ${sign(t.ep)} 點</span>${t.bp?`<span>額外 ${sign(t.bp)} 點</span>`:''}</div>
     ${t.pen?`<p style="margin:14px 0 0;color:var(--miss);font-weight:700">⚠️ 還有 ${t.pen} 份大卷要訂正，記得完成！</p>`:''}</div>
   <div class="card"><h2 style="font-size:18px;margin-bottom:10px">📅 每日進度</h2>${cal}<div class="legend"><span><i style="background:var(--okb);color:var(--ok)">✓</i>當天完成 +1</span><span><i style="background:var(--lateb);color:var(--late)">補</i>之後補完 +0.5</span><span><i style="background:var(--missb);color:var(--miss)">✗</i>沒完成</span></div></div>
   ${bonusList(sid,ym,false)?`<div class="card"><h2 style="font-size:18px;margin-bottom:6px">🎁 額外加點</h2>${bonusList(sid,ym,false)}</div>`:''}
