@@ -70,8 +70,8 @@ thead th.we{color:#c9a3e8}
 thead th.today{color:var(--accent)}
 .c-nm{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;padding:4px 10px;min-width:100px;max-width:100px;overflow:hidden;text-overflow:ellipsis}
 .c-nm b{font-size:15px}.c-nm small{display:block;color:var(--dim);font-size:11px;line-height:1.2}
-.c-tt{position:sticky;left:100px;z-index:1;background:var(--card);min-width:66px;border-right:1px solid var(--line);padding:0 6px}
-.c-tt b{color:var(--accent);font-size:17px}.c-tt small{display:block;color:var(--dim);font-size:11px;line-height:1.2}
+.c-tt{position:sticky;left:100px;z-index:1;background:var(--card);min-width:76px;max-width:96px;white-space:normal;border-right:1px solid var(--line);padding:0 6px}
+.c-tt b{color:var(--accent);font-size:17px}.c-tt small{display:block;color:var(--dim);font-size:11px;line-height:1.25}
 thead .c-nm,thead .c-tt{z-index:3;background:var(--card2)}
 td.cell{min-width:40px;height:48px}
 td.cell.today{background:rgba(240,179,65,.06)}
@@ -128,6 +128,21 @@ details.rs .in{padding:0 16px 16px;display:grid;gap:14px}
 .sx{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .sx:last-child{border-bottom:0}
 .sx .p{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+.addb{margin-top:6px;border:1px solid var(--line);background:var(--card2);color:var(--accent);border-radius:10px;min-height:32px;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.nmb{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}
+.nmb small{display:block;color:var(--dim);font-size:11px;line-height:1.2}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(8,5,12,.66);display:grid;place-items:center;padding:16px}
+.dlg .box{width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.dlg h3{font-size:20px;margin-bottom:4px}
+.dlg .in2{display:grid;grid-template-columns:110px 1fr;gap:8px;margin:12px 0 8px}
+.dlg input{border:1.5px solid var(--line);background:#120d17;border-radius:12px;padding:8px 12px;min-height:46px;color:var(--ink);width:100%;min-width:0}
+.dlg input:focus{outline:none;border-color:var(--accent)}
+.dlg input#bv{text-align:center;font-size:20px;font-weight:800}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.bl{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bl:last-child{border-bottom:0}
+.bl .v{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+.bl .x{border:0;background:none;color:var(--dim);width:36px;height:36px;border-radius:10px;font-size:16px}
 .empty{text-align:center;color:var(--dim);padding:28px 10px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#2a1f30;border:1px solid var(--line);color:var(--ink);padding:10px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:15px;max-width:92vw}
 .toast.err{border-color:var(--miss);color:#ffd1ca}
@@ -139,6 +154,7 @@ details.rs .in{padding:0 16px 16px;display:grid;gap:14px}
 @media print{body{background:#fff;color:#000}.tabs,.chips,.nav .arw,.home,.bar,.legend{display:none!important}.tw{max-height:none;overflow:visible;border:0}}
 </style></head><body>
 <main id="app"><div class="load"><div><div class="spin"></div>讀取中…</div></div></main>
+<div id="dlg"></div>
 <div id="ar-login-slot"></div>
 <script src="lib/firebase-app-compat.js" defer></script>
 <script src="lib/firebase-auth-compat.js" defer></script>
@@ -179,10 +195,11 @@ function rules(){const r=S.cfg.rules||{};return {zh:Object.assign({},DEF_RULES.z
 function scorePts(k,s){const r=rules()[k];if(s==null||s===''||isNaN(s))return null;s=+s;
   if(s<r.low)return {p:-(+r.minus||0),pen:true};
   const t=(r.t||[]).slice().sort((a,b)=>b[0]-a[0]).find(x=>s>=x[0]);return {p:t?+t[1]:0,pen:false}}
-function calc(sid,ym){const doc=S.pts[sid]||{},d=doc.d||{},x=doc.x||{};let full=0,late=0,miss=0,ep=0,pen=0;
+function calc(sid,ym){const doc=S.pts[sid]||{},d=doc.d||{},x=doc.x||{},bb=doc.b||{};let full=0,late=0,miss=0,ep=0,pen=0,bp=0;
+  for(const id in bb)if(bb[id]&&ymOf(String(bb[id].d))===ym)bp+=+bb[id].v||0;
   for(const k in d)if(ymOf(k)===ym){const v=+d[k];if(v===1)full++;else if(v===.5)late++;else if(v===0)miss++}
   for(const id in x){const e=S.cfg.ex[id];if(!e||ymOf(e.d)!==ym)continue;ep+=+x[id].p||0;if(x[id].f===1)pen++}
-  const dp=full+late*.5;return {full,late,miss,dp,ep,pen,tot:dp+ep}}
+  const dp=full+late*.5;return {full,late,miss,dp,ep,pen,bp,tot:dp+ep+bp}}
 function toast(t,bad){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
   el.textContent=t;el.classList.toggle('err',!!bad);el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true},bad?5000:2200)}
 const saveErr=e=>toast('沒有存成功，請確認網路後再按一次（'+((e&&e.code)||e)+'）',true);
@@ -193,7 +210,7 @@ function render(){if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=0;draw(
 function draw(){
   const app=$('#app');const tw=$('.tw');const sx=tw?tw.scrollLeft:0,sy=tw?tw.scrollTop:0;
   app.innerHTML=S.me.role==='teacher'?vTeacher():vStudent();
-  const t2=$('.tw');if(t2){if(tw){t2.scrollLeft=sx;t2.scrollTop=sy}else if(S.tab==='month'){const td=t2.querySelector('th.today');if(td)t2.scrollLeft=Math.max(0,td.offsetLeft-220)}}
+  const t2=$('.tw');if(t2){if(tw){t2.scrollLeft=sx;t2.scrollTop=sy}else if(S.tab==='month'){const td=t2.querySelector('th.today');if(td){const st=t2.querySelector('thead .c-tt');t2.scrollLeft=Math.max(0,td.offsetLeft-(st?st.offsetLeft+st.offsetWidth:180)-48)}}}
 }
 const head=(sub)=>`<div class="top"><div class="grow"><div class="eyebrow">中正補習班・Arice</div><h1>${sub}</h1></div><a class="home" href="./">🏠 首頁</a></div>`;
 
@@ -220,7 +237,7 @@ function tDay(){
     const b=(val,cls,txt,sub)=>`<button class="${cls} ${v===val?'on':''}" data-act="mark" data-id="${esc(s.id)}" data-v="${val}" aria-pressed="${v===val}">${txt}<small>${sub}</small></button>`;
     return `<div class="it"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.school||'')}</small></div>
       <div class="seg">${b(1,'s1','✓ 完成','+1')}${b(.5,'s5','補完','+0.5')}${b(0,'s0','✗ 沒完成','0')}</div>
-      <div class="tt"><b>${fmt(t.tot)}</b><small>${+ym.slice(4)} 月點數</small></div></div>`}).join('');
+      <div class="tt"><b>${fmt(t.tot)}</b><small>${+ym.slice(4)} 月點數</small><button class="addb" data-act="bonus" data-id="${esc(s.id)}">＋加點</button></div></div>`}).join('');
   return nav+sum+`<div class="list">${rows}</div><p class="small muted" style="margin-top:12px">當天完成 +1；之後才補完，回到那一天改成「補完」+0.5。再點一次同一個按鈕可以取消。</p>`;
 }
 function monthHeader(){const now=ymd().slice(0,6);return `<div class="nav"><button class="arw" data-act="ymNav" data-d="-1" aria-label="上個月">‹</button><div class="lbl">${ymLabel(S.ym)}${S.ym===now?'<small>這個月</small>':''}</div><button class="arw" data-act="ymNav" data-d="1" aria-label="下個月" ${S.ym>=now?'disabled':''}>›</button></div>`}
@@ -232,11 +249,11 @@ function tMonth(){
   const th=days.map(k=>{const d=toDate(k);return `<th class="${isWE(k)?'we':''} ${k===today?'today':''}">${d.getDate()}<small>${WD[d.getDay()]}</small></th>`}).join('');
   const sym={1:'✓',.5:'補',0:'✗'},cls={1:'v1',.5:'v5',0:'v0'};
   const body=rows.map(({s,t})=>{const d=(S.pts[s.id]||{}).d||{};
-    return `<tr><td class="c-nm"><b>${esc(s.name)}</b><small>${esc(s.school||'')}</small></td><td class="c-tt"><b>${fmt(t.tot)}</b><small>進度 ${fmt(t.dp)}${t.ep?'・卷 '+sign(t.ep):''}</small></td>${days.map(k=>{const v=d[k];const f=k>today;
+    return `<tr><td class="c-nm"><button class="nmb" data-act="bonus" data-id="${esc(s.id)}" title="額外加點"><b>${esc(s.name)}</b><small>${esc(s.school||'')}・＋加點</small></button></td><td class="c-tt"><b>${fmt(t.tot)}</b><small>進度 ${fmt(t.dp)}${t.ep?'<br>卷 '+sign(t.ep):''}${t.bp?'<br>加 '+sign(t.bp):''}</small></td>${days.map(k=>{const v=d[k];const f=k>today;
       return `<td class="cell ${k===today?'today':''}">${f?'':`<button class="mk ${v!=null?cls[v]:''}" data-act="cyc" data-id="${esc(s.id)}" data-k="${k}" aria-label="${esc(s.name)} ${md(k)}：${v==null?'沒記':v===1?'完成':v===.5?'補完':'沒完成'}">${v!=null?sym[v]:'·'}</button>`}</td>`}).join('')}</tr>`}).join('');
   return monthHeader()+`<div class="spread" style="margin-bottom:10px"><div class="row"><button class="chip ${S.sort==='pts'?'on':''}" data-act="sort">${S.sort==='pts'?'✓ ':''}依點數排序</button><button class="chip ${S.showWe?'on':''}" data-act="we">${S.showWe?'✓ ':''}顯示週末</button></div><button class="btn ghost sm" data-act="print">🖨️ 列印</button></div>
   <div class="tw"><table><thead><tr><th class="c-nm">學生</th><th class="c-tt">合計</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
-  <div class="legend"><span><i style="background:var(--okb);color:var(--ok)">✓</i>當天完成 +1</span><span><i style="background:var(--lateb);color:var(--late)">補</i>之後補完 +0.5</span><span><i style="background:var(--missb);color:var(--miss)">✗</i>沒完成 0</span><span>點格子依序切換，第四下清除</span></div>`;
+  <div class="legend"><span><i style="background:var(--okb);color:var(--ok)">✓</i>當天完成 +1</span><span><i style="background:var(--lateb);color:var(--late)">補</i>之後補完 +0.5</span><span><i style="background:var(--missb);color:var(--miss)">✗</i>沒完成 0</span><span>點格子依序切換，第四下清除；點名字可以額外加點</span></div>`;
 }
 function tExam(){
   const ym=S.ym;const L=Object.entries(S.cfg.ex||{}).filter(([,e])=>ymOf(e.d)===ym).sort((a,b)=>b[1].d.localeCompare(a[1].d)||b[0].localeCompare(a[0]));
@@ -266,6 +283,26 @@ function vEdit(){
 function ruleText(k){const r=rules()[k];return `${SUBJ[k]}：${r.t.slice().sort((a,b)=>b[0]-a[0]).map(x=>x[0]+' 分以上 +'+fmt(x[1])).join('、')}；未滿 ${r.low} 分要「${esc(r.pen)}」${+r.minus?'，扣 '+fmt(r.minus)+' 點':''}。`}
 function resHTML(sid){const e=S.edit,v=e.s[sid];const r=scorePts(e.k,v);if(!r)return '<span class="muted small">沒考</span>';
   const f=e.f[sid]===2;return `<span class="${r.p>0?'plus':r.p<0?'minus':'muted'}">${r.p?sign(r.p)+' 點':'+0'}</span>${r.pen?`<button class="pchk ${f?'on':''}" data-act="penT" data-id="${esc(sid)}" aria-pressed="${f}">${f?'✓ 已訂正':'要訂正'}</button>`:''}`}
+
+/* ---------- 額外加點（老師自己填數字，可以填負數扣點） ---------- */
+function bonusList(sid,ym,canDel){const bb=(S.pts[sid]||{}).b||{};const L=Object.entries(bb).filter(([,b])=>b&&ymOf(String(b.d))===ym).sort((a,b)=>String(a[1].d).localeCompare(String(b[1].d))||a[0].localeCompare(b[0]));
+  return L.map(([id,b])=>`<div class="bl"><span class="muted small">${md(String(b.d))}</span><span>${esc(b.r||'額外加點')}</span><span class="v" style="color:${+b.v<0?'var(--miss)':'var(--ok)'}">${sign(+b.v)}</span>${canDel?`<button class="x" data-act="bDel" data-id="${esc(sid)}" data-b="${esc(id)}" aria-label="刪除這筆">✕</button>`:'<span></span>'}</div>`).join('')}
+function openBonus(sid){S.bonus={sid,d:S.tab==='day'?S.day:ymd()};drawBonus();setTimeout(()=>{const i=$('#bv');i&&i.focus()},30)}
+function drawBonus(){const el=$('#dlg');if(!S.bonus){el.innerHTML='';return}const {sid,d}=S.bonus;const st=S.roster.find(x=>x.id===sid)||{name:sid};const ym=ymOf(d);const t=calc(sid,ym);const list=bonusList(sid,ym,true);
+  el.innerHTML=`<div class="dlg" data-act="bClose"><div class="box" role="dialog" aria-modal="true" aria-label="額外加點">
+    <h3>🎁 額外加點・${esc(st.name)}</h3><div class="small muted">記在 ${md(d)}（${WD[toDate(d).getDay()]}）・${+ym.slice(4)} 月目前 <b style="color:var(--accent)">${fmt(t.tot)}</b> 點</div>
+    <div class="in2"><input id="bv" type="number" inputmode="decimal" step="0.5" min="-100" max="100" placeholder="點數" aria-label="點數（可以填負數）"><input id="br" maxlength="20" placeholder="原因（可不填），例如：幫忙收作業" aria-label="原因"></div>
+    <div class="row">${[1,2,3,5,-1].map(n=>`<button class="chip" data-act="bQuick" data-v="${n}">${sign(n)}</button>`).join('')}</div>
+    <div class="acts"><button class="btn ghost" data-act="bCloseBtn">關閉</button><button class="btn" data-act="bSave">加上去</button></div>
+    ${list?`<div style="margin-top:14px"><div class="small muted" style="margin-bottom:2px">${+ym.slice(4)} 月的額外加點</div>${list}</div>`:''}</div></div>`}
+async function saveBonus(){const {sid,d}=S.bonus;const v=$('#bv').value.trim(),r=$('#br').value.trim();
+  if(v===''||isNaN(v)||+v===0||Math.abs(+v)>100){toast('請填點數（不能是 0，最多 ±100）',true);$('#bv').focus();return}
+  const id='b'+Date.now().toString(36),val={v:Math.round(+v*10)/10,r,d};const doc=S.pts[sid]||(S.pts[sid]={});doc.b=Object.assign({},doc.b,{[id]:val});
+  render();drawBonus();toast(`${(S.roster.find(x=>x.id===sid)||{}).name||''} ${sign(val.v)} 點`);
+  try{await S.fs.doc('pts/'+sid).set({b:{[id]:val},t:Date.now()},{merge:true})}catch(e){saveErr(e)}}
+async function delBonus(sid,id){const b=((S.pts[sid]||{}).b||{})[id];if(!b||!confirm(`刪除「${md(String(b.d))} ${b.r||'額外加點'} ${sign(+b.v)}」？`))return;
+  const doc=S.pts[sid];doc.b=Object.assign({},doc.b);delete doc.b[id];render();drawBonus();
+  try{await S.fs.doc('pts/'+sid).set({b:{[id]:FV().delete()},t:Date.now()},{merge:true})}catch(e){saveErr(e)}}
 
 /* ---------- 寫入（只送改到的那一格，不整份覆蓋） ---------- */
 const FV=()=>firebase.firestore.FieldValue;
@@ -317,9 +354,10 @@ function vStudent(){
   const now=today.slice(0,6);
   return head('我的點數')+`<div class="nav"><button class="arw" data-act="ymNav" data-d="-1" aria-label="上個月">‹</button><div class="lbl">${ymLabel(ym)}${ym===now?'<small>這個月</small>':''}</div><button class="arw" data-act="ymNav" data-d="1" aria-label="下個月" ${ym>=now?'disabled':''}>›</button></div>
   <div class="card hero"><div class="muted">${esc(S.me.name||'')} ${+ym.slice(4)} 月拿到</div><div class="big">${fmt(t.tot)}<small>點</small></div>
-    <div class="bk"><span>✓ 當天完成 ${t.full} 天</span><span>補完 ${t.late} 天</span><span>大卷 ${sign(t.ep)} 點</span></div>
+    <div class="bk"><span>✓ 當天完成 ${t.full} 天</span><span>補完 ${t.late} 天</span><span>大卷 ${sign(t.ep)} 點</span>${t.bp?`<span>額外 ${sign(t.bp)} 點</span>`:''}</div>
     ${t.pen?`<p style="margin:14px 0 0;color:var(--miss);font-weight:700">⚠️ 還有 ${t.pen} 份大卷要訂正，記得完成！</p>`:''}</div>
   <div class="card"><h2 style="font-size:18px;margin-bottom:10px">📅 每日進度</h2>${cal}<div class="legend"><span><i style="background:var(--okb);color:var(--ok)">✓</i>當天完成 +1</span><span><i style="background:var(--lateb);color:var(--late)">補</i>之後補完 +0.5</span><span><i style="background:var(--missb);color:var(--miss)">✗</i>沒完成</span></div></div>
+  ${bonusList(sid,ym,false)?`<div class="card"><h2 style="font-size:18px;margin-bottom:6px">🎁 額外加點</h2>${bonusList(sid,ym,false)}</div>`:''}
   <div class="card"><h2 style="font-size:18px;margin-bottom:6px">📝 國數大卷</h2>${exHTML||'<div class="empty" style="padding:14px">這個月還沒有大卷成績。</div>'}
     <p class="small muted" style="margin:10px 0 0">國語：${R.zh.t.map(x=>x[0]+' 分 +'+fmt(x[1])).join('、')}・數學：${R.ma.t.map(x=>x[0]+' 分 +'+fmt(x[1])).join('、')}・未滿 ${R.zh.low} 分要訂正</p></div>`;
 }
@@ -344,6 +382,11 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   else if(a==='exDel')delExam();
   else if(a==='penT'){const id=el.dataset.id;S.edit.f[id]=S.edit.f[id]===2?1:2;const r=el.closest('.sc').querySelector('.res');r.innerHTML=resHTML(id)}
   else if(a==='ruleSave')saveRules();
+  else if(a==='bonus')openBonus(el.dataset.id);
+  else if(a==='bQuick'){$('#bv').value=el.dataset.v;$('#br').focus()}
+  else if(a==='bSave')saveBonus();
+  else if(a==='bDel')delBonus(el.dataset.id,el.dataset.b);
+  else if(a==='bCloseBtn'||(a==='bClose'&&e.target===el)){S.bonus=null;drawBonus()}
 });
 document.addEventListener('change',e=>{const el=e.target;if(!S.me)return;
   if(el.dataset.act==='dayPick'&&el.value){const k=el.value.replace(/-/g,'');if(/^\d{8}$/.test(k)&&k<=ymd())S.day=k;render()}
@@ -351,6 +394,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!S.me)return;
 document.addEventListener('input',e=>{const el=e.target;if(!S.edit)return;
   if(el.dataset.sc){const id=el.dataset.sc;S.edit.s[id]=el.value;const v=el.value;el.classList.toggle('bad',v!==''&&(isNaN(v)||+v<0||+v>150));el.closest('.sc').querySelector('.res').innerHTML=resHTML(id)}
   else if(el.dataset.f==='n')S.edit.n=el.value});
+document.addEventListener('keydown',e=>{if(S.bonus){if(e.key==='Escape'){S.bonus=null;drawBonus()}else if(e.key==='Enter'&&(e.target.id==='bv'||e.target.id==='br')){e.preventDefault();saveBonus()}return}});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||!el.dataset||!el.dataset.sc)return;e.preventDefault();
   const L=[...document.querySelectorAll('[data-sc]')];const nx=L[L.indexOf(el)+1];if(nx){nx.focus();nx.select&&nx.select()}else el.blur()});
 
