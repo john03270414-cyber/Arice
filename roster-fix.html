@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>學生名單檢查</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14101a">
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="lib/config.js"></script>
+<script src="lib/preview.js?v=1795340000"></script>
+<script src="lib/shim.js?v=1795340000" data-app="accounts" data-prefix=""></script>
+<style>
+:root{--bg:#14101a;--card:#1f1826;--line:#33283a;--ink:#f3ebe3;--dim:#a99c95;--accent:#f0b341;--good:#5fd08a;--bad:#ff7b6e}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 60px}a{color:var(--accent)}
+h1{font-size:28px;margin:6px 0 14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;line-height:1.7;font-size:17px}
+.big{font-size:30px;font-weight:800}.ok{color:var(--good)}.bad{color:var(--bad)}.dim{color:var(--dim);font-size:15px}
+button{font:inherit;font-size:18px;font-weight:700;min-height:52px;padding:0 22px;border-radius:14px;border:0;background:var(--accent);color:#14101a;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5}
+</style></head><body><main>
+<a href="./">← 回首頁</a><h1>學生名單檢查</h1><div id="app"><p class="dim">讀取中…</p></div>
+</main>
+<script>
+/* 學習島（isl_cfg/main）和勇者衝鋒（brv_cfg/main）各存一份學生名單。學習島名單不見時，從勇者衝鋒補回來。
+   補之前先把學習島現在的設定整份存到 isl_cfg/backup_時間，只補「缺的學生」和空掉的學校資料，不動其他設定。 */
+const $=s=>document.querySelector(s);let FS,ISL,BRV;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){
+  const g=p=>FS.doc(p).get().then(s=>({ok:true,exists:s.exists,d:s.exists?s.data():{}})).catch(e=>({ok:false,err:(e&&e.code)||String(e),d:{}}));
+  [ISL,BRV]=await Promise.all([g('isl_cfg/main'),g('brv_cfg/main')]);render()}
+function missing(){const have=new Set((ISL.d.students||[]).map(x=>x.id));return (BRV.d.students||[]).filter(x=>!have.has(x.id))}
+function render(){
+  const n=x=>x.ok?((x.d.students||[]).length+' 人'):'<span class="bad">讀不到（'+esc(x.err)+'）</span>';
+  const miss=ISL.ok&&BRV.ok?missing():[];
+  let h=`<div class="card">學習島的名單：<span class="big ${ISL.ok&&(ISL.d.students||[]).length?'ok':'bad'}">${n(ISL)}</span><br>
+    勇者衝鋒的名單：<span class="big">${n(BRV)}</span><br>
+    <span class="dim">學習島設定：學校 ${Object.keys(ISL.d.schools||{}).length} 間、開放設定 ${Object.keys(ISL.d.open||{}).length} 項、老師密碼${ISL.d.pin?'有':'沒有'}</span></div>`;
+  if(!ISL.ok||!BRV.ok)h+='<div class="card bad">有一份名單讀不到，請把這個畫面截圖給 Claude。</div>';
+  else if(!miss.length)h+='<div class="card ok">學習島的名單是完整的，不用修。請把這個畫面截圖給 Claude。</div>';
+  else h+=`<div class="card">學習島少了 <b>${miss.length}</b> 位學生：${miss.map(x=>esc(x.name)).join('、')}<br>
+    <span class="dim">按下面的按鈕，會先備份學習島現在的設定，再把這些學生補回去。學生的成績和學習紀錄本來就還在，補回名單就會再出現。</span><br>
+    <button id="fix">把學生補回學習島</button></div>`;
+  $('#app').innerHTML=h;const b=$('#fix');if(b)b.onclick=fix}
+async function fix(){
+  const b=$('#fix');b.disabled=true;b.textContent='處理中…';
+  try{
+    await FS.doc('isl_cfg/backup_'+Date.now()).set({at:Date.now(),data:ISL.d});
+    const fresh=(await FS.doc('isl_cfg/main').get());const cur=fresh.exists?fresh.data():{};
+    const have=new Set((cur.students||[]).map(x=>x.id));
+    const patch={students:(cur.students||[]).concat((BRV.d.students||[]).filter(x=>!have.has(x.id)))};
+    if(!cur.schools||!Object.keys(cur.schools).length)patch.schools=BRV.d.schools||{};
+    if(!cur.schoolOrder||!cur.schoolOrder.length)patch.schoolOrder=BRV.d.schoolOrder||Object.keys(patch.schools||cur.schools||{});
+    await FS.doc('isl_cfg/main').set(patch,{merge:true});
+    await load();alert('補好了！回學習島重新整理就會看到學生。')
+  }catch(e){alert('沒有成功：'+((e&&e.code)||e));b.disabled=false;b.textContent='把學生補回學習島'}}
+(async()=>{const ok=await ARICE.boot();if(!ok){$('#app').innerHTML='<p>還沒有設定好資料庫。</p>';return}
+  if(ARICE.me.role!=='teacher'){$('#app').innerHTML='<p>這一頁只有老師能用，請用老師帳號登入。</p>';return}
+  FS=ARICE.raw();load()})();
+</script></body></html>
