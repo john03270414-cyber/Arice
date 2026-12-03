@@ -1206,6 +1206,7 @@ function vHome(){
   if(S.cfgState==='wait')body='<div class="panel muted"><span class="ar-spin" aria-hidden="true"></span>正在讀取學生名單…</div>';
   else if(S.cfgState==='slow')body='<div class="panel">連不到雲端資料，請確認 Wi-Fi 有連上，再按下面的按鈕。<br><button class="ar-retry" type="button" onclick="location.reload()">重新整理</button></div>';
   else if(S.dbState==='none')body='<div class="panel stack"><h3>這台平板沒有登入老師的帳號</h3><p class="muted">學生名單和成績都存在老師的帳號裡。請用老師登入的平板打開，或請老師幫你登入。</p></div>';
+  else if(S.cfgState==='err')body='<div class="panel">讀不到雲端的學生名單（可能是網路或登入的問題），請重新整理。<br><button class="ar-retry" type="button" onclick="location.reload()">重新整理</button></div>';
   else if(!kids().length)body='<div class="panel stack"><h3>還沒有學生名單</h3><p class="muted">請老師按左下角「老師」→「設定」新增學生和學校版本。</p></div>';
   else{
     const sch=schoolsList().filter(s=>s!==TEST_SCHOOL);if(!S.school||!sch.includes(S.school))S.school=sch[0];
@@ -1828,10 +1829,10 @@ const A={
   again:()=>{const s=S.sess;const b=s.back;if(s.mode==='review')return A.startReview({dataset:{id:s.sid}});if(s.mode==='final'){S.view={n:'subj',sid:s.sid,subj:s.subj};return A.startFinal()}S.view={n:'unit',sid:s.sid,subj:s.subj,uid:s.uid};const fake={dataset:{u:s.uid,g:s.game?s.game.k:''}};s.game?A.startGame(fake):A.startPractice(fake)},
   afterResult:()=>{const s=S.sess;go(s.back.n,s.back)},
   backTeacher:()=>{S.tTab='try';go('teacher')},
-  teacher:()=>{if(S.tOK)return go('teacher');S.pinBuf='';S.pinMode=(S.cfg&&S.cfg.pin)?'enter':(S.dbState==='ok'?'set':'enter');if(S.dbState!=='ok'){S.tOK=true;S.tTab='try';return go('teacher')}go('pin')},
+  teacher:()=>{if(S.tOK)return go('teacher');if(S.dbState==='ok'&&S.cfgState!=='ok'&&S.cfgState!=='empty')return toast('還在讀取老師設定，請等幾秒再按（一直不行就重新整理）');S.pinBuf='';S.pinMode=(S.cfg&&S.cfg.pin)?'enter':(S.dbState==='ok'?'set':'enter');if(S.dbState!=='ok'){S.tOK=true;S.tTab='try';return go('teacher')}go('pin')},
   pinKey:async e=>{const k=e.dataset.k;if(k==='清除'){S.pinBuf='';return render()}if(k==='確定'){if(S.pinBuf.length<4)return toast('至少 4 位數字');const h=await hash(S.pinBuf);
       if(S.pinMode==='set'){S.pin1=h;S.pinBuf='';S.pinMode='set2';return render()}
-      if(S.pinMode==='set2'){if(h!==S.pin1){S.pinMode='set';S.pinBuf='';toast('兩次不一樣，請重新設定');return render()}const c=Object.assign({schools:{},schoolOrder:[],students:[],open:{}},S.cfg||{},{pin:h});try{await S.db.doc('cfg/main').set(c);S.cfg=c;S.draft=null}catch(err){toast('存不進去，請再試一次');return}S.tOK=true;toast('密碼設定好了');return go('teacher')}
+      if(S.pinMode==='set2'){if(h!==S.pin1){S.pinMode='set';S.pinBuf='';toast('兩次不一樣，請重新設定');return render()}const c=Object.assign({schools:{},schoolOrder:[],students:[],open:{}},S.cfg||{},{pin:h});try{await S.db.doc('cfg/main').set({pin:h},{merge:true});S.cfg=c;S.draft=null}catch(err){toast('存不進去，請再試一次');return}S.tOK=true;toast('密碼設定好了');return go('teacher')}
       if(S.cfg&&h===S.cfg.pin){S.tOK=true;S.pinBuf='';return go('teacher')}S.pinBuf='';toast('密碼不對');return render()}
     if(S.pinBuf.length<6)S.pinBuf+=k;render()},
   lockT:()=>{S.tOK=false;S.draft=null;go('home')},
@@ -1859,7 +1860,7 @@ const A={
   delStu:e=>{const d=ensureDraft();const i=+e.dataset.i;if(S.delArm!==i){S.delArm=i;return toast('再按一次「刪除」確認（成績紀錄會保留）')}S.delArm=null;d.students.splice(i,1);render()},
   toggleOpen:e=>{const d=ensureDraft();const k=e.dataset.k;const [subj]=k.split('|');if(subj==='社會'){if(d.open[k]===false)delete d.open[k];else d.open[k]=false}else if(d.open[k])delete d.open[k];else d.open[k]=true;render()},
   resetDraft:()=>{S.draft=null;render()},
-  saveCfg:async()=>{const d=ensureDraft();if(d.students.some(s=>!s.name.trim()))return toast('有學生沒填名字');d.students.forEach(s=>s.name=s.name.trim());const c=Object.assign({},d,{pin:(S.cfg&&S.cfg.pin)||d.pin||null});try{await S.db.doc('cfg/main').set(c);S.cfg=JSON.parse(JSON.stringify(c));S.draft=null;toast('設定已儲存');render()}catch(err){toast('存不進去：'+(err&&err.code||'請再試一次'))}},
+  saveCfg:async()=>{if(S.cfgState!=='ok'&&S.cfgState!=='empty')return toast('還沒讀到雲端的設定，現在存會蓋掉原本的資料。請重新整理再試');const d=ensureDraft();if(!d.students.length&&students().length&&!confirm('這樣存會把學生名單全部清空，確定嗎？'))return;if(d.students.some(s=>!s.name.trim()))return toast('有學生沒填名字');d.students.forEach(s=>s.name=s.name.trim());const c=Object.assign({},d,{pin:(S.cfg&&S.cfg.pin)||d.pin||null});try{await S.db.doc('cfg/main').set(c);S.cfg=JSON.parse(JSON.stringify(c));S.draft=null;toast('設定已儲存');render()}catch(err){toast('存不進去：'+(err&&err.code||'請再試一次'))}},
   changePin:()=>{S.pinBuf='';S.pinMode='set';go('pin')},
   tryPick:e=>{S.tryPick[e.dataset.f]=e.dataset.v;if(e.dataset.f==='subj'){S.tryPick.pub=null;S.tryPick.uid=null}if(e.dataset.f==='pub')S.tryPick.uid=null;render()},
   tryStart:e=>{const P=S.tryPick;const un=unitsOf(P.subj,P.pub).find(u=>u.id===P.uid);const k=e.dataset.g;const g=k?GAMES[P.subj].find(x=>x.k===k):null;const items=shuffle((g?gameItemsLoose(un,g):un.items).map(it=>wrap(P.subj,P.pub,un,it))).slice(0,g&&g.board?12:10);newSession({sid:null,trial:true,demo:P.pub==='示範',subj:P.subj,pub:P.pub,uid:un.id,mode:g?'game':'practice',game:g,lives:g?3:null,items,back:{n:'teacher'}})}
