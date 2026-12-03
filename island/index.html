@@ -724,16 +724,17 @@ function chatInit(){const me=(window.ARICE&&ARICE.me)||{};if(!S.db||!chatOn())re
   const on=q=>{const old=CH.msgs.length;CH.msgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string').sort((a,b)=>a.at-b.at);
     if(CH.stu&&chatUnread(CH.sid))CH.open=true;
     if(!CH.stu&&old&&!q.metadata.hasPendingWrites){const n=CH.msgs.filter(x=>x.f==='s'&&x.at>CH.seenNew&&!(CH.open&&x.sid===CH.sid)&&x.at>chatSeen(x.sid));if(n.length)toast('💬 '+chatName(n[n.length-1].sid)+' 回覆了')}
-    CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;chatDraw();if(S.view.n==='teacher'&&S.tTab==='live')render()};
+    CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;chatDraw();if(S.view.n==='teacher'&&(S.tTab==='live'||S.tTab==='chat'))render()};
   if(me.role==='student'&&me.sid){CH.stu=true;CH.sid=me.sid;S.db.collection('chat').where('sid','==',me.sid).onSnapshot(on,()=>{})}
   // shortcut: 老師只聽最近 2 天的訊息，舊訊息留在雲端不會自動刪；量變大再加清理按鈕
-  else if(me.role==='teacher')S.db.collection('chat').where('at','>',Date.now()-2*DAY).onSnapshot(on,()=>{})}
+  else if(me.role==='teacher')S.db.collection('chat').where('at','>',Date.now()-30*DAY).onSnapshot(on,()=>{})}
 const chatName=sid=>((S.live[sid]||S.stu[sid]||{}).name)||sid;
 function chatDraw(){const sid=CH.sid;let w=document.getElementById('chatw');
-  if(!sid||(CH.stu?!CH.msgs.length:!CH.open)){if(w)w.remove();return}
+  if(!sid||(!CH.stu&&!CH.open)){if(w)w.remove();return}
   if(!w){w=document.createElement('div');w.id='chatw';
     w.innerHTML=`<style>
 #chatw{position:fixed;right:14px;bottom:14px;z-index:150000;font-family:inherit}
+#scratchBtn:not([hidden])~#chatw{bottom:80px}body.scr-open #chatw{bottom:calc(min(46vh,440px) + 80px)}
 #chatw .cw-fab{width:62px;height:62px;border-radius:50%;border:0;background:#0E7C77;color:#fff;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.3);position:relative;cursor:pointer}
 #chatw .cw-fab .cw-n{position:absolute;top:-4px;right:-4px}
 .cw-n{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:#E53935;color:#fff;font:700 14px/22px system-ui;font-style:normal;text-align:center}
@@ -762,7 +763,7 @@ function chatDraw(){const sid=CH.sid;let w=document.getElementById('chatw');
   w.querySelector('.cw-box').style.display=CH.open?'':'none';w.querySelector('.cw-fab').style.display=CH.open?'none':'';
   const tm=at=>new Date(at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
   const list=w.querySelector('.cw-list');
-  list.innerHTML=L.length?L.map(m=>`<div class="cw-m ${m.f===me?'me':''}">${esc(m.t)}<small>${m.f==='t'?'老師':(CH.stu?'我':chatName(sid))}・${tm(m.at)}</small></div>`).join(''):'<div class="small muted">還沒有訊息，打字傳給他吧。</div>';
+  list.innerHTML=L.length?L.map(m=>`<div class="cw-m ${m.f===me?'me':''}">${esc(m.t)}<small>${m.f==='t'?'老師':(CH.stu?'我':chatName(sid))}・${tm(m.at)}</small></div>`).join(''):`<div class="small muted">${CH.stu?'還沒有訊息。有問題可以直接問老師喔！':'還沒有訊息，打字傳給他吧。'}</div>`;
   list.scrollTop=list.scrollHeight;
   if(CH.open)chatMark(sid);
   const n=CH.open?0:chatUnread(sid);w.querySelector('.cw-fab').innerHTML='💬'+(n?`<em class="cw-n">${n}</em>`:'')}
@@ -1567,7 +1568,7 @@ function vPin(){
   return `<div class="topbar"><button class="back" data-act="home">← 回首頁</button></div><div class="card stack" style="max-width:380px;margin:0 auto;text-align:center"><h2>${t}</h2>${setting?'<p class="small muted">學生一開始做題，後台就會自動鎖上。</p>':''}<div class="dots">${'●'.repeat(S.pinBuf.length)}${'○'.repeat(Math.max(0,4-S.pinBuf.length))}</div>
   <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'清除',0,'確定'].map(k=>`<button data-act="pinKey" data-k="${k}">${k}</button>`).join('')}</div></div>`;
 }
-const TT=[['live','即時狀況'],['week','📅 本週進度'],['prog','學生進度'],['weak','全班弱點'],['ntc','公告'],['par','👪 家長'],['pts','🌟 學習之星・加點'],['set','設定'],['try','試玩']];
+const TT=[['live','即時狀況'],['chat','💬 訊息'],['week','📅 本週進度'],['prog','學生進度'],['weak','全班弱點'],['ntc','公告'],['par','👪 家長'],['pts','🌟 學習之星・加點'],['set','設定'],['try','試玩']];
 
 /* ---------- 本週進度：對照「小五期末考進度表」每週排的學習島範圍（改範圍時要一起改這裡） ---------- */
 /* 老師後台「本週進度」分頁：11/27 起出現；老師開「試玩新版本」可以先看 */
@@ -1617,10 +1618,14 @@ function tWeekCount(days7){const rows=kids().map(st=>{const d=stuDoc(st.id).days
   return `<div class="tbl"><table><thead><tr><th>學生</th><th>本週答題</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-act="openStuT" data-id="${esc(r.st.id)}"><td><b>${esc(r.st.name)}</b><div class="small muted">${esc(r.st.school)}</div></td><td>${r.n}</td></tr>`).join('')}</tbody></table></div>`}
 function vTeacher(){
   setTimeout(dokFillAll,300);
-  const tabs=`<div class="tabs">${TT.filter(([k])=>k!=='week'||weekOn()).map(([k,n])=>{const u=k==='par'?parUnread():0;return `<button class="tab ${S.tTab===k?'on':''}" data-act="tTab" data-k="${k}">${n}${u?` <span class="pill p-bad">${u}</span>`:''}</button>`}).join('')}</div>`;
-  const f={live:tLive,week:tWeek,prog:tProg,weak:tWeak,ntc:tNtc,par:tPar,pts:tPts,set:tSet,try:tTry,stu:tStu}[S.tTab]||tLive;
+  const tabs=`<div class="tabs">${TT.filter(([k])=>k!=='week'||weekOn()).map(([k,n])=>{const u=k==='par'?parUnread():k==='chat'?kids().reduce((n,x)=>n+chatUnread(x.id),0):0;return `<button class="tab ${S.tTab===k?'on':''}" data-act="tTab" data-k="${k}">${n}${u?` <span class="pill p-bad">${u}</span>`:''}</button>`}).join('')}</div>`;
+  const f={chat:tChat,live:tLive,week:tWeek,prog:tProg,weak:tWeak,ntc:tNtc,par:tPar,pts:tPts,set:tSet,try:tTry,stu:tStu}[S.tTab]||tLive;
   return `<div class="topbar"><button class="back" data-act="lockT">🔒 鎖定並離開</button><div class="grow"><h1>老師後台</h1></div></div>${S.dbState!=='ok'?'<div class="note" style="margin-bottom:12px">這台裝置沒有連到雲端資料，只能用「試玩」。</div>':''}${tabs}${f()}`;
 }
+function tChat(){
+  const last=sid=>{const L=CH.msgs.filter(x=>x.sid===sid);return L[L.length-1]};
+  const L=kids().map(x=>({x,m:last(x.id),n:chatUnread(x.id)})).sort((a,b)=>(b.n-a.n)||((b.m?b.m.at:0)-(a.m?a.m.at:0)));
+  return `<p class="small muted">點學生就能傳訊息，學生不用在做題也收得到（打開學習島就會看到右下角的 💬）。這裡列出 30 天內的訊息。</p><div class="stack">${L.map(({x,m,n})=>`<button class="card" style="text-align:left;display:flex;gap:10px;align-items:center;width:100%" data-act="chatOpen" data-id="${esc(x.id)}"><b style="min-width:5em">${esc(x.name)}</b><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m?(m.f==='t'?'老師：':'')+esc(m.t):'還沒有訊息'}</span>${n?`<em class="cw-n">${n}</em>`:''}</button>`).join('')}</div>`}
 function tLive(){
   const now=Date.now();const L=Object.values(S.live).filter(x=>now-(x.ts||0)<6*3600e3).sort((a,b)=>(a.done-b.done)||(b.ts-a.ts));
   if(!L.length)return '<div class="card muted">目前沒有學生在做題。學生每答一題，這裡就會更新（每 5 秒刷新）。</div>';
