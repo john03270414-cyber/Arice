@@ -164,7 +164,7 @@ window.addEventListener('DOMContentLoaded',function(){
 </style>
 <script>
 (function(){
-  var ON=Date.now()>=Date.UTC(2026,11,4,16)||!!window.ARPV;  // 12/5 00:00（台灣時間）上線；老師可先用「試玩新版本」看
+  var ON=true;  // 使用者要求 12/3 起直接上線
   var ua=navigator.userAgent,ios=/iPhone|iPod/.test(ua),droid=/Android/.test(ua);
   var app=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
