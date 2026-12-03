@@ -152,4 +152,41 @@ window.addEventListener('DOMContentLoaded',function(){
   });
 });
 </script>
+<!-- 手機用瀏覽器打開首頁（例如掃 QR code）時，問有沒有放到主畫面；還沒就播教學影片。從主畫面圖示打開不會跳。 -->
+<style>
+#a2hs{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(5,3,8,.78)}
+#a2hs .bx{width:100%;max-width:420px;max-height:96vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;text-align:center}
+#a2hs h2{margin:0 0 8px;font-size:23px}#a2hs p{margin:0 0 16px;color:var(--dim);line-height:1.6;font-size:16px}
+#a2hs img{width:84px;height:84px;border-radius:20px;margin-bottom:12px}
+#a2hs video{width:100%;max-height:70vh;border-radius:16px;background:#000;margin-bottom:12px}
+#a2hs button{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:14px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:none;color:var(--ink)}
+#a2hs button.go{background:var(--accent);color:#14101a;border:0}
+</style>
+<script>
+(function(){
+  var ON=Date.now()>=Date.UTC(2026,11,4,16)||!!window.ARPV;  // 12/5 00:00（台灣時間）上線；老師可先用「試玩新版本」看
+  var ua=navigator.userAgent,ios=/iPhone|iPod/.test(ua),droid=/Android/.test(ua);
+  var app=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+  if(app||!ON||!(ios||droid)||ls('ar-a2hs')==='1')return;
+  try{if(sessionStorage.getItem('ar-a2hs-s'))return;sessionStorage.setItem('ar-a2hs-s','1')}catch(e){}  // 同一次打開只問一次
+  var o=document.createElement('div');o.id='a2hs';o.setAttribute('role','dialog');o.setAttribute('aria-label','放到主畫面');
+  var close=function(){o.remove()};
+  var ask=function(){
+    o.innerHTML='<div class="bx"><img src="icon-192.png" alt=""><h2>Arice 放到主畫面了嗎？</h2>'
+      +'<p>放到手機主畫面以後，點圖示就能直接打開，不用每次都掃 QR code。</p>'
+      +'<button type="button" class="go" data-a="how">還沒，教我怎麼放</button>'
+      +'<button type="button" data-a="done">已經放好了</button>'
+      +'<button type="button" data-a="later">下次再說</button></div>'};
+  var how=function(){
+    o.innerHTML='<div class="bx"><h2>'+(ios?'iPhone':'安卓手機')+' 這樣放</h2>'
+      +'<video src="help/a2hs_'+(ios?'iphone':'android')+'.mp4?v=1" controls playsinline autoplay></video>'
+      +'<button type="button" class="go" data-a="later">看完了</button></div>';
+    var v=o.querySelector('video');if(v&&v.play)v.play().catch(function(){})};
+  o.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');
+    if(a==='how')how();else if(a==='done'){ls('ar-a2hs','1');close()}else if(a==='later')close()});
+  ask();
+  var put=function(){document.body.appendChild(o)};if(document.body)put();else document.addEventListener('DOMContentLoaded',put);
+})();
+</script>
 </body></html>
