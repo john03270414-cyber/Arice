@@ -401,6 +401,7 @@ html.inplay .bgm-bar{display:none}
 .pen i{width:16px;height:16px;border-radius:50%;display:block}
 .pen.on{border-color:#1b2a2a;box-shadow:0 0 0 2px #fff inset}
 body.scr-open{padding-bottom:calc(min(46vh,440px) + 20px)}
+body.scr-open,body.scr-open *:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 .wsent{font-size:26px;line-height:1.8;font-family:"DFKai-SB","BiauKai","標楷體","Kaiti TC","STKaiti",var(--font)}
 .zyb{color:var(--sc-c,var(--accent));font-weight:700;padding:0 2px}
@@ -804,12 +805,16 @@ function Pad(cv,o){o=o||{};const P={cv,color:'#1b2a2a',erase:false,strokes:0,pen
   P.clear=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();P.strokes=0};
   let down=false,last=null;const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   const W=e=>P.erase?(o.eraser||26):(o.width||3)*(e.pointerType==='pen'&&e.pressure?0.55+e.pressure*0.9:1);
-  cv.style.touchAction='none';
-  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')P.penSeen=true;if(P.penSeen&&e.pointerType==='touch')return;P.fit();down=true;last=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}ctx.globalCompositeOperation=P.erase?'destination-out':'source-over';ctx.fillStyle=P.color;ctx.beginPath();ctx.arc(last[0],last[1],W(e)/2,0,7);ctx.fill();P.strokes++;e.preventDefault()});
-  cv.addEventListener('pointermove',e=>{if(!down)return;if(P.penSeen&&e.pointerType==='touch')return;const pts=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of pts){const q=pt(ev);ctx.globalCompositeOperation=P.erase?'destination-out':'source-over';ctx.strokeStyle=P.color;ctx.lineWidth=W(ev);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();last=q}e.preventDefault()});
-  const up=()=>{down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',up);
+  cv.style.touchAction='none';cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')P.penSeen=true;if(P.penSeen&&e.pointerType==='touch')return;if(down&&e.pointerId!==P.pid)return;P.fit();down=true;P.pid=e.pointerId;PAD_DOWN=true;last=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}ctx.globalCompositeOperation=P.erase?'destination-out':'source-over';ctx.fillStyle=P.color;ctx.beginPath();ctx.arc(last[0],last[1],W(e)/2,0,7);ctx.fill();P.strokes++;e.preventDefault()});
+  cv.addEventListener('pointermove',e=>{if(!down||e.pointerId!==P.pid)return;if(P.penSeen&&e.pointerType==='touch')return;const pts=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of pts){const q=pt(ev);ctx.globalCompositeOperation=P.erase?'destination-out':'source-over';ctx.strokeStyle=P.color;ctx.lineWidth=W(ev);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();last=q}e.preventDefault()});
+  const up=e=>{if(e.pointerId!==P.pid)return;down=false;PAD_DOWN=false;PAD_T=Date.now()};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',up);
   return P}
 let SCR=null,WP=null;
+let PAD_DOWN=false,PAD_T=0,NOCLICK=0;const padBusy=()=>PAD_DOWN||Date.now()-PAD_T<600;
+document.addEventListener('touchstart',e=>{if(padBusy()&&e.target.tagName!=='CANVAS'){e.preventDefault();NOCLICK=Date.now()+800}},{capture:true,passive:false});
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&padBusy()&&e.target.tagName!=='CANVAS')NOCLICK=Date.now()+800},true);
+document.addEventListener('click',e=>{if(Date.now()<NOCLICK){e.preventDefault();e.stopPropagation()}},true);
 function scratch(){if(!SCR){SCR=Pad($('#scratchCv'),{width:3});document.querySelectorAll('#scratch .pen').forEach(b=>b.onclick=()=>{document.querySelectorAll('#scratch .pen').forEach(x=>x.classList.toggle('on',x===b));if(b.dataset.pen==='erase'){SCR.erase=true}else{SCR.erase=false;SCR.color=b.dataset.pen}});$('#scratchClear').onclick=()=>SCR.clear();$('#scratchClose').onclick=()=>{$('#scratch').hidden=true;document.body.classList.remove('scr-open')};
   $('#scratchBtn').onclick=()=>{const sc=$('#scratch');sc.hidden=!sc.hidden;document.body.classList.toggle('scr-open',!sc.hidden);if(!sc.hidden)requestAnimationFrame(()=>SCR.fit());SFX.tap()}}return SCR}
 function wpad(){if(!WP){const el=document.createElement('div');el.className='tzg';el.innerHTML='<canvas aria-label="寫字格"></canvas>';WP=Pad(el.firstChild,{width:7,eraser:30});WP.el=el}return WP}
