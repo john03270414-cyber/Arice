@@ -1718,7 +1718,7 @@ async function saveNotices(list){try{await S.db.doc('cfg/notice').set({list,at:D
 function msgPing(title,text,tag){try{SFX.hello()}catch(e){}if(window.ARNOTIFY)ARNOTIFY.local(title,String(text||'').slice(0,80),tag)}
 const ntfyOK=()=>{try{return localStorage.getItem('isl-ntfy-ok')==='1'}catch(e){return false}};
 const ntfyPerm=()=>('Notification' in window)?Notification.permission:'unsupported';
-function ntfyCard(){const N=window.ARNOTIFY;if(!N||!N.on()||!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'))return '';
+function ntfyCard(){const N=window.ARNOTIFY;/* 設定卡只有老師看得到，不等上線時間，先設定好手機 */if(!N||!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'))return '';
   if(ntfyOK()&&!S.ntfyOpen)return `<div class="ntfy-mini"><span>📲 手機通知已開啟</span><button class="btn ghost sm" data-act="ntfyOpen">設定・測試</button></div>`;
   const t=S.ntfyTest,pm=ntfyPerm();
   const st=t==='send'?'<span class="small muted">傳送中…</span>':t==='ok'?'<span class="pill p-good">已送出，看看手機有沒有跳通知</span>':t==='fail'?'<span class="pill p-bad">送不出去，檢查網路再試一次</span>':'';
