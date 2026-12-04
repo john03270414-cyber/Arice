@@ -14,6 +14,7 @@
 <script src="../lib/firebase-firestore-compat.js"></script>
 <script src="../lib/config.js?v=1794384737"></script>
 <script src="../lib/preview.js?v=1795340000"></script>
+<script src="../lib/notify.js?v=1796400000"></script>
 <script src="../lib/shim.js?v=1795340000" data-app="island" data-prefix="isl_"></script>
 <script src="../lib/avatar.js?v=1795260000"></script>
 <script src="qart.js?v=1795260000"></script>
@@ -56,6 +57,14 @@ h1{font-size:28px} h2{font-size:22px} h3{font-size:18px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .stack{display:grid;gap:14px}
+.ntfy{border:2px solid var(--accent);display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.ntfy h3{margin:0}.ntfy p{margin:0}
+.ntfy-steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:12px}
+.ntfy-steps li{padding-left:4px}.ntfy-steps li>b{display:block;margin-bottom:4px}
+.ntfy-steps .row{margin-top:6px;flex-wrap:wrap;align-items:center}
+.ntfy-code{display:flex;align-items:center;gap:8px;margin:8px 0 4px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--sunk);border:1.5px dashed var(--line);max-width:100%}
+.ntfy-code code{flex:1;min-width:0;font:600 16px/1.3 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:all;-webkit-user-select:all}
+.ntfy-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:8px 10px 8px 14px;border-radius:12px;background:var(--sunk);font-weight:600}
 .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600}
 .btn.ghost{background:var(--sunk);color:var(--ink);border:1.5px solid var(--line)}
@@ -721,9 +730,10 @@ const chatSeen=sid=>{try{return +localStorage.getItem('isl-chat-'+sid)||0}catch(
 function chatMark(sid){const L=CH.msgs.filter(x=>x.sid===sid);if(!L.length)return;try{localStorage.setItem('isl-chat-'+sid,String(L[L.length-1].at))}catch(e){}}
 const chatUnread=sid=>{const me=CH.stu?'s':'t',t=chatSeen(sid);return CH.msgs.filter(x=>x.sid===sid&&x.f!==me&&x.at>t).length};
 function chatInit(){const me=(window.ARICE&&ARICE.me)||{};if(!S.db||!chatOn())return;
-  const on=q=>{const old=CH.msgs.length;CH.msgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string').sort((a,b)=>a.at-b.at);
+  const on=q=>{CH.msgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string').sort((a,b)=>a.at-b.at);
     if(CH.stu&&chatUnread(CH.sid))CH.open=true;
-    if(!CH.stu&&old&&!q.metadata.hasPendingWrites){const n=CH.msgs.filter(x=>x.f==='s'&&x.at>CH.seenNew&&!(CH.open&&x.sid===CH.sid)&&x.at>chatSeen(x.sid));if(n.length)toast('💬 '+chatName(n[n.length-1].sid)+' 回覆了')}
+    if(!CH.stu&&CH.loaded&&!q.metadata.hasPendingWrites){const n=CH.msgs.filter(x=>x.f==='s'&&x.at>CH.seenNew&&x.at>Date.now()-6e5&&!(CH.open&&x.sid===CH.sid)&&x.at>chatSeen(x.sid));if(n.length){const m=n[n.length-1],h='💬 '+chatName(m.sid)+' 傳了訊息';toast(h);msgPing(h,m.t,'arice-s')}}
+    if(!CH.stu)CH.loaded=true;
     CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;chatDraw();if(S.view.n==='teacher'&&(S.tTab==='live'||S.tTab==='chat'))render()};
   if(me.role==='student'&&me.sid){CH.stu=true;CH.sid=me.sid;S.db.collection('chat').where('sid','==',me.sid).onSnapshot(on,()=>{})}
   // shortcut: 老師只聽最近 2 天的訊息，舊訊息留在雲端不會自動刪；量變大再加清理按鈕
@@ -754,7 +764,7 @@ function chatDraw(){const sid=CH.sid;let w=document.getElementById('chatw');
     w.querySelector('.cw-fab').onclick=()=>{CH.open=true;chatDraw();w.querySelector('input').focus()};
     w.querySelector('.cw-x').onclick=()=>{CH.open=false;chatDraw()};
     w.querySelector('form').onsubmit=e=>{e.preventDefault();const i=w.querySelector('input');const t=i.value.trim();if(!t||!S.db)return;i.value='';const at=Date.now();
-      S.db.doc('chat/'+CH.sid+'_'+at).set({sid:CH.sid,f:CH.stu?'s':'t',t,at}).catch(er=>{i.value=t;toast('訊息沒送出去，再按一次送出（'+((er&&er.code)||er)+'）')})}}
+      S.db.doc('chat/'+CH.sid+'_'+at).set({sid:CH.sid,f:CH.stu?'s':'t',t,at}).then(()=>{if(CH.stu&&window.ARNOTIFY)ARNOTIFY.send('s')}).catch(er=>{i.value=t;toast('訊息沒送出去，再按一次送出（'+((er&&er.code)||er)+'）')})}}
   const me=CH.stu?'s':'t',L=CH.msgs.filter(x=>x.sid===sid);
   w.querySelector('.cw-hd b').textContent=CH.stu?'💬 老師的訊息':'💬 '+chatName(sid);
   const x=w.querySelector('.cw-x');x.textContent=CH.stu?'－':'✕';x.setAttribute('aria-label',CH.stu?'縮小':'關閉');
@@ -782,7 +792,7 @@ async function initDB(){
   /* 家長留言、老師評語：只有老師帳號讀得到 */
   if(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'){S.pmsg=[];S.pcm={};S.tread={};S.pread={};
     const rr=()=>{if(S.view.n==='teacher')render()};
-    db.collection('pmsg').onSnapshot(q=>{S.pmsg=q.docs.map(d=>Object.assign({id:d.id},d.data()));rr()},e=>{S.parErr=(e&&e.code)||String(e);rr()});
+    db.collection('pmsg').onSnapshot(q=>{S.pmsg=q.docs.map(d=>Object.assign({id:d.id},d.data()));const P=S.pmsg.filter(x=>x.from==='p');if(S.pmsgBase!=null){const n=P.filter(x=>(x.at||0)>S.pmsgBase&&x.at>Date.now()-6e5).sort((a,b)=>a.at-b.at);if(n.length){const m=n[n.length-1],h='👪 '+((stuById(m.sid)||{}).name||m.name||'學生')+' 的家長傳了訊息';toast(h);msgPing(h,m.text,'arice-p')}}S.pmsgBase=P.reduce((a,x)=>Math.max(a,x.at||0),S.pmsgBase||0);rr()},e=>{S.parErr=(e&&e.code)||String(e);rr()});
     db.collection('pcm').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.pcm=o;rr()},()=>{});
     db.collection('pread').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data().t||0);S.pread=o;rr()},()=>{});
     db.doc('tread/main').onSnapshot(s=>{S.tread=s.exists?s.data():{};rr()},()=>{});
@@ -1575,6 +1585,7 @@ const TT=[['live','即時狀況'],['chat','💬 訊息'],['week','📅 本週進
 /* 老師後台「本週進度」分頁：11/27 起出現；老師開「試玩新版本」可以先看 */
 const WEEK_FROM=Date.UTC(2026,10,26,16);const weekOn=()=>Date.now()>=WEEK_FROM||!!window.ARPV;
 if(location.hash==='#week'&&weekOn())S.tTab='week';
+if(location.hash==='#par'||location.hash==='#chat')S.tTab=location.hash.slice(1);
 const PLAN=[
   ['2026-11-23',['L7','L8'],['U6']],
   ['2026-11-30',['L9'],['U7']],
@@ -1626,7 +1637,7 @@ function vTeacher(){
 function tChat(){
   const last=sid=>{const L=CH.msgs.filter(x=>x.sid===sid);return L[L.length-1]};
   const L=kids().map(x=>({x,m:last(x.id),n:chatUnread(x.id)})).sort((a,b)=>(b.n-a.n)||((b.m?b.m.at:0)-(a.m?a.m.at:0)));
-  return `<p class="small muted">點學生就能傳訊息，學生不用在做題也收得到（打開學習島就會看到右下角的 💬）。這裡列出 30 天內的訊息。</p><div class="stack">${L.map(({x,m,n})=>`<button class="card" style="text-align:left;display:flex;gap:10px;align-items:center;width:100%" data-act="chatOpen" data-id="${esc(x.id)}"><b style="min-width:5em">${esc(x.name)}</b><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m?(m.f==='t'?'老師：':'')+esc(m.t):'還沒有訊息'}</span>${n?`<em class="cw-n">${n}</em>`:''}</button>`).join('')}</div>`}
+  return ntfyCard()+`<p class="small muted">點學生就能傳訊息，學生不用在做題也收得到（打開學習島就會看到右下角的 💬）。這裡列出 30 天內的訊息。</p><div class="stack">${L.map(({x,m,n})=>`<button class="card" style="text-align:left;display:flex;gap:10px;align-items:center;width:100%" data-act="chatOpen" data-id="${esc(x.id)}"><b style="min-width:5em">${esc(x.name)}</b><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m?(m.f==='t'?'老師：':'')+esc(m.t):'還沒有訊息'}</span>${n?`<em class="cw-n">${n}</em>`:''}</button>`).join('')}</div>`}
 function tLive(){
   const now=Date.now();const L=Object.values(S.live).filter(x=>now-(x.ts||0)<6*3600e3).sort((a,b)=>(a.done-b.done)||(b.ts-a.ts));
   if(!L.length)return '<div class="card muted">目前沒有學生在做題。學生每答一題，這裡就會更新（每 5 秒刷新）。</div>';
@@ -1702,6 +1713,24 @@ function tNtc(){
   <div class="ntc-list">${L.length?L.map(n=>`<div class="notice"><span class="ic">📢</span><div class="tx">${esc(n.text)}<small>${esc(new Date(n.at||0).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}・${n.school?'只給 '+esc(n.school):'全部學校'}・${n.aud==='par'?'只給家長':n.aud==='stu'?'只給學生':'學生和家長'}</small></div><button class="btn ghost sm" data-act="ntcDel" data-id="${esc(n.id)}">刪除</button></div>`).join(''):'<p class="muted small">目前沒有公告。</p>'}</div></div>`}
 async function saveNotices(list){try{await S.db.doc('cfg/notice').set({list,at:Date.now()});S.notices=list;render();return true}catch(e){toast('沒有存成功：'+((e&&e.code)||e));return false}}
 /* ---------- 👪 家長：留言板、老師評語 ---------- */
+/* ---------- 📲 新訊息通知：家長留言、學生傳訊息 → 老師手機跳通知（lib/notify.js，用 ntfy App）。
+   老師開著學習島時，這台也會響一聲、跳系統通知（要先允許），分頁標題顯示幾則沒看。12/5 上線，試玩新版本可先看。 ---------- */
+function msgPing(title,text,tag){try{SFX.hello()}catch(e){}if(window.ARNOTIFY)ARNOTIFY.local(title,String(text||'').slice(0,80),tag)}
+const ntfyOK=()=>{try{return localStorage.getItem('isl-ntfy-ok')==='1'}catch(e){return false}};
+const ntfyPerm=()=>('Notification' in window)?Notification.permission:'unsupported';
+function ntfyCard(){const N=window.ARNOTIFY;if(!N||!N.on()||!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'))return '';
+  if(ntfyOK()&&!S.ntfyOpen)return `<div class="ntfy-mini"><span>📲 手機通知已開啟</span><button class="btn ghost sm" data-act="ntfyOpen">設定・測試</button></div>`;
+  const t=S.ntfyTest,pm=ntfyPerm();
+  const st=t==='send'?'<span class="small muted">傳送中…</span>':t==='ok'?'<span class="pill p-good">已送出，看看手機有沒有跳通知</span>':t==='fail'?'<span class="pill p-bad">送不出去，檢查網路再試一次</span>':'';
+  const loc=pm==='unsupported'?'':pm==='granted'?'<span class="pill p-good">✓ 這台也會跳通知</span>':pm==='denied'?'<span class="small muted">這台的通知被瀏覽器擋住了，要到瀏覽器設定打開</span>':'<button class="btn ghost sm" data-act="ntfyLocal">這台裝置也跳通知</button>';
+  return `<div class="card ntfy"><div class="spread"><h3>📲 有新訊息，手機馬上跳通知</h3>${ntfyOK()?'<button class="btn ghost sm" data-act="ntfyOpen">收起來</button>':''}</div>
+  <p class="small muted">家長在家長專區留言、學生在學習島傳訊息給你，手機都會跳通知。為了保護學生，通知只寫「有新訊息」，不會出現名字和內容；點通知就打開這裡。</p>
+  <ol class="ntfy-steps">
+   <li><b>手機安裝免費的「ntfy」App</b><div class="row"><a class="btn ghost sm" href="${N.ios}" target="_blank" rel="noopener">iPhone 下載</a><a class="btn ghost sm" href="${N.android}" target="_blank" rel="noopener">Android 下載</a></div><div class="small muted">第一次打開時，記得按「允許通知」。</div></li>
+   <li><b>訂閱老師專用頻道</b><div class="small muted">在 App 按「＋」→ 貼上下面這串代碼 → 按「訂閱」。用手機打開這一頁複製最方便。</div><div class="ntfy-code"><code>${esc(N.topic)}</code><button class="btn sm" data-act="ntfyCopy">複製</button></div><div class="small muted">這串代碼只給老師自己用，不要傳給別人。</div></li>
+   <li><b>傳一則測試</b><div class="row"><button class="btn sm" data-act="ntfyTest" ${t==='send'?'disabled':''}>傳測試通知</button>${st}</div></li>
+  </ol>
+  <div class="spread" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px"><div class="row">${loc}</div>${ntfyOK()?'':'<button class="btn sm" data-act="ntfyDone">手機收到了，完成</button>'}</div></div>`}
 function parUnread(sid){const L=S.pmsg||[];const t=S.tread||{};return L.filter(x=>x.from==='p'&&(!sid||x.sid===sid)&&(x.at||0)>(t[x.sid]||0)).length}
 function tPar(){
   if(!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'))return '<div class="card muted">要用老師的帳號登入，才看得到家長留言。</div>';
@@ -1721,7 +1750,7 @@ function tPar(){
       <textarea data-par="msg" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line)" placeholder="回覆家長…">${esc(S.parMsg||'')}</textarea>
       <div class="row"><button class="btn" data-act="parSend">送出回覆</button></div></div>`;
     if(parUnread(sel))setTimeout(()=>{S.tread=Object.assign({},S.tread,{[sel]:Date.now()});S.db.doc('tread/main').set(S.tread).catch(()=>{})},300)}
-  return `<p class="small muted">家長從 <b>${esc(location.origin+location.pathname.replace(/island\/(index\.html)?$/,''))}parent.html</b> 登入（帳號在「學生帳號管理」建立）。有新留言的學生會排在最上面。</p><div style="display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:14px;align-items:start" class="par-grid">${list}<div class="stack">${right}</div></div><style>@media (max-width:720px){.par-grid{grid-template-columns:minmax(0,1fr)!important}}</style>`}
+  return ntfyCard()+`<p class="small muted">家長從 <b>${esc(location.origin+location.pathname.replace(/island\/(index\.html)?$/,''))}parent.html</b> 登入（帳號在「學生帳號管理」建立）。有新留言的學生會排在最上面。</p><div style="display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:14px;align-items:start" class="par-grid">${list}<div class="stack">${right}</div></div><style>@media (max-width:720px){.par-grid{grid-template-columns:minmax(0,1fr)!important}}</style>`}
 function tSet(){
   if(S.dbState!=='ok')return '<div class="card muted">沒有連到雲端，無法修改設定。</div>';
   const d=ensureDraft();const sch=d.schoolOrder;
@@ -1759,6 +1788,12 @@ function sentText(it){return it.tiles.join(' ').replace(/ ([?.!,])/g,'$1')}
 
 /* ---------- actions ---------- */
 const A={
+  ntfyOpen:()=>{S.ntfyOpen=!S.ntfyOpen;render()},
+  ntfyDone:()=>{try{localStorage.setItem('isl-ntfy-ok','1')}catch(e){}S.ntfyOpen=false;toast('手機通知設定好了');render()},
+  ntfyCopy:()=>{const v=window.ARNOTIFY.topic;const ok=()=>toast('已複製代碼');const fb=()=>{const i=document.createElement('textarea');i.value=v;i.setAttribute('readonly','');i.style.cssText='position:fixed;opacity:0';document.body.appendChild(i);i.select();i.setSelectionRange(0,v.length);let r=false;try{r=document.execCommand('copy')}catch(e){}i.remove();r?ok():toast('複製不了，請長按代碼自己複製')};
+    try{navigator.clipboard.writeText(v).then(ok,fb)}catch(e){fb()}},
+  ntfyTest:()=>{S.ntfyTest='send';render();window.ARNOTIFY.test().then(r=>{S.ntfyTest=r?'ok':'fail';render()})},
+  ntfyLocal:()=>{window.ARNOTIFY.perm().then(p=>{toast(p==='granted'?'好了！學習島開著時，這台也會跳通知':p==='denied'?'被擋住了，要到瀏覽器設定打開通知':'這台裝置不支援');render()})},
   home:()=>{S.sess=null;go('home')},
   pickStu:e=>{S.tOK=false;S.sess=null;SFX.tap();e.classList.add('picked');const id=e.dataset.id;S.spBuf='';S.spMode=stuDoc(id).pin?'enter':'set';setTimeout(()=>go('spin',{sid:id}),200)},
   spKey:async e=>{const k=e.dataset.k;if(k==='清除'){S.spBuf='';return render()}if(k==='⌫'){S.spBuf=S.spBuf.slice(0,-1);return render()}if(S.spBuf.length>=4)return;SFX.tap();S.spBuf+=k;render();if(S.spBuf.length<4)return;
@@ -1876,6 +1911,8 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dat
   if(f==='pub'){const s=el.dataset.s;d.schools[s]=d.schools[s]||{};if(el.value)d.schools[s][el.dataset.subj]=el.value;else delete d.schools[s][el.dataset.subj];render()}
   else if(f==='stuSchool'){d.students[+el.dataset.i].school=el.value;render()}
   else if(f==='schName'||f==='stuName')render()});
+/* 老師：分頁標題顯示沒看的訊息數，切到別的分頁也知道有新訊息 */
+(()=>{const base=document.title;setInterval(()=>{if(!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher')||!(window.ARNOTIFY&&ARNOTIFY.on()))return;let n=0;try{n=parUnread()+kids().reduce((a,x)=>a+chatUnread(x.id),0)}catch(e){}const t=(n?'('+n+') ':'')+base;if(document.title!==t)document.title=t},3000)})();
 setInterval(()=>{if(S.view.n==='teacher'&&S.tTab==='live'&&!document.activeElement.matches('input,select'))render()},5000);
 /* iPad：網頁沒辦法自己切全螢幕，改成說明怎麼從主畫面圖示打開＋引導使用模式 */
 var FS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

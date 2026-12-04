@@ -121,6 +121,7 @@ function drawLogin(){
 <script src="lib/firebase-firestore-compat.js"></script>
 <script src="lib/config.js?v=1794384737"></script>
 <script src="lib/preview.js?v=1795340000"></script>
+<script src="lib/notify.js?v=1796400000"></script>
 <script src="lib/shim.js?v=1795340000" data-app="parent" data-prefix="isl_"></script>
 <script src="island/bank.js"></script>
 <script src="island/bank_math.js"></script>
@@ -220,7 +221,7 @@ function weakCard(){const m=(P.stu&&P.stu.m)||{};const L=[];
 function noticeCard(){const st=stuById(P.sid)||{};const L=(P.notices||[]).filter(n=>n&&n.text&&(!n.school||n.school===st.school)&&n.aud!=='stu').sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,8);
   return `<div class="card"><h2>📢 公告</h2>${L.length?L.map(n=>`<div class="notice"><span aria-hidden="true">${n.aud==='par'?'👪':'📢'}</span><div>${esc(n.text)}<small>${esc(when(n.at||0))}${n.aud==='par'?'・給家長':''}</small></div></div>`).join(''):'<p class="muted" style="margin:0">目前沒有公告。</p>'}</div>`}
 function msgCard(){const teacher=P.me.role==='teacher';const L=P.msgs.slice().sort((a,b)=>a.at-b.at);
-  return `<div class="card"><h2>💬 留言板</h2><p class="small muted" style="margin:0 0 8px">只有您和老師看得到。老師回覆後會顯示在這裡。</p>
+  return `<div class="card"><h2>💬 留言板</h2><p class="small muted" style="margin:0 0 8px">只有您和老師看得到。${window.ARNOTIFY&&ARNOTIFY.on()?'送出後老師的手機會收到通知，':''}老師回覆後會顯示在這裡。</p>
    <div class="thread" aria-live="polite">${L.length?L.map(x=>`<div class="msg ${x.from==='t'?'t':'p'}">${esc(x.text)}<small>${x.from==='t'?'老師':'家長'}・${esc(when(x.at))}</small></div>`).join(''):'<p class="muted small">還沒有留言。有任何問題都可以留言給老師。</p>'}</div>
    ${teacher?'<p class="small muted">老師預覽中，不能用這裡留言。</p>':`<div class="compose"><textarea id="pmsg" rows="2" maxlength="500" placeholder="想跟老師說的話…" aria-label="留言內容">${esc(P.draft)}</textarea><button class="btn" id="send" ${P.sending?'disabled':''}>送出</button></div>`}</div>`}
 /* ---- 資料 ---- */
@@ -234,7 +235,7 @@ function watch(sid){P.unsubs.forEach(f=>{try{f()}catch(e){}});P.unsubs=[];P.sid=
 function markRead(){if(P.me.role!=='parent')return;const last=Math.max(0,...P.msgs.filter(x=>x.from==='t').map(x=>x.at||0));if(last>P.pread){P.pread=last;P.db.doc('pread/'+P.sid).set({sid:P.sid,t:Date.now()}).catch(()=>{})}}
 function err(where,e){console.warn(where,e);const el=document.createElement('div');el.className='card';el.style.color='var(--bad)';el.textContent=where+'讀取失敗（'+((e&&e.code)||e)+'），請截圖給老師。';$('#app').appendChild(el)}
 async function send(){const t=$('#pmsg');const text=(t?t.value:P.draft).trim();if(!text||P.sending)return;P.sending=true;render();
-  const at=Date.now();try{await P.db.doc('pmsg/'+P.sid+'_'+at).set({sid:P.sid,from:'p',text:text.slice(0,500),at,name:(stuById(P.sid)||{}).name||''});P.draft=''}catch(e){alert('沒有送出成功（'+((e&&e.code)||e)+'），請再試一次。')}
+  const at=Date.now();try{await P.db.doc('pmsg/'+P.sid+'_'+at).set({sid:P.sid,from:'p',text:text.slice(0,500),at,name:(stuById(P.sid)||{}).name||''});P.draft='';if(window.ARNOTIFY)ARNOTIFY.send('p')}catch(e){alert('沒有送出成功（'+((e&&e.code)||e)+'），請再試一次。')}
   P.sending=false;render()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='logout'){if(confirm('要登出嗎？'))ARICE.signOut();return}
