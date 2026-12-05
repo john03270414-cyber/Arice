@@ -194,7 +194,7 @@ const dpOn=()=>Date.now()>=DP_FROM||!!window.ARPV;
    - 學習島點數由學習島自己即時寫在 isl_pt/{學生代號}＝{p:總點數,m:{YYYYMM:點數}}，這裡直接讀，不用定期匯入。
    - 排行榜要的「點數表這邊的點數」由老師的點數表自動寫進 pts_cfg/main.rk＝{學生代號:{n:名字,s:學校,p:點數（不含學習島）}}，
      學生讀不到同學的 pts，所以排行榜看這份。點數只有老師在這頁會改，所以老師一改就會跟著更新。 */
-const islOn=()=>Date.now()>=DP_FROM||!!window.ARPV;
+const islOn=()=>Date.now()>=DP_FROM||!!window.ARPV||!!(S.me&&S.me.role==='teacher'); /* 老師現在就看得到學習島點數；學生 12/7 起 */
 const SUBJ={zh:'國語',ma:'數學'};
 const DEF_RULES={zh:{t:[[85,2],[75,1]],low:70,pen:'重背解釋',minus:0},ma:{t:[[85,3],[75,2]],low:70,pen:'口訣重點抄 5 遍並重背',minus:0}};
 const WD='日一二三四五六';
@@ -316,6 +316,18 @@ function vEdit(){
 function ruleText(k){const r=rules()[k];return `${SUBJ[k]}：${r.t.slice().sort((a,b)=>b[0]-a[0]).map(x=>x[0]+' 分以上 +'+fmt(x[1])).join('、')}；未滿 ${r.low} 分要「${esc(r.pen)}」${+r.minus?'，扣 '+fmt(r.minus)+' 點':''}。`}
 function resHTML(sid){const e=S.edit,v=e.s[sid];const r=scorePts(e.k,v);if(!r)return '<span class="muted small">沒考</span>';
   const f=e.f[sid]===2;return `<span class="${r.p>0?'plus':r.p<0?'minus':'muted'}">${r.p?sign(r.p)+' 點':'+0'}</span>${r.pen?`<button class="pchk ${f?'on':''}" data-act="penT" data-id="${esc(sid)}" aria-pressed="${f}">${f?'✓ 已訂正':'要訂正'}</button>`:''}`}
+
+/* ---------- 定期匯入學習島點數：老師開著點數表時，從學習島的公開摘要 isl_rank 算每個學生的學習島點數（一開就算、之後每 5 分鐘），
+   有變就寫進 isl_pt。學生還沒打開學習島、點數還沒寫過的也會補進來。算法跟 island/index.html 的 islPts() 一樣：禮物 xm.g＋每月之星 xm.s＋每週之星 ws[週].p ---------- */
+const canonM=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]]));
+function islCalc(d){const x=(d&&d.xm)||{},ws=(d&&d.ws)||{},m={};let p=0;const add=(ym,v)=>{v=+v||0;if(!v)return;p+=v;m[ym]=Math.round(((m[ym]||0)+v)*10)/10};
+  for(const k in (x.g||{}))add(String(k).slice(0,6),x.g[k]);for(const k in (x.s||{}))add(String(k).slice(0,6),x.s[k]);for(const k in ws)add(String(k).slice(0,6),ws[k]&&ws[k].p);
+  return {p:Math.round(p*10)/10,m}}
+async function islPull(){if(!S.me||S.me.role!=='teacher')return;
+  try{const q=await S.fs.collection('isl_rank').get();const b=S.fs.batch();let n=0;
+    q.docs.forEach(doc=>{const v=islCalc(doc.data()),o=S.isl[doc.id];if(!o&&!v.p)return;if(o&&+o.p===v.p&&canonM(o.m)===canonM(v.m))return;
+      S.isl[doc.id]=v;b.set(S.fs.doc('isl_pt/'+doc.id),{p:v.p,m:v.m,at:Date.now()});n++});
+    if(n){render();await b.commit()}}catch(e){console.warn('islPull',e)}}
 
 /* ---------- 排行榜資料（老師的點數表自動寫，只寫有變的時候） ---------- */
 function schedRk(){if(!S.me||S.me.role!=='teacher')return;clearTimeout(schedRk.t);schedRk.t=setTimeout(pubRk,1500)}
@@ -487,7 +499,7 @@ window.addEventListener('DOMContentLoaded',()=>{
         S.roster.sort((x,y)=>(S.order.indexOf(x.school)-S.order.indexOf(y.school))||x.id.localeCompare(y.id,'en',{numeric:true}));
         if(S.sch&&!S.roster.some(x=>x.school===S.sch))S.sch='';S.ready.roster=true;schedRk();render()});
       S.fs.collection('pts').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pts[c.doc.id];else S.pts[c.doc.id]=c.doc.data()});S.ready.pts=true;schedRk();if(!S.edit)render()},fail('點數'));
-      S.fs.collection('isl_pt').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.isl[c.doc.id];else S.isl[c.doc.id]=c.doc.data()});if(!S.edit)render()},()=>{});
+      S.fs.collection('isl_pt').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.isl[c.doc.id];else S.isl[c.doc.id]=c.doc.data()});if(!S.islPulled){S.islPulled=1;islPull();setInterval(islPull,5*60e3)}if(!S.edit)render()},()=>{S.islPulled=1;islPull();setInterval(islPull,5*60e3)});
     }else if(S.me.role==='student'&&S.me.sid){
       if(!ptsOn()){render();return}
       S.fs.doc('pts/'+S.me.sid).onSnapshot(s=>{S.pts[S.me.sid]=s.exists?s.data():{};S.ready.pts=true;render()},fail('你的點數'));
