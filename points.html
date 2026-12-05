@@ -268,8 +268,8 @@ function tDay(){
       <div class="seg">${b(1,'s1','✓ 完成','+1')}${b(.5,'s5','補完','+0.5')}${b(0,'s0','✗ 沒完成','0')}</div>
       <div class="tt"><b>${fmt(all(s.id).tot)}</b><small>累計點數</small><button class="addb" data-act="bonus" data-id="${esc(s.id)}">＋加點</button></div></div>`}).join('');
   const dv=S.dpDraft[k]!=null?S.dpDraft[k]:(S.cfg.dp||{})[k]||'',saved=(S.cfg.dp||{})[k]||'';
-  const dpc=`<div class="card dpc"><div class="spread"><b>📋 ${md(k)} 的進度</b><span class="small muted">學生在「我的點數」看得到，沒完成的會提醒他們補</span></div>
-    <textarea id="dpt" maxlength="300" placeholder="例如：國語習作 L8、數學課本 p.40–42、背生字" aria-label="${md(k)} 的進度內容">${esc(dv)}</textarea>
+  const dpc=`<div class="card dpc"><div class="spread"><b>📋 ${md(k)} 的進度</b><span class="small muted">學生在「我的點數」看得到；在「小五期末考進度表」按「同步到學習平台」會自動填好</span></div>
+    <textarea id="dpt" maxlength="500" placeholder="例如：國語習作 L8、數學課本 p.40–42、背生字" aria-label="${md(k)} 的進度內容">${esc(dv)}</textarea>
     <div class="row" style="justify-content:flex-end"><span class="small muted">${dv!==saved?'還沒儲存':saved?'✓ 已儲存':''}</span><button class="btn sm" data-act="dpSave" ${dv===saved?'disabled':''}>儲存進度</button></div></div>`;
   return nav+dpc+sum+`<div class="list">${rows}</div><p class="small muted" style="margin-top:12px">當天完成 +1；之後才補完，回到那一天改成「補完」+0.5。再點一次同一個按鈕可以取消。</p>`;
 }
@@ -324,6 +324,21 @@ function pubRk(){if(!S.ready.pts||!S.ready.cfg||!S.ready.roster||!S.roster.lengt
   const canon=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]&&o[k].n,o[k]&&o[k].s,o[k]&&o[k].p]));
   if(canon(rk)===canon(S.cfg.rk))return;S.cfg.rk=rk;const ref=S.fs.doc('pts_cfg/main');
   ref.update({rk,rkAt:Date.now()}).catch(()=>ref.set({rk,rkAt:Date.now()},{merge:true})).catch(e=>console.warn('rk',e))}
+
+/* ---------- 從「小五期末考進度表」（claude.ai 頁面）同步每天的進度 ----------
+   進度表的「同步到學習平台」按鈕會打開 points.html#dpimport=<base64url(JSON {v:1,d:{YYYYMMDD:文字}})>，
+   老師帳號打開就自動寫進 pts_cfg/main.dp（只新增、更新有變的天，不刪點數表這邊自己寫的）。資料放在 # 後面，不會送到伺服器。 */
+function dpImport(){const m=location.hash.match(/^#dpimport=([A-Za-z0-9_-]+)/);if(!m||!S.me)return;
+  if(S.me.role!=='teacher'){toast('要用老師帳號登入，才能同步進度表',true);return}
+  if(!S.ready.cfg){setTimeout(dpImport,400);return}
+  let o;try{const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));o=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}catch(e){toast('讀不到進度表的資料，請回進度表再按一次「同步」',true);return}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  const d=(o&&o.d)||{},cur=S.cfg.dp||{},ch={};
+  for(const k in d)if(/^\d{8}$/.test(k)&&typeof d[k]==='string'){const v=d[k].trim().slice(0,500);if(v&&cur[k]!==v)ch[k]=v}
+  const n=Object.keys(ch).length;if(!n){toast('✓ 點數表的進度已經和進度表一樣了');return}
+  S.cfg.dp=Object.assign({},cur,ch);Object.keys(ch).forEach(k=>delete S.dpDraft[k]);S.tab='day';render();
+  S.fs.doc('pts_cfg/main').set({dp:ch,t:Date.now()},{merge:true}).then(()=>toast(`✓ 已從進度表同步 ${n} 天的進度，學生看得到了`)).catch(saveErr)}
+window.addEventListener('hashchange',()=>dpImport());
 
 /* ---------- 每天的進度內容 ---------- */
 async function saveDP(){const k=S.day,t=$('#dpt');if(!t)return;const v=t.value.trim();
@@ -478,7 +493,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       S.fs.doc('pts/'+S.me.sid).onSnapshot(s=>{S.pts[S.me.sid]=s.exists?s.data():{};S.ready.pts=true;render()},fail('你的點數'));
       S.fs.doc('isl_pt/'+S.me.sid).onSnapshot(s=>{S.isl[S.me.sid]=s.exists?s.data():{};render()},()=>{});
     }else{$('#app').innerHTML=head('進度點數表')+'<div class="card">這一頁給老師和學生用。</div>';return}
-    render();
+    render();if(S.me.role==='teacher')dpImport();
   });
 });
 </script>
