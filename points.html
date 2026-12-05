@@ -190,12 +190,17 @@ const ptsOn=()=>Date.now()>=PTS_FROM||!!window.ARPV;
    資料：pts_cfg/main.dp = {YYYYMMDD:'進度內容'} */
 const DP_FROM=Date.UTC(2026,11,6,16);
 const dpOn=()=>Date.now()>=DP_FROM||!!window.ARPV;
+/* 學習島點數併進總點數＋學習島裡的點數排行榜（老師 12/6 要的，同樣 12/7 00:00 上線）。
+   - 學習島點數由學習島自己即時寫在 isl_pt/{學生代號}＝{p:總點數,m:{YYYYMM:點數}}，這裡直接讀，不用定期匯入。
+   - 排行榜要的「點數表這邊的點數」由老師的點數表自動寫進 pts_cfg/main.rk＝{學生代號:{n:名字,s:學校,p:點數（不含學習島）}}，
+     學生讀不到同學的 pts，所以排行榜看這份。點數只有老師在這頁會改，所以老師一改就會跟著更新。 */
+const islOn=()=>Date.now()>=DP_FROM||!!window.ARPV;
 const SUBJ={zh:'國語',ma:'數學'};
 const DEF_RULES={zh:{t:[[85,2],[75,1]],low:70,pen:'重背解釋',minus:0},ma:{t:[[85,3],[75,2]],low:70,pen:'口訣重點抄 5 遍並重背',minus:0}};
 const WD='日一二三四五六';
 /* 不列入點數表的帳號（老師 12/2 指定）：名字有「測試」的也不列 */
 const SKIP=n=>['蔡學毅','林程楷'].includes(String(n||'').trim())||/測試/.test(String(n||''));
-const S={me:null,fs:null,roster:[],order:[],pts:{},cfg:{rules:null,ex:{},dp:{}},dpDraft:{},tab:'day',sch:'',sort:'seat',showWe:false,ym:'',day:'',edit:null,err:'',ready:{pts:false,cfg:false,roster:false}};
+const S={me:null,fs:null,roster:[],order:[],pts:{},cfg:{rules:null,ex:{},dp:{},rk:{}},dpDraft:{},isl:{},tab:'day',sch:'',sort:'seat',showWe:false,ym:'',day:'',edit:null,err:'',ready:{pts:false,cfg:false,roster:false}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -218,7 +223,8 @@ function calc(sid,ym){const doc=S.pts[sid]||{},d=doc.d||{},x=doc.x||{},bb=doc.b|
   for(const id in bb)if(bb[id]&&(!ym||ymOf(String(bb[id].d))===ym))bp+=+bb[id].v||0;
   for(const k in d)if(!ym||ymOf(k)===ym){const v=+d[k];if(v===1)full++;else if(v===.5)late++;else if(v===0)miss++}
   for(const id in x){const e=S.cfg.ex[id];if(!e||(ym&&ymOf(e.d)!==ym))continue;ep+=+x[id].p||0;if(x[id].f===1)pen++}
-  const dp=full+late*.5;return {full,late,miss,dp,ep,pen,bp,tot:dp+ep+bp}}
+  const I=islOn()?(S.isl[sid]||{}):{},ip=ym?(+((I.m||{})[ym])||0):(+I.p||0);
+  const dp=full+late*.5;return {full,late,miss,dp,ep,pen,bp,ip,tot:dp+ep+bp+ip}}
 /* 點數一直累加，不會每個月歸零（老師 12/2 指定）：all=全部累計，calc(sid,ym)=那個月拿到的 */
 const all=sid=>calc(sid,null);
 function toast(t,bad){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
@@ -276,7 +282,7 @@ function tMonth(){
   const th=days.map(k=>{const d=toDate(k);const dp=(S.cfg.dp||{})[k];return `<th class="${isWE(k)?'we':''} ${k===today?'today':''} ${dp?'hasdp':''}"${dp?` title="${esc(dp)}"`:''}>${d.getDate()}<small>${WD[d.getDay()]}</small></th>`}).join('');
   const sym={1:'✓',.5:'補',0:'✗'},cls={1:'v1',.5:'v5',0:'v0'};
   const body=rows.map(({s,t,a})=>{const d=(S.pts[s.id]||{}).d||{};
-    return `<tr><td class="c-nm"><button class="nmb" data-act="bonus" data-id="${esc(s.id)}" title="額外加點"><b>${esc(s.name)}</b><small>${esc(s.school||'')}・＋加點</small></button></td><td class="c-tt"><b>${fmt(a)}</b><small>本月 ${sign(t.tot)}${t.ep?'<br>卷 '+sign(t.ep):''}${t.bp?'<br>加 '+sign(t.bp):''}</small></td>${days.map(k=>{const v=d[k];const f=k>today;
+    return `<tr><td class="c-nm"><button class="nmb" data-act="bonus" data-id="${esc(s.id)}" title="額外加點"><b>${esc(s.name)}</b><small>${esc(s.school||'')}・＋加點</small></button></td><td class="c-tt"><b>${fmt(a)}</b><small>本月 ${sign(t.tot)}${t.ep?'<br>卷 '+sign(t.ep):''}${t.bp?'<br>加 '+sign(t.bp):''}${t.ip?'<br>島 '+sign(t.ip):''}</small></td>${days.map(k=>{const v=d[k];const f=k>today;
       return `<td class="cell ${k===today?'today':''}">${f?'':`<button class="mk ${v!=null?cls[v]:''}" data-act="cyc" data-id="${esc(s.id)}" data-k="${k}" aria-label="${esc(s.name)} ${md(k)}：${v==null?'沒記':v===1?'完成':v===.5?'補完':'沒完成'}">${v!=null?sym[v]:'·'}</button>`}</td>`}).join('')}</tr>`}).join('');
   return monthHeader()+`<div class="spread" style="margin-bottom:10px"><div class="row"><button class="chip ${S.sort==='pts'?'on':''}" data-act="sort">${S.sort==='pts'?'✓ ':''}依點數排序</button><button class="chip ${S.showWe?'on':''}" data-act="we">${S.showWe?'✓ ':''}顯示週末</button></div><button class="btn ghost sm" data-act="print">🖨️ 列印</button></div>
   <div class="tw"><table><thead><tr><th class="c-nm">學生</th><th class="c-tt">累計</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
@@ -310,6 +316,14 @@ function vEdit(){
 function ruleText(k){const r=rules()[k];return `${SUBJ[k]}：${r.t.slice().sort((a,b)=>b[0]-a[0]).map(x=>x[0]+' 分以上 +'+fmt(x[1])).join('、')}；未滿 ${r.low} 分要「${esc(r.pen)}」${+r.minus?'，扣 '+fmt(r.minus)+' 點':''}。`}
 function resHTML(sid){const e=S.edit,v=e.s[sid];const r=scorePts(e.k,v);if(!r)return '<span class="muted small">沒考</span>';
   const f=e.f[sid]===2;return `<span class="${r.p>0?'plus':r.p<0?'minus':'muted'}">${r.p?sign(r.p)+' 點':'+0'}</span>${r.pen?`<button class="pchk ${f?'on':''}" data-act="penT" data-id="${esc(sid)}" aria-pressed="${f}">${f?'✓ 已訂正':'要訂正'}</button>`:''}`}
+
+/* ---------- 排行榜資料（老師的點數表自動寫，只寫有變的時候） ---------- */
+function schedRk(){if(!S.me||S.me.role!=='teacher')return;clearTimeout(schedRk.t);schedRk.t=setTimeout(pubRk,1500)}
+function pubRk(){if(!S.ready.pts||!S.ready.cfg||!S.ready.roster||!S.roster.length)return;const rk={};
+  S.roster.forEach(s=>{const t=calc(s.id,null);rk[s.id]={n:s.name,s:s.school||'',p:Math.round((t.tot-t.ip)*10)/10}});
+  const canon=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]&&o[k].n,o[k]&&o[k].s,o[k]&&o[k].p]));
+  if(canon(rk)===canon(S.cfg.rk))return;S.cfg.rk=rk;const ref=S.fs.doc('pts_cfg/main');
+  ref.update({rk,rkAt:Date.now()}).catch(()=>ref.set({rk,rkAt:Date.now()},{merge:true})).catch(e=>console.warn('rk',e))}
 
 /* ---------- 每天的進度內容 ---------- */
 async function saveDP(){const k=S.day,t=$('#dpt');if(!t)return;const v=t.value.trim();
@@ -395,7 +409,7 @@ function vStudent(){
       <div class="small muted" style="margin:4px 0 2px">${+ym.slice(4)} 月每天的進度</div>${ks.map(k=>line(k,d[k])).join('')||'<div class="empty" style="padding:14px">這個月還沒有進度。</div>'}</div>`}
   return head('我的點數')+`<div class="nav"><button class="arw" data-act="ymNav" data-d="-1" aria-label="上個月">‹</button><div class="lbl">${ymLabel(ym)}${ym===now?'<small>這個月</small>':''}</div><button class="arw" data-act="ymNav" data-d="1" aria-label="下個月" ${ym>=now?'disabled':''}>›</button></div>
   <div class="card hero"><div class="muted">${esc(S.me.name||'')} 目前累計</div><div class="big">${fmt(all(sid).tot)}<small>點</small></div>
-    <div class="bk"><span style="color:var(--accent);font-weight:800">${+ym.slice(4)} 月 ${sign(t.tot)} 點</span><span>✓ 當天完成 ${t.full} 天</span><span>補完 ${t.late} 天</span><span>大卷 ${sign(t.ep)} 點</span>${t.bp?`<span>額外 ${sign(t.bp)} 點</span>`:''}</div>
+    <div class="bk"><span style="color:var(--accent);font-weight:800">${+ym.slice(4)} 月 ${sign(t.tot)} 點</span><span>✓ 當天完成 ${t.full} 天</span><span>補完 ${t.late} 天</span><span>大卷 ${sign(t.ep)} 點</span>${t.bp?`<span>額外 ${sign(t.bp)} 點</span>`:''}${t.ip?`<span>學習島 ${sign(t.ip)} 點</span>`:''}</div>
     ${t.pen?`<p style="margin:14px 0 0;color:var(--miss);font-weight:700">⚠️ 還有 ${t.pen} 份大卷要訂正，記得完成！</p>`:''}</div>
   ${dpHTML}
   <div class="card"><h2 style="font-size:18px;margin-bottom:10px">📅 每日進度</h2>${cal}<div class="legend"><span><i style="background:var(--okb);color:var(--ok)">✓</i>當天完成 +1</span><span><i style="background:var(--lateb);color:var(--late)">補</i>之後補完 +0.5</span><span><i style="background:var(--missb);color:var(--miss)">✗</i>沒完成</span></div></div>
@@ -450,17 +464,19 @@ window.addEventListener('DOMContentLoaded',()=>{
   try{S.sch=localStorage.getItem('ar-pts-sch')||''}catch(e){}
   ARICE.boot().then(ok=>{if(!ok)return;S.me=ARICE.me;S.fs=ARICE.raw();
     const fail=what=>x=>{S.err=`讀不到${what}（${(x&&x.code)||x}）。請確認 Wi-Fi 後重新整理；還是不行請截圖給老師。`;render()};
-    S.fs.doc('pts_cfg/main').onSnapshot(s=>{const d=s.exists?s.data():{};S.cfg={rules:d.rules||null,ex:d.ex||{},dp:d.dp||{}};S.ready.cfg=true;if(!S.edit)render()},fail('大卷設定'));
+    S.fs.doc('pts_cfg/main').onSnapshot(s=>{const d=s.exists?s.data():{};S.cfg={rules:d.rules||null,ex:d.ex||{},dp:d.dp||{},rk:d.rk||{}};schedRk();S.ready.cfg=true;if(!S.edit)render()},fail('大卷設定'));
     if(S.me.role==='teacher'){
       Promise.all(['isl_cfg/main','brv_cfg/main'].map(p=>S.fs.doc(p).get().catch(()=>null))).then(([a,b])=>{const seen={};
         S.order=((a&&a.exists&&a.data().schoolOrder)||(b&&b.exists&&b.data().schoolOrder)||[]);
         [a,b].forEach(s=>{if(s&&s.exists)(s.data().students||[]).forEach(x=>{if(x&&x.id&&!seen[x.id]&&!SKIP(x.name)){seen[x.id]=1;S.roster.push({id:String(x.id),name:x.name||x.id,school:x.school||''})}})});
         S.roster.sort((x,y)=>(S.order.indexOf(x.school)-S.order.indexOf(y.school))||x.id.localeCompare(y.id,'en',{numeric:true}));
-        if(S.sch&&!S.roster.some(x=>x.school===S.sch))S.sch='';S.ready.roster=true;render()});
-      S.fs.collection('pts').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pts[c.doc.id];else S.pts[c.doc.id]=c.doc.data()});S.ready.pts=true;if(!S.edit)render()},fail('點數'));
+        if(S.sch&&!S.roster.some(x=>x.school===S.sch))S.sch='';S.ready.roster=true;schedRk();render()});
+      S.fs.collection('pts').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pts[c.doc.id];else S.pts[c.doc.id]=c.doc.data()});S.ready.pts=true;schedRk();if(!S.edit)render()},fail('點數'));
+      S.fs.collection('isl_pt').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.isl[c.doc.id];else S.isl[c.doc.id]=c.doc.data()});if(!S.edit)render()},()=>{});
     }else if(S.me.role==='student'&&S.me.sid){
       if(!ptsOn()){render();return}
       S.fs.doc('pts/'+S.me.sid).onSnapshot(s=>{S.pts[S.me.sid]=s.exists?s.data():{};S.ready.pts=true;render()},fail('你的點數'));
+      S.fs.doc('isl_pt/'+S.me.sid).onSnapshot(s=>{S.isl[S.me.sid]=s.exists?s.data():{};render()},()=>{});
     }else{$('#app').innerHTML=head('進度點數表')+'<div class="card">這一頁給老師和學生用。</div>';return}
     render();
   });

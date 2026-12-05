@@ -18,7 +18,7 @@
 <script src="../lib/shim.js?v=1795340000" data-app="island" data-prefix="isl_"></script>
 <script src="../lib/avatar.js?v=1795260000"></script>
 <script src="qart.js?v=1795260000"></script>
-<script src="updates.js?v=1795240000"></script>
+<script src="updates.js?v=1796490000"></script>
 <style>html{background:#1B8FD0}body{margin:0}</style>
 <style>.ar-spin{display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-3px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:arspin .8s linear infinite}@keyframes arspin{to{transform:rotate(360deg)}}.ar-retry{margin-top:12px;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#E2513F;color:#fff;font-size:17px;font-weight:700}</style>
 </head><body>
@@ -785,9 +785,12 @@ async function initDB(){
   db.doc('cfg/main').onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);S.cfg=snap.exists?JSON.parse(JSON.stringify(snap.data())):null;S.cfgState=snap.exists?'ok':(snap.metadata.fromCache?S.cfgState:'empty');if(S.view.n!=='play')render()},e=>{clearTimeout(timer);S.cfgState='err';render()});
   const putStu=(id,d)=>{S.stu[id]=JSON.parse(JSON.stringify(d))};const mine=window.ARICE&&ARICE.me&&ARICE.me.role==='student'&&ARICE.me.sid;
   /* 學生只即時看自己的紀錄：全班一起監聽的話，每答一題全班每台平板都要重讀一次，很快超過讀取額度。排行榜要的同學資料，回首頁時讀一次 */
-  if(mine){db.doc('stu/'+mine).onSnapshot(snap=>{if(snap.exists){putStu(mine,snap.data());if(!snap.metadata.fromCache&&!S.rankSeededMine){S.rankSeededMine=1;publishRank(mine,snap.data()).catch(()=>{})}}S.stuReady=true;if(S.view.n!=='play')render()},e=>toast('讀不到你的紀錄，請重新整理（'+((e&&e.code)||e)+'）'));
+  if(mine){db.doc('stu/'+mine).onSnapshot(snap=>{if(snap.exists){putStu(mine,snap.data());syncPts();if(!snap.metadata.fromCache&&!S.rankSeededMine){S.rankSeededMine=1;publishRank(mine,snap.data()).catch(()=>{})}}S.stuReady=true;if(S.view.n!=='play')render()},e=>toast('讀不到你的紀錄，請重新整理（'+((e&&e.code)||e)+'）'));
     S.loadOthers=()=>{if(Date.now()-(S.othersAt||0)<60e3)return;S.othersAt=Date.now();db.collection('rank').get().then(q=>{q.docs.forEach(d=>{if(d.id!==mine)putStu(d.id,d.data())});S.othersOK=true;if(S.view.n!=='play')render()}).catch(()=>{S.othersAt=0})};S.loadOthers()}
-  else db.collection('stu').onSnapshot(snap=>{snap.docs.forEach(d=>{putStu(d.id,d.data());if(!snap.metadata.fromCache&&window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'&&!S.rankSeeded?.has(d.id)){S.rankSeeded=S.rankSeeded||new Set();S.rankSeeded.add(d.id);db.doc('rank/'+d.id).get().then(r=>{if(!r.exists)publishRank(d.id,d.data())}).catch(()=>{})}});S.stuReady=true;if(S.view.n!=='play')render()},()=>{});
+  else db.collection('stu').onSnapshot(snap=>{snap.docs.forEach(d=>{putStu(d.id,d.data());if(!snap.metadata.fromCache&&window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'&&!S.rankSeeded?.has(d.id)){S.rankSeeded=S.rankSeeded||new Set();S.rankSeeded.add(d.id);db.doc('rank/'+d.id).get().then(r=>{if(!r.exists)publishRank(d.id,d.data())}).catch(()=>{})}});S.stuReady=true;syncPts();if(S.view.n!=='play')render()},()=>{});
+  S.pt={};S.lbRk=null;
+  db.collection('pt').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pt[c.doc.id];else{const x=c.doc.data();S.pt[c.doc.id]={p:+x.p||0,m:x.m||{}}}});S.ptReady=true;syncPts();if(lbOn()&&S.view.n!=='play')render()},()=>{});
+  try{ARICE.raw().doc('pts_cfg/main').onSnapshot(s=>{S.lbRk=(s.exists&&s.data().rk)||{};if(lbOn()&&S.view.n!=='play')render()},()=>{})}catch(e){}
   db.doc('cfg/notice').onSnapshot(snap=>{const d=snap.exists?snap.data():null;S.notices=(d&&Array.isArray(d.list))?JSON.parse(JSON.stringify(d.list)):[];if(S.view.n!=='play')render()},()=>{});
   /* 家長留言、老師評語：只有老師帳號讀得到 */
   if(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'){S.pmsg=[];S.pcm={};S.tread={};S.pread={};
@@ -799,7 +802,7 @@ async function initDB(){
     db.collection('live').onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S.live=o;if(S.view.n==='teacher'&&S.tTab==='live')render()},()=>{})}
 }
 /* 排行榜摘要：每答一題不更新（省一半寫入），一回做完、換頭像等才更新；中途關掉的話，下次打開時會自動補寫 */
-function saveStu(sid,noRank){if(S.db&&!S.stuReady){toast('還在讀取紀錄，這次沒有存到，請等一下再試');return}const d=S.stu[sid]||stuDoc(sid);d.t=Date.now();S.stu[sid]=d;save('stu/'+sid,d);if(!S.db)return;if(noRank){S.rankDirty=sid;return}S.rankDirty=null;publishRank(sid,d).catch(()=>{})}
+function saveStu(sid,noRank){if(S.db&&!S.stuReady){toast('還在讀取紀錄，這次沒有存到，請等一下再試');return}const d=S.stu[sid]||stuDoc(sid);d.t=Date.now();S.stu[sid]=d;save('stu/'+sid,d);if(!S.db)return;pubPt(sid);if(noRank){S.rankDirty=sid;return}S.rankDirty=null;publishRank(sid,d).catch(()=>{})}
 /* 做到一半切 App、關平板：先把排行榜摘要補上，別人算學習之星時才不會少算 */
 document.addEventListener('visibilitychange',()=>{const sid=S.rankDirty;if(document.hidden&&sid&&S.db){S.rankDirty=null;publishRank(sid,S.stu[sid]||stuDoc(sid)).catch(()=>{})}});
 /* 今天的作答紀錄：讀到雲端那份之前不存（不然會蓋掉今天稍早的作答），讀到後把這段時間答的接在後面再存 */
@@ -898,6 +901,27 @@ function wsCheck(sid){
   if(me&&me.r<=3){const pts=WSTAR.pts[me.r-1];d.ws=Object.assign({},ws,{[wk]:{r:me.r,p:pts,n:me.n,a:Math.round(me.acc*1000)/1000,sc:me.sc}});S.stu[sid]=d;saveStu(sid);setTimeout(()=>{try{SFX.unlock();confetti()}catch(e){}},500)}
   wsMark(sid,wk);S.wsPop={sid,wk,me:me?{r:me.r,n:me.n,acc:me.acc,sc:me.sc}:null,top:top.map(x=>({id:x.s.id,name:x.s.name,r:x.r,sc:x.sc}))};render()}
 function wsTotal(sid){const ws=stuDoc(sid).ws||{};let t=0;for(const k in ws)t+=+(ws[k]&&ws[k].p)||0;return t}
+/* ---------- 🏆 點數排行榜（老師 12/6 要的；12/7 00:00 上線，試玩新版本可先看）
+   總點數＝進度點數表（老師記的每日進度、大卷、額外加點：老師開點數表時自動寫進 pts_cfg/main.rk）＋學習島點數（聖誕禮物、每月／每週學習之星）。
+   學習島點數一有變動，學生自己的平板（老師的平板也會幫忙補）就寫進 isl_pt/{學生代號}＝{p:總點數,m:{YYYYMM:那個月的點數}}；
+   點數表和排行榜都即時讀這份小資料，不用等匯入，也不用全班監聽每一題的紀錄（省讀取額度）。上線前也會先寫，上線那一刻就有資料。 ---------- */
+const LB_FROM=TWT(2026,12,7,0);const lbOn=()=>Date.now()>=LB_FROM||!!window.ARPV;
+const sortObj=o=>Object.keys(o).sort().reduce((a,k)=>(a[k]=o[k],a),{});
+function islPts(sid){const d=stuDoc(sid),x=d.xm||{},ws=d.ws||{},m={};let p=0;
+  const add=(ym,v)=>{v=+v||0;if(!v)return;p+=v;m[ym]=Math.round(((m[ym]||0)+v)*10)/10};
+  for(const k in (x.g||{}))add(String(k).slice(0,6),x.g[k]);for(const k in (x.s||{}))add(String(k).slice(0,6),x.s[k]);for(const k in ws)add(String(k).slice(0,6),ws[k]&&ws[k].p);
+  return {p:Math.round(p*10)/10,m}}
+function pubPt(sid){if(!S.db||!S.ptReady||!sid||!S.stu[sid])return;const v=islPts(sid),o=S.pt[sid];
+  if(!o&&!v.p)return;if(o&&o.p===v.p&&JSON.stringify(sortObj(o.m||{}))===JSON.stringify(sortObj(v.m)))return;
+  S.pt[sid]={p:v.p,m:v.m};S.db.doc('pt/'+sid).set({p:v.p,m:v.m,at:Date.now()}).catch(()=>{S.pt[sid]=o})}
+function syncPts(){const me=window.ARICE&&ARICE.me;if(!me||!S.ptReady)return;
+  if(me.role==='student'&&me.sid)pubPt(me.sid);else if(me.role==='teacher'&&S.stuReady)kids().forEach(s=>pubPt(s.id))}
+function lbRows(){const rk=S.lbRk||{};const L=Object.keys(rk).map(id=>{const r=rk[id]||{};const ip=+((S.pt[id]||{}).p)||0,a=+r.p||0;return {id,n:r.n||id,s:r.s||'',a,ip,t:Math.round((a+ip)*10)/10}})
+  .sort((x,y)=>y.t-x.t||String(x.n).localeCompare(String(y.n),'zh-Hant'));let r=0,prev=null;L.forEach((x,i)=>{if(x.t!==prev){r=i+1;prev=x.t}x.r=r});return L}
+function lbHTML(meId,full){if(!lbOn()||!S.lbRk)return '';const L=lbRows();if(!L.length)return '';
+  const show=full?L:L.filter(x=>x.r<=10),me=meId?L.find(x=>x.id===meId):null,md=['🥇','🥈','🥉'],f=n=>(+n).toFixed(1).replace(/\.0$/,'');
+  const li=x=>{const a=avatar(x.id);return `<li class="${x.id===meId?'mine':''}"><span class="md">${md[x.r-1]||x.r}</span><span class="av sm" style="--av:${a.c}">${a.e}</span><span class="rn">${esc(x.n)}${x.id===meId?'（你）':''}<small class="muted" style="display:block;font-weight:400;font-size:12px">${esc(x.s)}・進度 ${f(x.a)}・學習島 ${f(x.ip)}</small></span><b title="總點數">${f(x.t)}</b></li>`};
+  return `<div class="panel"><div class="ph"><h3>🏆 點數排行榜</h3><span class="muted small">即時更新</span></div><div class="muted small" style="margin:-4px 0 8px">全部五年級・總點數＝進度點數表＋學習島（禮物、學習之星）</div><ol class="rank">${show.map(li).join('')}</ol>${me&&!show.includes(me)?`<div class="myrank">你現在排第 <b>${me.r}</b> 名（${f(me.t)} 點），再加油就能上榜！</div>`:''}</div>`}
 function wsPopHTML(){const p=S.wsPop;if(!p)return '';const md=['🥇','🥈','🥉'];const win=p.me&&p.me.r<=3;
   const list=`<ol class="rank ws-top">${p.top.map(x=>{const a=avatar(x.id);return `<li><span class="md">${md[x.r-1]}</span><span class="av sm" style="--av:${a.c}">${a.e}</span><span class="rn">${esc(x.name)}</span><b>+${WSTAR.pts[x.r-1]}</b></li>`}).join('')}</ol>`;
   if(win)return `<div class="xm-pop" data-act="wsClose" role="dialog" aria-label="上週學習之星加分通知"><div class="xm-pop-card" data-act="noop"><div class="st">${md[p.me.r-1]}</div><div class="xm-pts">+${WSTAR.pts[p.me.r-1]} 點</div><div class="msg">恭喜！你是 <b>上週（${wkLabel(p.wk)}）學習之星第 ${p.me.r} 名</b><br>做了 ${p.me.n} 題，答對 ${pct(p.me.acc)}，綜合分 ${p.me.sc}<br>老師加你 <b>${WSTAR.pts[p.me.r-1]}</b> 點！</div><button class="btn" data-act="wsClose">太棒了！</button></div></div>`;
@@ -1224,7 +1248,7 @@ function vHome(){
     const names=students().filter(s=>s.school===S.school).map((s,i)=>{const a=avatar(s.id);const st=streak(s.id),wk=weekCount(s.id);const done=(stuDoc(s.id).days||{})[ymd()];
       return `<button class="name" data-act="pickStu" data-id="${esc(s.id)}" style="--av:${a.c};animation-delay:${i*40}ms"><span class="av">${a.e}${done?'<em title="今天練習過">✓</em>':''}</span><span class="nm"><b>${esc(s.name)}</b><small>${st?`🔥 連續 ${st} 天`:'今天開始第一天'}${wk?`・本週 ${wk} 題`:''}</small></span><span class="chev">›</span></button>`}).join('')||'<p class="muted">這間學校還沒有學生。</p>';
     const todayS=today.filter(s=>s.school===S.school);
-    const aside=`<aside class="side">${starsHTML(S.school,null)}
+    const aside=`<aside class="side">${starsHTML(S.school,null)}${lbHTML(null)}
       <div class="panel"><div class="ph"><h3>今天上島的同學</h3><span class="muted small">${todayS.length} 人</span></div>${todayS.length?`<div class="today">${todayS.map(s=>{const a=avatar(s.id);return `<span class="av sm" style="--av:${a.c}" title="${esc(s.name)}">${a.e}</span>`}).join('')}</div>`:'<p class="muted small empty">還沒有人，快來當第一個！</p>'}</div>
       <div class="panel tip"><b>島上規則</b><ul><li>每一課先練習，答對 85% 才能玩遊戲</li><li>同一題連續答對兩次才算學會</li><li>答錯的題目隔天會回來複習</li></ul></div></aside>`;
     body=`<div class="home-grid"><section class="main">${noticeHTML(S.school)}<div class="sec-h"><h2>你是誰？</h2><span class="muted">先選學校，再點你的名字</span></div><div class="segs">${seg}</div><div class="names">${names}</div></section>${aside}</div>`;
@@ -1236,7 +1260,7 @@ function ring(p,c,size){const r=20,C=2*Math.PI*r;const pct=Math.round(p*100);ret
 /* ---------- student home ---------- */
 /* ---------- 🆕 更新通知：內容寫在 island/updates.js（每台裝置記住每個學生看過哪一筆） ---------- */
 function updPreview(){try{if(new URLSearchParams(location.search).get('updpreview')==='1')sessionStorage.setItem('isl-updpv','1');return sessionStorage.getItem('isl-updpv')==='1'}catch(e){return false}}
-function updList(){const pv=updPreview();return Array.isArray(window.ISL_UPDATES)?window.ISL_UPDATES.filter(u=>u&&u.id&&Array.isArray(u.items)&&(pv||u.status!=='draft')):[]}
+function updList(){const pv=updPreview();return Array.isArray(window.ISL_UPDATES)?window.ISL_UPDATES.filter(u=>u&&u.id&&Array.isArray(u.items)&&(pv||u.status!=='draft')&&(pv||window.ARPV||!u.from||Date.now()>=Date.parse(u.from))):[]}
 function updSeen(sid){try{return localStorage.getItem('isl-upd-'+sid)||''}catch(e){return (S.updMem||{})[sid]||''}}
 function updMark(sid){const L=updList();if(!L.length||!sid||updPreview())return;try{localStorage.setItem('isl-upd-'+sid,L[0].id)}catch(e){}S.updMem=S.updMem||{};S.updMem[sid]=L[0].id}
 function updNew(sid){const L=updList();if(updPreview())return L.slice(0,3);const seen=updSeen(sid);return seen?L.filter(u=>u.id>seen):L.slice(0,1)}
@@ -1267,7 +1291,7 @@ function vStu(v){
   ${noticeHTML(st.school)}${XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
   ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，連續答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
-  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}`;
+  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}`;
 }
 /* ---------- subject page ---------- */
 const shortName=n=>String(n).replace(/^第\s*\d+\s*(單元|課)\s*/,'');
@@ -1694,7 +1718,7 @@ function tWStar(){
   ${R.rest.length?`<p class="small muted">還沒排名：${R.rest.map(x=>`${esc(x.s.name)}（${x.n} 題${x.n>=WSTAR.min?'・正確率統計中':''}）`).join('、')}</p>`:''}
   ${hk.length?`<h3>歷屆學習之星</h3><div class="tbl"><table><thead><tr><th>週</th><th>得獎</th></tr></thead><tbody>${hk.map(k=>`<tr><td>${wkLabel(k)}</td><td>${hist[k].sort((a,b)=>a.w.r-b.w.r).map(h=>`${md[h.w.r-1]||''} ${esc(h.st.name)} +${h.w.p}`).join('　')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
 function tPts(){
-  return tWStar()+tXmPts()}
+  return (lbOn()&&S.lbRk?`<div class="card stack">${lbHTML(null,true).replace(/^<div class="panel">|<\/div>$/g,'')}</div>`:'')+tWStar()+tXmPts()}
 function tXmPts(){
   const ym=ymKey(Date.now()),pm=prevYM();const mr=monthRank(ym);
   const rows=kids().map(st=>{const x=xmData(st.id);const gk=Object.keys(x.g);const gp=gk.reduce((a,k)=>a+(+x.g[k]||0),0);const sp=Object.values(x.s).reduce((a,v)=>a+(+v||0),0);
