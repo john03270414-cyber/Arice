@@ -790,7 +790,7 @@ async function initDB(){
   else db.collection('stu').onSnapshot(snap=>{snap.docs.forEach(d=>{putStu(d.id,d.data());if(!snap.metadata.fromCache&&window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'&&!S.rankSeeded?.has(d.id)){S.rankSeeded=S.rankSeeded||new Set();S.rankSeeded.add(d.id);db.doc('rank/'+d.id).get().then(r=>{if(!r.exists)publishRank(d.id,d.data())}).catch(()=>{})}});S.stuReady=true;syncPts();if(S.view.n!=='play')render()},()=>{});
   S.pt={};S.lbRk=null;
   db.collection('pt').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pt[c.doc.id];else{const x=c.doc.data();S.pt[c.doc.id]={p:+x.p||0,m:x.m||{}}}});S.ptReady=true;syncPts();if(lbOn()&&S.view.n!=='play')render()},()=>{});
-  try{ARICE.raw().doc('pts_cfg/main').onSnapshot(s=>{S.lbRk=(s.exists&&s.data().rk)||{};if(lbOn()&&S.view.n!=='play')render()},()=>{})}catch(e){}
+  try{ARICE.raw().doc('pts_cfg/main').onSnapshot(s=>{S.lbRk=(s.exists&&s.data().rk)||{};S.lbAt=(s.exists&&+s.data().rkAt)||0;if(lbOn()&&S.view.n!=='play')render()},()=>{})}catch(e){}
   db.doc('cfg/notice').onSnapshot(snap=>{const d=snap.exists?snap.data():null;S.notices=(d&&Array.isArray(d.list))?JSON.parse(JSON.stringify(d.list)):[];if(S.view.n!=='play')render()},()=>{});
   /* 家長留言、老師評語：只有老師帳號讀得到 */
   if(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'){S.pmsg=[];S.pcm={};S.tread={};S.pread={};
@@ -916,12 +916,13 @@ function pubPt(sid){if(!S.db||!S.ptReady||!sid||!S.stu[sid])return;const v=islPt
   S.pt[sid]={p:v.p,m:v.m};S.db.doc('pt/'+sid).set({p:v.p,m:v.m,at:Date.now()}).catch(()=>{S.pt[sid]=o})}
 function syncPts(){const me=window.ARICE&&ARICE.me;if(!me||!S.ptReady)return;
   if(me.role==='student'&&me.sid)pubPt(me.sid);else if(me.role==='teacher'&&S.stuReady)kids().forEach(s=>pubPt(s.id))}
+const lbAtTxt=()=>{const d=new Date(S.lbAt);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function lbRows(){const rk=S.lbRk||{};const L=Object.keys(rk).map(id=>{const r=rk[id]||{};const ip=+((S.pt[id]||{}).p)||0,a=+r.p||0;return {id,n:r.n||id,s:r.s||'',a,ip,t:Math.round((a+ip)*10)/10}})
   .sort((x,y)=>y.t-x.t||String(x.n).localeCompare(String(y.n),'zh-Hant'));let r=0,prev=null;L.forEach((x,i)=>{if(x.t!==prev){r=i+1;prev=x.t}x.r=r});return L}
 function lbHTML(meId,full){if(!lbOn()||!S.lbRk)return '';const L=lbRows();if(!L.length)return '';
   const show=full?L:L.filter(x=>x.r<=10),me=meId?L.find(x=>x.id===meId):null,md=['🥇','🥈','🥉'],f=n=>(+n).toFixed(1).replace(/\.0$/,'');
   const li=x=>{const a=avatar(x.id);return `<li class="${x.id===meId?'mine':''}"><span class="md">${md[x.r-1]||x.r}</span><span class="av sm" style="--av:${a.c}">${a.e}</span><span class="rn">${esc(x.n)}${x.id===meId?'（你）':''}<small class="muted" style="display:block;font-weight:400;font-size:12px">${esc(x.s)}・進度 ${f(x.a)}・學習島 ${f(x.ip)}</small></span><b title="總點數">${f(x.t)}</b></li>`};
-  return `<div class="panel"><div class="ph"><h3>🏆 點數排行榜</h3><span class="muted small">即時更新</span></div><div class="muted small" style="margin:-4px 0 8px">全部五年級・總點數＝進度點數表＋學習島（禮物、學習之星）</div><ol class="rank">${show.map(li).join('')}</ol>${me&&!show.includes(me)?`<div class="myrank">你現在排第 <b>${me.r}</b> 名（${f(me.t)} 點），再加油就能上榜！</div>`:''}</div>`}
+  return `<div class="panel"><div class="ph"><h3>🏆 點數排行榜</h3><span class="muted small">即時更新</span></div>${!meId&&S.lbAt?`<div class="muted small" style="margin:-4px 0 6px">進度點數 ${lbAtTxt()} 從進度點數表更新（老師打開點數表就會自動更新）</div>`:''}<div class="muted small" style="margin:-4px 0 8px">全部五年級・總點數＝進度點數表＋學習島（禮物、學習之星）</div><ol class="rank">${show.map(li).join('')}</ol>${me&&!show.includes(me)?`<div class="myrank">你現在排第 <b>${me.r}</b> 名（${f(me.t)} 點），再加油就能上榜！</div>`:''}</div>`}
 function wsPopHTML(){const p=S.wsPop;if(!p)return '';const md=['🥇','🥈','🥉'];const win=p.me&&p.me.r<=3;
   const list=`<ol class="rank ws-top">${p.top.map(x=>{const a=avatar(x.id);return `<li><span class="md">${md[x.r-1]}</span><span class="av sm" style="--av:${a.c}">${a.e}</span><span class="rn">${esc(x.name)}</span><b>+${WSTAR.pts[x.r-1]}</b></li>`}).join('')}</ol>`;
   if(win)return `<div class="xm-pop" data-act="wsClose" role="dialog" aria-label="上週學習之星加分通知"><div class="xm-pop-card" data-act="noop"><div class="st">${md[p.me.r-1]}</div><div class="xm-pts">+${WSTAR.pts[p.me.r-1]} 點</div><div class="msg">恭喜！你是 <b>上週（${wkLabel(p.wk)}）學習之星第 ${p.me.r} 名</b><br>做了 ${p.me.n} 題，答對 ${pct(p.me.acc)}，綜合分 ${p.me.sc}<br>老師加你 <b>${WSTAR.pts[p.me.r-1]}</b> 點！</div><button class="btn" data-act="wsClose">太棒了！</button></div></div>`;

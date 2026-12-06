@@ -330,12 +330,15 @@ async function islPull(){if(!S.me||S.me.role!=='teacher')return;
     if(n){render();await b.commit()}}catch(e){console.warn('islPull',e)}}
 
 /* ---------- 排行榜資料（老師的點數表自動寫，只寫有變的時候） ---------- */
-function schedRk(){if(!S.me||S.me.role!=='teacher')return;clearTimeout(schedRk.t);schedRk.t=setTimeout(pubRk,1500)}
+function schedRk(){if(!S.me||S.me.role!=='teacher')return;clearTimeout(schedRk.t);schedRk.t=setTimeout(()=>{schedRk.t=0;pubRk()},1500)}
 function pubRk(){if(!S.ready.pts||!S.ready.cfg||!S.ready.roster||!S.roster.length)return;const rk={};
   S.roster.forEach(s=>{const t=calc(s.id,null);rk[s.id]={n:s.name,s:s.school||'',p:Math.round((t.tot-t.ip)*10)/10}});
   const canon=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]&&o[k].n,o[k]&&o[k].s,o[k]&&o[k].p]));
   if(canon(rk)===canon(S.cfg.rk))return;S.cfg.rk=rk;const ref=S.fs.doc('pts_cfg/main');
   ref.update({rk,rkAt:Date.now()}).catch(()=>ref.set({rk,rkAt:Date.now()},{merge:true})).catch(e=>console.warn('rk',e))}
+/* 改完點數馬上關頁面或切走：1.5 秒的等待還沒到也要先寫，排行榜才不會停在舊的點數 */
+function rkFlush(){if(schedRk.t){clearTimeout(schedRk.t);schedRk.t=0;pubRk()}}
+addEventListener('pagehide',rkFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)rkFlush()});
 
 /* ---------- 從「小五期末考進度表」（claude.ai 頁面）同步每天的進度 ----------
    進度表的「同步到學習平台」按鈕會打開 points.html#dpimport=<base64url(JSON {v:1,d:{YYYYMMDD:文字}})>，

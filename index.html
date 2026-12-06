@@ -72,7 +72,7 @@ summary{cursor:pointer;padding:14px 20px;color:var(--ink);font-weight:700;min-he
 <div class="apps">
   <a class="app" href="island/"><img src="island/icon-512.png" alt="" width="96" height="96"><div><b>學習島</b><span>期末考範圍・五科闖關</span></div><i aria-hidden="true">›</i></a>
   <a class="app" href="brave/"><img src="brave/icon-512.png" alt="" width="96" height="96"><div><b>勇者衝鋒</b><span>單元複習・總複習・雙人決鬥</span></div><i aria-hidden="true">›</i></a>
-  <a class="app pts" href="points.html?v=20261202b"><span class="pico" aria-hidden="true">🏅</span><div><b>我的點數</b><span id="ptsSub">每天完成進度、大卷考得好都能加點</span></div><i aria-hidden="true">›</i></a>
+  <a class="app pts" href="points.html?v=20261206"><span class="pico" aria-hidden="true">🏅</span><div><b>我的點數</b><span id="ptsSub">每天完成進度、大卷考得好都能加點</span></div><i aria-hidden="true">›</i></a>
   <a class="app xm" href="xmas/"><img src="xmas/icon-512.png" alt="" width="96" height="96"><div><b>聖誕頭像工坊</b><span>自己搭配聖誕 Q 版大頭貼</span></div><i aria-hidden="true">›</i></a>
 </div>
 <div class="tools"><a href="parent.html">👪 家長專區</a><a href="accounts.html">👥 學生帳號管理</a><button type="button" id="pv">🧪 試玩新版本</button></div>
@@ -126,11 +126,12 @@ window.addEventListener('DOMContentLoaded',function(){
     $('hello').textContent=(me.name||'同學')+'，歡迎回來！';
     if(me.role==='student'){
       $('lead').textContent='選一個遊戲開始吧。';
-      if(me.sid&&document.documentElement.classList.contains('ar-pts'))Promise.all([fs.doc('pts/'+me.sid).get(),fs.doc('pts_cfg/main').get()]).then(function(r){
+      if(me.sid&&document.documentElement.classList.contains('ar-pts'))var islOn=Date.now()>=Date.UTC(2026,11,6,16)||window.ARPV;Promise.all([fs.doc('pts/'+me.sid).get(),fs.doc('pts_cfg/main').get(),islOn?fs.doc('isl_pt/'+me.sid).get().catch(function(){return null}):null]).then(function(r){
         var p=r[0].exists?r[0].data():{},ex=(r[1].exists&&r[1].data().ex)||{},n=0,k;
         for(k in (p.d||{}))n+=+p.d[k]||0;
         for(k in (p.x||{}))if(ex[k])n+=+p.x[k].p||0;
         for(k in (p.b||{}))n+=+(p.b[k]||{}).v||0;
+        if(r[2]&&r[2].exists)n+=+r[2].data().p||0; /* 12/7 起學習島點數也算進去，跟點數表、排行榜一樣 */
         n=Math.round(n*10)/10;$('ptsSub').textContent='目前累計 '+n+' 點・點進來看每天的紀錄';
       }).catch(function(){});
       var showAv=function(v){if(!window.ARAV||!ARAV.ok(v))return false;var el=$('meav');el.innerHTML=ARAV.html(v);el.hidden=false;return true};
