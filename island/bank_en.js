@@ -15,11 +15,11 @@ const HL3=[
  L('a5','note',['note','not','nut','net'],'o_e 唸長音 /o/：note；not 是短音。','長音 o（o_e）'),
  L('a6','goat',['goat','gate','got','gut'],'oa 唸長音 /o/：goat 山羊。','長音 o（oa）'),
  L('a7','row',['row','rye','raw','rue'],'ow 也可以唸長音 /o/：row、low、tow。','長音 o（ow）'),
- W('a8','bank','銀行',['b','a','nk'],['n','ck'],'b-a-nk，nk 在字尾。','地點拼字'),
- W('a9','park','公園',['p','ar','k'],['er','c'],'ar 唸 /ar/：park。','地點拼字'),
- W('a10','museum','博物館',['mu','se','um'],['mi','am'],'mu-se-um 三個音節。','地點拼字'),
- W('a11','library','圖書館',['li','brar','y'],['bra','ie'],'li-brar-y。','地點拼字'),
- W('a12','hospital','醫院',['hos','pi','tal'],['pe','tel'],'hos-pi-tal。','地點拼字'),
+ W('a8','bank','銀行',['b','a','nk'],['n','ck'],'拿袋子 bag 去 bank 存錢：都是 ba 開頭。','地點拼字'),
+ W('a9','park','公園',['p','ar','k'],['er','c'],'park 也有「停車」的意思：開 car 去公園停車，ar 一樣。','地點拼字'),
+ W('a10','museum','博物館',['mu','se','um'],['mi','am'],'博物館裡有木乃伊 mummy！嚇得「um…」說不出話：mu－se－um。','地點拼字'),
+ W('a11','library','圖書館',['li','brar','y'],['bra','ie'],'分三段唸 li－brar－y。中間 brar 前後都是 r，像書架兩邊的書擋。','地點拼字'),
+ W('a12','hospital','醫院',['hos','pi','tal'],['pe','tel'],'分三段唸 hos－pi－tal。打針「好痛」，快去醫院。','地點拼字'),
  W('a13','boat','船',['b','oa','t'],['ow','o'],'oa 唸長音 /o/。','長音 o（oa）'),
  R('a14','你要去哪裡？',['Where','are','you','going','?'],['is'],'主詞 you 搭配 are。','Where are you going?'),
  R('a15','我要去圖書館。',["I'm",'going','to','the','library','.'],['at'],'going to + 地點。','I\'m going to the ___.'),
@@ -37,10 +37,12 @@ const HL3=[
  M('a27',"I'm sick. I'm going to the ______.",['hospital','bank','museum','park'],'生病要去 hospital 醫院。','地點'),
  M('a28','哪一個字的 o 唸長音 /o/？',['note','not','hot','dog'],'o_e 的 o 唸長音：note。其他都是短音。','長音 o'),
  L('a29','bookstore',['bookstore','bank','museum','library'],'bookstore 書店。','地點'),
- W('a30','bookstore','書店',['book','st','ore'],['buk','or'],'book + store。','地點拼字'),
+ W('a30','bookstore','書店',['book','st','ore'],['buk','or'],'book 書＋store 商店＝書店。','地點拼字'),
  L('a31','rose',['rose','rise','ran','rush'],'o_e 唸長音 /o/：rose 玫瑰。','長音 o（o_e）'),
  L('a32','low',['low','law','lie','loud'],'ow 唸長音 /o/：low 低的。','長音 o（ow）'),
- M('a33','A: Where are you going?　B: ______ going to the supermarket.',["We're",'We','Our','We is'],"we 搭配 are：We're = We are。",'Where are you going?')
+ M('a33','A: Where are you going?　B: ______ going to the supermarket.',["We're",'We','Our','We is'],"we 搭配 are：We're = We are。",'Where are you going?'),
+ W('a34','post office','郵局',['post',' of','fice'],['pos','ofis'],'post 寄信＋office 辦公室＝寄信的地方（郵局）。','地點拼字'),
+ W('a35','supermarket','超市',['su','per','mar','ket'],['sa','kit'],'super 超級＋market 市場＝超級市場（超市）。','地點拼字'),
 ];
 const HL4=[
  L('b1','zebra',['zebra','tiger','koala','turtle'],'zebra 斑馬。','動物'),
@@ -49,10 +51,10 @@ const HL4=[
  L('b4','cute',['cute','cut','cat','coat'],'u_e 唸長音 /ju/：cute；cut 是短音。','長音 u（u_e）'),
  L('b5','blue',['blue','blow','black','bee'],'ue 唸長音 /u/：blue、glue、true。','長音 u（ue）'),
  L('b6','juice',['juice','jeans','jacket','job'],'ui 唸長音 /u/：juice、fruit、suit。','長音 u（ui）'),
- W('b7','tiger','老虎',['ti','g','er'],['ar','a'],'ti-ger，er 在字尾。','動物拼字'),
- W('b8','zebra','斑馬',['ze','br','a'],['zi','er'],'ze-bra。','動物拼字'),
- W('b9','monkey','猴子',['mon','k','ey'],['man','y'],'mon-key，ey 在字尾。','動物拼字'),
- W('b10','turtle','烏龜',['tur','t','le'],['ter','el'],'tur-tle，le 在字尾。','動物拼字'),
+ W('b7','tiger','老虎',['ti','g','er'],['ar','a'],'老虎很兇，字尾 er 像牠生氣「呃！」一聲。','動物拼字'),
+ W('b8','zebra','斑馬',['ze','br','a'],['zi','er'],'斑馬身上的條紋像一個一個 Z 字，所以 z 開頭。','動物拼字'),
+ W('b9','monkey','猴子',['mon','k','ey'],['man','y'],'猴子偷了一把鑰匙 key！mon－key。','動物拼字'),
+ W('b10','turtle','烏龜',['tur','t','le'],['ter','el'],'烏龜有兩個 t，像殼下面的兩隻腳：tur－tle。','動物拼字'),
  W('b11','cube','立方體',['c','u','b','e'],['oo','k'],'u_e：c-u-b-e。','長音 u（u_e）'),
  W('b12','fruit','水果',['fr','ui','t'],['oo','ue'],'ui 唸長音 /u/：fr-ui-t。','長音 u（ui）'),
  R('b13','你看到什麼？',['What','do','you','see','?'],['does'],'you 搭配 do。','What do you see?'),
@@ -75,17 +77,21 @@ const HL4=[
  L('b30','suit',['suit','seat','sit','soup'],'ui 唸長音 /u/：suit 西裝。','長音 u（ui）'),
  L('b31','fuse',['fuse','fuss','face','fox'],'u_e 唸長音 /ju/：fuse 保險絲。','長音 u（u_e）'),
  M('b32','A: How many lions are there?　B: ______ one lion.',["There's",'There are',"They're","It's"],"一隻用 There's（= There is）。",'There is / There are'),
- M('b33',"A: Does she like horses?　B: No, she doesn't. She ______ zebras.",['likes','like','liking','is like'],'she 後面的 like 要加 s。','動詞加 s')
+ M('b33',"A: Does she like horses?　B: No, she doesn't. She ______ zebras.",['likes','like','liking','is like'],'she 後面的 like 要加 s。','動詞加 s'),
+ W('b34','elephant','大象',['e','le','phant'],['fant','li'],'e－le 像大象的長鼻子甩兩下，最後 phant 很重（ph 唸 f）。','動物拼字'),
+ W('b35','koala','無尾熊',['ko','a','la'],['co','ra'],'像在叫牠的名字：ko－a－la。','動物拼字'),
+ W('b36','lion','獅子',['li','on'],['ly','an'],'獅子趴在石頭上（on），字尾就是 on。','動物拼字'),
+ W('b37','horse','馬',['hor','se'],['ho','us'],'跟 house 房子只差一個字母：馬住進房子，把 u 換成 r。','動物拼字'),
 ];
 const HF=[
  L('c1','star',['star','store','stay','start'],'star 星星。','聖誕節'),
  L('c2','bell',['bell','ball','bill','belt'],'bell 鈴鐺。','聖誕節'),
  L('c3','gift',['gift','give','lift','gate'],'gift 禮物。','聖誕節'),
  L('c4','stocking',['stocking','stopping','sticking','socks'],'stocking 聖誕襪。','聖誕節'),
- W('c5','star','星星',['st','ar'],['er','or'],'s-t-ar。','聖誕節拼字'),
- W('c6','bell','鈴鐺',['b','e','ll'],['a','l'],'bell 字尾有兩個 l。','聖誕節拼字'),
+ W('c5','star','星星',['st','ar'],['er','or'],'倒過來寫是 rats 老鼠！','聖誕節拼字'),
+ W('c6','bell','鈴鐺',['b','e','ll'],['a','l'],'兩個 l 像掛著兩個鈴鐺。','聖誕節拼字'),
  W('c7','gift','禮物',['g','i','ft'],['e','ve'],'g-i-ft。','聖誕節拼字'),
- W('c8','stocking','聖誕襪',['st','o','ck','ing'],['a','k'],'st-o-ck-ing。','聖誕節拼字'),
+ W('c8','stocking','聖誕襪',['st','o','ck','ing'],['a','k'],'裡面藏著 sock 襪子（多一個 t）＋ing。','聖誕節拼字'),
  W('c9','candy','糖果',['c','an','dy'],['k','die'],'candy cane 拐杖糖。','聖誕節拼字'),
  R('c10','聖誕快樂！',['Merry','Christmas','!'],['New'],'Merry Christmas! 聖誕快樂。','節慶用語'),
  R('c11','把星星放在最上面！',['Put','the','star','on','the','top','!'],['in'],'在最上面：on the top。','節慶用語'),
@@ -100,7 +106,40 @@ const HF=[
  L('c20','Christmas tree',['Christmas tree','Christmas card','candy cane','stocking'],'Christmas tree 聖誕樹。','聖誕節'),
  L('c21','candy cane',['candy cane','Christmas tree','Santa Claus','stocking'],'candy cane 拐杖糖。','聖誕節'),
  L('c22','Santa Claus',['Santa Claus','candy cane','Christmas tree','star'],'Santa Claus 聖誕老公公。','聖誕節'),
- M('c23','聖誕老公公出現時會說什麼？',['Ho, ho, ho! Merry Christmas!','Calm down.','Say cheese!','Me, too.'],'課本 p.79：Ho, ho, ho! Merry Christmas!','節慶用語')
+ M('c23','聖誕老公公出現時會說什麼？',['Ho, ho, ho! Merry Christmas!','Calm down.','Say cheese!','Me, too.'],'課本 p.79：Ho, ho, ho! Merry Christmas!','節慶用語'),
+ W('c24','candy cane','拐杖糖',['can','dy',' cane'],['ken','di'],'candy 糖果＋cane 拐杖＝拐杖糖。','聖誕節拼字'),
+ W('c25','Christmas tree','聖誕樹',['Christ','mas',' tree'],['Cris','tri'],'Christmas 開頭大寫；tree 有兩個 e，像樹上掛兩顆球。','聖誕節拼字'),
+ W('c26','Santa Claus','聖誕老公公',['San','ta',' Claus'],['Sen','Clos'],'是名字，S 和 C 都大寫。','聖誕節拼字'),
+];
+/* 文法加強：主詞＋be 動詞（老師 12/8：英語加強課學生 am / is / are 分不清楚）。用加強講義的口訣和 U3、U4 的單字 */
+const HG=[
+ M('g18','找主詞：My sister is going to the park. 這句的主詞是？',['My sister','is','going','the park'],'主詞就是「誰」：My sister（一個人）→ is。先抓主詞，再選動詞。','找主詞'),
+ M('g19','找主詞：Are the koalas cute? 這句的主詞是？',['the koalas','Are','cute','koala'],'主詞是 the koalas（很多隻）→ 所以用 Are。','找主詞'),
+ M('g1','I ___ going to the park.',['am','is','are','do'],'主詞 I → am。口訣：我用 am。','be 動詞：I'),
+ M('g5','You ___ my friend.',['are','is','am','do'],'主詞 you → are。口訣：你用 are。','be 動詞：you'),
+ M('g2','She ___ my sister.',['is','are','am','do'],'主詞 she → is。口訣：他她它用 is。','be 動詞：he / she / it'),
+ M('g6','It ___ a zebra.',['is','are','am','do'],'主詞 it → is。口訣：他她它用 is。','be 動詞：he / she / it'),
+ M('g4','Tom ___ going to the bank.',['is','are','am','do'],'Tom 是一個人名 → is。','be 動詞：人名'),
+ M('g8','My brother ___ going to the hospital.',['is','are','am','do'],'my brother＝一個人 → is。','be 動詞：一個人'),
+ M('g11','The elephant ___ big.',['is','are','am','do'],'the elephant 一隻（沒有 s）→ is。','be 動詞：一個'),
+ M('g3','They ___ tigers.',['are','is','am','do'],'主詞 they → are。口訣：兩個以上通通 are。','be 動詞：we / they'),
+ M('g7','We ___ going to the museum.',['are','is','am','do'],'主詞 we → are。口訣：兩個以上通通 are。','be 動詞：we / they'),
+ M('g9','Amy and Ben ___ going to the library.',['are','is','am','do'],'Amy and Ben 是兩個人 → are。','be 動詞：兩個以上'),
+ M('g10','The monkeys ___ cute.',['are','is','am','do'],'monkeys 有 s＝很多隻 → are。','be 動詞：兩個以上'),
+ M('g12','___ you going to the supermarket?',['Are','Is','Am','Do'],'問句也一樣先抓主詞：you → Are。','be 動詞問句'),
+ M('g13','___ she going to the post office?',['Is','Are','Am','Do'],'主詞 she → Is。','be 動詞問句'),
+ M('g14','Where ___ they going?',['are','is','am','do'],'主詞 they → are。','be 動詞問句'),
+ M('g15','Where ___ your mom going?',['is','are','am','do'],'your mom＝一個人 → is。','be 動詞問句'),
+ M('g16','Where ___ the bookstore?',['is','are','am','do'],'the bookstore 一個地方 → is。','be 動詞問句'),
+ M('g17','哪一句是對的？',['They are lions.','They is lions.','They am lions.','They be lions.'],'They → are。','be 動詞：we / they'),
+ M('g20','There ___ three lions.',['are','is','am','do'],'three lions 三隻 → There are。口訣：一個用 is，兩個以上用 are。','There is / are'),
+ M('g21','There ___ one horse.',['is','are','am','do'],'one horse 一隻 → There is。','There is / are'),
+ R('g22','我要去公園。',['I','am','going','to','the','park','.'],['is'],'I → am。','be 動詞句子'),
+ R('g23','他們是猴子。',['They','are','monkeys','.'],['is'],'They → are。','be 動詞句子'),
+ R('g24','Tom 要去銀行。',['Tom','is','going','to','the','bank','.'],['are'],'Tom 一個人 → is。','be 動詞句子'),
+ R('g25','你要去超市嗎？',['Are','you','going','to','the','supermarket','?'],['Is'],'問句：Are 放第一個，主詞 you。','be 動詞句子'),
+ R('g26','她要去哪裡？',['Where','is','she','going','?'],['are'],'Where 放第一個，she → is。','be 動詞句子'),
+ R('g27','這隻大象很大。',['The','elephant','is','big','.'],['are'],'一隻大象 → is。','be 動詞句子'),
 ];
 const JL3=[
  L('d1','sunny',['sunny','Sunday','Sammy','funny'],'sunny 晴朗的。','天氣'),
@@ -175,6 +214,6 @@ const JC=[
 ];
 const U=(id,name,badge,items)=>({id,name,badge,items});
 B.英語=B.英語||{};
-B.英語.翰林={units:[U('U3','第3課 Unit 3 去哪裡（地點）',null,HL3),U('U4','第4課 Unit 4 看動物',null,HL4),U('F1','Festivals 聖誕節','🎄',HF)]};
+B.英語.翰林={units:[U('U3','第3課 Unit 3 去哪裡（地點）',null,HL3),U('U4','第4課 Unit 4 看動物',null,HL4),U('F1','Festivals 聖誕節','🎄',HF),U('G1','文法加強 主詞＋be 動詞（am / is / are）','✏️',HG)]};
 B.英語.何嘉仁={units:[U('L3','第3課 Lesson 3 Weather',null,JL3),U('L4','第4課 Lesson 4 I Like Science',null,JL4),U('C1','Culture 中國新年','🧧',JC)]};
 })();

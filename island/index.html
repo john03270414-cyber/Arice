@@ -592,7 +592,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 
 <script src="bank.js"></script>
 <script src="bank_math.js?v=20261202a"></script>
-<script src="bank_en.js?v=20261201"></script>
+<script src="bank_en.js?v=20261208"></script>
 <script src="bank_zh.js?v=1795720000"></script>
 <script src="zh_parts.js?v=1795630000"></script>
 <script src="so_maps.js"></script>
@@ -1262,7 +1262,7 @@ function vHome(){
     const todayS=today.filter(s=>s.school===S.school);
     const aside=`<aside class="side">${starsHTML(S.school,null)}${lbHTML(null)}
       <div class="panel"><div class="ph"><h3>今天上島的同學</h3><span class="muted small">${todayS.length} 人</span></div>${todayS.length?`<div class="today">${todayS.map(s=>{const a=avatar(s.id);return `<span class="av sm" style="--av:${a.c}" title="${esc(s.name)}">${a.e}</span>`}).join('')}</div>`:'<p class="muted small empty">還沒有人，快來當第一個！</p>'}</div>
-      <div class="panel tip"><b>島上規則</b><ul><li>每一課先練習，答對 85% 才能玩遊戲</li><li>同一題連續答對兩次才算學會</li><li>答錯的題目隔天會回來複習</li></ul></div></aside>`;
+      <div class="panel tip"><b>島上規則</b><ul><li>每一課先練習，答對 85% 才能玩遊戲</li><li>同一題答對兩次才算學會（第二次要隔 20 分鐘以上）</li><li>答錯的題目隔天會回來複習</li></ul></div></aside>`;
     body=`<div class="home-grid"><section class="main">${noticeHTML(S.school)}<div class="sec-h"><h2>你是誰？</h2><span class="muted">先選學校，再點你的名字</span></div><div class="segs">${seg}</div><div class="names">${names}</div></section>${aside}</div>`;
   }
   return hero+body;
@@ -1301,7 +1301,7 @@ function vStu(v){
     <div class="me-act"><button class="btn light" data-act="profile" data-id="${esc(sid)}">📒 我的學習檔案</button>${updList().length?`<button class="btn light" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}<button class="btn ghostw" data-act="home">換人</button></div>
   </section>
   ${noticeHTML(st.school)}${XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
-  ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，連續答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
+  ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，隔一段時間再答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
   <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}`;
 }
@@ -1327,6 +1327,8 @@ function charStats(sid,subj,pub,units){const m=stuDoc(sid).m||{};const map=new M
   return [...map.values()].map(c=>{const tried=c.rs.filter(r=>r&&r.n);let st='new';if(tried.length){if(tried.some(r=>(r.w||0)>=2&&(r.ok||0)<2)||tried.some(r=>r.w&&!r.ok))st='weak';else if(c.rs.every(r=>r&&(r.ok||0)>=2))st='done';else st='learn'}const w=tried.reduce((a,r)=>a+(r.w||0),0);return {ch:c.ch,zy:c.zy,st,w}})}
 function charBlock(sid,subj,pub,units,title){const L=charStats(sid,subj,pub,units);if(!L.length)return '';const n=k=>L.filter(c=>c.st===k).length;
   return `<div class="charbox"><div class="spread"><b>${title||'生字學習狀況'}</b><span class="small muted">已學會 ${n('done')}・還在練 ${n('learn')}・要加強 ${n('weak')}・沒練過 ${n('new')}</span></div><div class="chars">${L.map(c=>`<span class="cg st-${c.st}" title="${esc(c.zy)}${c.w?'・錯 '+c.w+' 次':''}">${esc(c.ch)}${c.w?`<i>${c.w}</i>`:''}</span>`).join('')}</div></div>`}
+/* 數學柱體、錐體、正方體和長方體單元的 3D 立體模型（solid.html）：12/9 上線，試玩新版本可先看 */
+const S3D_FROM=TWT(2026,12,9,0);const s3dOn=()=>Date.now()>=S3D_FROM||!!window.ARPV;
 function vUnit(v){
   const {sid,subj,uid}=v;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===uid);const z=SM[subj].z;
   if(!un||!isOpen(subj,pub,uid))return vSubj(v);
@@ -1337,7 +1339,7 @@ function vUnit(v){
   <div class="ucard"><div class="spread"><div><h2>✏️ 練習</h2><div class="muted small">每次 10 題，還沒學會的題目會優先出現${s.acc!=null?`・目前答對率 ${Math.round(s.acc*100)}%`:''}</div></div>${pill(s.st)}</div>${barHTML(s.c,s.tot)}
   <div class="legend"><span><b style="background:var(--good)"></b>已學會 ${s.c.done}</span><span><b style="background:var(--warn)"></b>還在練 ${s.c.learn}</span><span><b style="background:var(--bad)"></b>錯很多 ${s.c.weak}</span><span>尚未做 ${s.c.new}</span></div>
   <button class="btn big" data-act="startPractice" data-u="${esc(uid)}">開始練習</button>${(subj==='社會'||subj==='自然')?soCatBtns(un,uid):''}</div>
-  ${subj==='國語'?charBlock(sid,subj,pub,[un]):''}${(subj==='社會'||subj==='自然')?soBlocks(un):''}
+  ${subj==='國語'?charBlock(sid,subj,pub,[un]):''}${(subj==='社會'||subj==='自然')?soBlocks(un):''}${s3dOn()&&subj==='數學'&&/柱|錐|正方體|長方體/.test(un.name)?`<a class="ucard" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit" href="solid.html?s=${/錐|柱/.test(un.name)?'prism':'box'}"><span style="font-size:40px" aria-hidden="true">🧊</span><div style="flex:1"><h2 style="margin:0">3D 立體模型</h2><div class="muted small">轉一轉、數一數：面、邊、頂點各有幾個？</div></div><span aria-hidden="true">›</span></a>`:''}
   <div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">${passed?'遊戲已開放，挑戰 3 顆星！':'練習答對 85%（10 題對 9 題）就會解鎖'}</span></div>
   <div class="gtiles">${gb||'<p class="muted">這個單元沒有遊戲題。</p>'}</div></div>`;
 }
@@ -1553,11 +1555,13 @@ function answer(){
   record(s,w,r);render();pushLive();
   if(it.type==='tiles'&&/[A-Za-z]/.test(it.tiles.join('')))setTimeout(()=>say(sentText(it)),r.ok?250:400);
 }
+const OK_GAP=20*60e3;
 function record(s,w,r){
   if(s.demo||s.trial)return;
   const d=stuDoc(s.sid);d.m=d.m||{};const m=d.m[w.qid]||{n:0,w:0,ok:0};const now=Date.now();
   m.n++;m.last=now;
-  if(r.ok){m.ok=(m.ok||0)+1;m.due=m.ok>=2?0:(m.w?now+3*DAY:0)}else{m.w++;m.ok=0;m.due=nextDay(now);m.lw=now;m.la=String(r.ans).slice(0,120)}
+  /* 防連刷背答案（老師 12/8）：第二次答對要和上一次算數的答對隔 20 分鐘以上才算；學生有時只有上課那天用，所以不用隔天 */
+  if(r.ok){if(!m.ok||now-(m.okt||0)>=OK_GAP){m.ok=(m.ok||0)+1;m.okt=now}m.due=m.ok>=2?0:(m.w?now+3*DAY:0)}else{m.w++;m.ok=0;m.due=nextDay(now);m.lw=now;m.la=String(r.ans).slice(0,120)}
   d.m[w.qid]=m;d.days=d.days||{};const dk=ymd(),prev=d.days[dk]||0;d.days[dk]=prev+1;
   /* 每天答對幾題（學習之星的正確率用）：當天已經有舊紀錄、還沒補算的，先不記，等 dokFill 從作答紀錄補 */
   d.dok=d.dok||{};if(d.dok[dk]!=null||!prev)d.dok[dk]=(d.dok[dk]||0)+(r.ok?1:0);S.stu[s.sid]=d;saveStu(s.sid,1);
@@ -1606,7 +1610,7 @@ function vProfile(v){
     return `<div class="card stack z-${z}" style="gap:8px;border-top:6px solid var(--sc-c)"><div class="spread"><h3>${subj}</h3><span class="small muted">${esc(ss.pub)}版</span></div>${rows}${subj==='國語'?charBlock(sid,subj,ss.pub,ss.units,'我的生字'):''}${weak?`<div><b class="small">我最常錯的</b><ul style="margin:6px 0 0;padding-left:20px">${weak}</ul></div>`:''}</div>`}).join('');
   return `<div class="topbar"><button class="back" data-act="backStu">← 回去</button><div class="grow"><h1>${esc(st.name)} 的學習檔案</h1></div></div>
   <div class="stack"><div class="card row" style="justify-content:space-around;text-align:center"><div><div style="font-size:30px;font-weight:700">${days}</div><div class="small muted">練習天數</div></div><div><div style="font-size:30px;font-weight:700">${total}</div><div class="small muted">做過的題數</div></div><div><div style="font-size:30px;font-weight:700;color:var(--warn)">${dueList(sid).length}</div><div class="small muted">待複習錯題</div></div></div>
-  <div class="legend"><span><b style="background:var(--good)"></b>已學會：同一題連續答對兩次</span><span><b style="background:var(--warn)"></b>還在練</span><span><b style="background:var(--bad)"></b>錯很多：要多複習</span></div>
+  <div class="legend"><span><b style="background:var(--good)"></b>已學會：同一題答對兩次（隔 20 分鐘以上）</span><span><b style="background:var(--warn)"></b>還在練</span><span><b style="background:var(--bad)"></b>錯很多：要多複習</span></div>
   <div class="grid2">${blocks}</div></div>`;
 }
 

@@ -228,12 +228,12 @@ function progCard(){const m=(P.stu&&P.stu.m)||{};
     let tot=0,done=0,weak=0,n=0,w=0;us.forEach(u=>u.items.forEach(it=>{tot++;const r=m[ukey(subj,pub,u.id)+'|'+it.id];if(r){n+=r.n||0;w+=r.w||0;if((r.ok||0)>=2)done++;else if((r.w||0)>=2)weak++}}));
     const pc=tot?done/tot*100:0,wp=tot?weak/tot*100:0;
     return `<div class="sub"><span class="tag" style="background:${SC[subj]}">${subj}</span><div><div class="bar" aria-hidden="true"><i style="width:${pc}%;background:var(--good)"></i><i style="width:${wp}%;background:var(--bad)"></i></div><div class="small muted">${esc(pub)}版・開放 ${us.length} 課</div></div><span class="small">學會 <b>${done}</b> / ${tot}${weak?`<br><span class="no">待加強 ${weak}</span>`:''}</span></div>`}).join('');
-  return `<div class="card"><h2>📚 各科學會了多少</h2><p class="small muted" style="margin:0 0 6px">同一題連續答對 2 次才算「學會」。綠色是已學會，紅色是錯 2 次以上還沒學會的題目。</p>${rows||'<p class="muted">老師還沒有開放單元。</p>'}</div>`}
+  return `<div class="card"><h2>📚 各科學會了多少</h2><p class="small muted" style="margin:0 0 6px">同一題答對 2 次（第二次要隔 20 分鐘以上，不能連續刷）才算「學會」。綠色是已學會，紅色是錯 2 次以上還沒學會的題目。</p>${rows||'<p class="muted">老師還沒有開放單元。</p>'}</div>`}
 function weakCard(){const m=(P.stu&&P.stu.m)||{};const L=[];
   for(const q in m){const r=m[q];if(!r.w||(r.ok||0)>=2)continue;const f=findQ(q);if(!f||pubOf(P.sid,f.subj)!==f.pub)continue;L.push({q,r,f})}
   const subs=[...new Set(L.map(x=>x.f.subj))];const F=P.wsub&&subs.includes(P.wsub)?L.filter(x=>x.f.subj===P.wsub):L;
   F.sort((a,b)=>(b.r.w-a.r.w)||((b.r.lw||0)-(a.r.lw||0)));
-  return `<div class="card"><h2>🎯 弱點題目</h2><p class="small muted" style="margin:0 0 8px">答錯過、還沒有連續答對兩次的題目。可以陪小孩一起看看。</p>
+  return `<div class="card"><h2>🎯 弱點題目</h2><p class="small muted" style="margin:0 0 8px">答錯過、還沒學會的題目。可以陪小孩一起看看。</p>
    ${L.length?`<div class="chips"><button class="chip ${!P.wsub?'on':''}" data-ws="">全部（${L.length}）</button>${subs.map(s=>`<button class="chip ${P.wsub===s?'on':''}" data-ws="${esc(s)}">${esc(s)}（${L.filter(x=>x.f.subj===s).length}）</button>`).join('')}</div>
    ${F.slice(0,15).map(x=>`<div class="wq"><div class="small muted">${esc(x.f.subj)}・${esc(x.f.unit.name)}</div><div class="q">${esc(qLabel(x.f.it))}</div><dl><dt>正確答案</dt><dd class="ok">${esc(rightText(x.f.it))}</dd>${x.r.la?`<dt>小孩寫的</dt><dd class="no">${esc(x.r.la)}</dd>`:''}<dt>錯了</dt><dd>${x.r.w} 次${x.r.lw?`・最近一次 ${esc(md(x.r.lw))}`:''}</dd></dl></div>`).join('')}
    ${F.length>15?`<p class="small muted">還有 ${F.length-15} 題沒有列出來。</p>`:''}`:'<p class="muted" style="margin:0">目前沒有待加強的題目，很棒！</p>'}</div>`}

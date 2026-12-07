@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D 立體模型・Arice 學習島</title>
+<!-- 數學「柱體、錐體」「正方體和長方體」單元用：轉一轉、數一數面、邊、頂點。不用登入、不存資料 -->
+<style>
+:root{--bg:#EAF2F1;--surface:#fff;--sunk:#F3F7F6;--ink:#15302E;--muted:#5A7270;--line:#D2E0DD;--accent:#0E7C77;--ma:#2C79C9;--warn:#C77D00;
+  --font:"Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1D1C;--surface:#172928;--sunk:#132322;--ink:#E4EFEE;--muted:#9BB1AF;--line:#28403E;--accent:#3CB7AF;--ma:#6AA8EC;--warn:#F0B341}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:var(--font);font-size:17px;line-height:1.55;background:var(--bg);color:var(--ink);padding:12px max(16px,env(safe-area-inset-left)) 40px}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:12px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top h1{margin:0;font-size:24px;flex:1}
+a.back,button{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;min-height:44px;padding:6px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:12px}
+@media (max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(21,48,46,.07)}
+canvas{width:100%;aspect-ratio:1/1;display:block;touch-action:none;cursor:grab;border-radius:12px;background:var(--sunk)}
+.nm{font-size:30px;font-weight:700;margin:0 0 6px}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.cnt div{background:var(--sunk);border-radius:12px;padding:8px;text-align:center}.cnt b{display:block;font-size:30px;color:var(--accent)}
+.why{margin:6px 0 0;padding-left:20px}.why li{margin:4px 0}
+.muted{color:var(--muted);font-size:14px}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="./">← 回學習島</a><h1>🧊 3D 立體模型</h1></div>
+  <div class="row" id="shapes" role="group" aria-label="選形狀"></div>
+  <div class="row" id="nrow" role="group" aria-label="底面幾邊形"><button id="nm" aria-label="底面少一個邊">－</button><b id="nlbl"></b><button id="np" aria-label="底面多一個邊">＋</button><span class="muted">按 ＋ － 換底面</span></div>
+  <div class="main">
+    <div class="card"><canvas id="cv" role="img"></canvas><div class="muted" style="margin-top:6px">用手指拖曳可以轉動；虛線是被擋住、看不到的邊。</div></div>
+    <div class="card">
+      <p class="nm" id="title"></p>
+      <div class="row" role="group" aria-label="標示"><button id="tv" aria-pressed="false">數頂點</button><button id="tf" aria-pressed="false">塗顏色看面</button><button id="tu" aria-pressed="false">攤開</button></div>
+      <div class="cnt"><div><b id="cf"></b>面</div><div><b id="ce"></b>邊</div><div><b id="cv2"></b>頂點</div></div>
+      <ul class="why" id="why"></ul>
+    </div>
+  </div>
+</div>
+<script>
+(function(){'use strict';
+const $=id=>document.getElementById(id);
+const CN=['','','','三','四','五','六','七','八'];
+const SHAPES=[['prism','角柱'],['pyr','角錐'],['box','長方體'],['cube','正方體'],['cyl','圓柱'],['cone','圓錐'],['ball','球']];
+const st={s:'prism',n:3,yaw:.6,pitch:-.45,auto:true,showV:false,showF:false,t:0,tgt:0};
+{const p=new URLSearchParams(location.search);if(SHAPES.some(x=>x[0]===p.get('s')))st.s=p.get('s');const n=+p.get('n');if(n>=3&&n<=8)st.n=n}
+
+/* 形狀：V＝頂點座標，F＝面（頂點編號，kind：base 底面／side 側面），E＝要畫的邊；圓的東西用很多小段近似，只畫上下兩圈 */
+function build(){const s=st.s,R=1,H=1.3;let V=[],F=[],E=null,real=true;
+  const ring=(n,y,r,off)=>Array.from({length:n},(_,i)=>{const a=off+i*2*Math.PI/n;return [r*Math.cos(a),y,r*Math.sin(a)]});
+  if(s==='prism'||s==='pyr'||s==='cyl'||s==='cone'){const n=(s==='cyl'||s==='cone')?48:st.n,off=-Math.PI/2+(n%2?0:Math.PI/n);real=s==='prism'||s==='pyr';
+    V=ring(n,-H/2,R,off);const bot=V.map((_,i)=>i);
+    if(s==='prism'||s==='cyl'){V=V.concat(ring(n,H/2,R,off));F.push({p:bot.slice().reverse(),k:'base'},{p:bot.map(i=>i+n),k:'base'});for(let i=0;i<n;i++){const j=(i+1)%n;F.push({p:[i,j,j+n,i+n],k:'side'})}
+      if(s==='cyl')E=[...bot.map(i=>[i,(i+1)%n]),...bot.map(i=>[i+n,(i+1)%n+n])]}
+    else{V.push([0,H/2,0]);F.push({p:bot.slice().reverse(),k:'base'});for(let i=0;i<n;i++)F.push({p:[i,(i+1)%n,n],k:'side'});if(s==='cone')E=bot.map(i=>[i,(i+1)%n])}}
+  else if(s==='box'||s==='cube'){const [a,b,c]=s==='cube'?[.75,.75,.75]:[1.1,.55,.7];
+    V=[[-a,-b,-c],[a,-b,-c],[a,-b,c],[-a,-b,c],[-a,b,-c],[a,b,-c],[a,b,c],[-a,b,c]];
+    F=[{p:[0,1,2,3].reverse(),k:'base'},{p:[4,5,6,7],k:'base'},{p:[0,1,5,4],k:'side'},{p:[1,2,6,5],k:'side'},{p:[2,3,7,6],k:'side'},{p:[3,0,4,7],k:'side'}]}
+  if(!E&&s!=='ball'){const seen=new Set();E=[];F.forEach(f=>f.p.forEach((a,i)=>{const b=f.p[(i+1)%f.p.length],k=Math.min(a,b)+'_'+Math.max(a,b);if(!seen.has(k)){seen.add(k);E.push([a,b])}}))}
+  return {V,F,E:E||[],real}}
+
+/* 面、邊、頂點的數量和「為什麼」（題目常考的就是這些） */
+function info(){const n=st.n,c=CN[n];switch(st.s){
+  case 'prism':return {t:c+'角柱',f:n+2,e:3*n,v:2*n,why:[`上下各 1 個${c}邊形底面，共 2 個；側面是 ${n} 個長方形 → 面 ${n}＋2＝${n+2}`,`上底 ${n} 條＋下底 ${n} 條＋中間 ${n} 條 → 邊 ${n}×3＝${3*n}`,`上底 ${n} 個＋下底 ${n} 個 → 頂點 ${n}×2＝${2*n}`]};
+  case 'pyr':return {t:c+'角錐',f:n+1,e:2*n,v:n+1,why:[`1 個${c}邊形底面＋${n} 個三角形側面 → 面 ${n}＋1＝${n+1}`,`底面 ${n} 條＋往上到尖端 ${n} 條 → 邊 ${n}×2＝${2*n}`,`底面 ${n} 個＋最上面的尖端 1 個 → 頂點 ${n}＋1＝${n+1}`]};
+  case 'box':return {t:'長方體',f:6,e:12,v:8,why:['6 個面都是長方形，相對的兩個面一樣大','12 條邊：長、寬、高各 4 條','8 個頂點：上面 4 個＋下面 4 個']};
+  case 'cube':return {t:'正方體',f:6,e:12,v:8,why:['6 個面都是一樣大的正方形','12 條邊全部一樣長','8 個頂點：上面 4 個＋下面 4 個','正方體也是一種長方體，也是四角柱']};
+  case 'cyl':return {t:'圓柱',f:3,e:2,v:0,why:['上下 2 個圓形平面＋1 個曲面（側面）','上下 2 條邊是彎彎的圓','沒有尖角，所以沒有頂點']};
+  case 'cone':return {t:'圓錐',f:2,e:1,v:1,why:['1 個圓形平面＋1 個曲面','底下 1 條邊是圓','最上面的尖端是 1 個頂點']};
+  case 'ball':return {t:'球',f:1,e:0,v:0,why:['只有 1 個曲面，沒有平面','沒有邊，也沒有頂點','從哪個方向看都是圓形']};}}
+
+/* 攤開（展開圖）：底面不動，其他面用「和相鄰面共用的那條邊」當摺線一層層轉平。
+   面的樹：從底面往外找相鄰面（角柱的側面圍著底面，上底接在一個側面上），t＝0 立體、1 全部攤平 */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
+function rot(v,a,u,th){const p=sub(v,a),c=Math.cos(th),s=Math.sin(th),k=cross(u,p),d=dot(u,p);return [0,1,2].map(i=>a[i]+p[i]*c+k[i]*s+u[i]*d*(1-c))}
+function netOf(G){const C=G.V.reduce((m,v)=>m.map((x,i)=>x+v[i]/G.V.length),[0,0,0]);
+  const N=G.F.map(f=>{const P=f.p.map(i=>G.V[i]);let n=unit(cross(sub(P[1],P[0]),sub(P[2],P[0])));const fc=P.reduce((m,v)=>m.map((x,i)=>x+v[i]/P.length),[0,0,0]);return dot(n,sub(fc,C))<0?n.map(x=>-x):n});
+  const par=G.F.map(()=>null),seen=new Set([0]),q=[0];
+  while(q.length){const i=q.shift();G.F.forEach((f,j)=>{if(seen.has(j))return;const sh=f.p.filter(x=>G.F[i].p.includes(x));if(sh.length===2){seen.add(j);q.push(j);const a=G.V[sh[0]],u=unit(sub(G.V[sh[1]],a));
+    par[j]={p:i,a,u,th:Math.atan2(dot(u,cross(N[j],N[i])),dot(N[j],N[i]))}}})}
+  return par}
+function faceAt(G,par,fi,t){return G.F[fi].p.map(k=>{let v=G.V[k],j=fi;while(par[j]){v=rot(v,par[j].a,par[j].u,par[j].th*t);j=par[j].p}return v})}
+const canNet=()=>['prism','pyr','box','cube'].includes(st.s);
+const cv=$('cv'),ctx=cv.getContext('2d');let G=build(),NET=netOf(G);
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function draw(){const dpr=devicePixelRatio||1,w=cv.clientWidth;if(cv.width!==Math.round(w*dpr)){cv.width=cv.height=Math.round(w*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,w);let sc=w*.3,cx=w/2,cy=w/2;const ink=css('--ink'),acc=css('--accent');
+  const cy_=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+  const T=([x,y,z])=>{const x1=x*cy_+z*sy,z1=-x*sy+z*cy_;const y1=y*cp-z1*sp,z2=y*sp+z1*cp;return [x1,y1,z2]};
+  const P=G.V.map(T),S=P.map(([x,y])=>[cx+x*sc,cy-y*sc]);
+  if(st.s==='ball'){const r=1.05*sc,g=ctx.createRadialGradient(cx-r*.35,cy-r*.35,r*.1,cx,cy,r);g.addColorStop(0,'#BFE3FF');g.addColorStop(1,css('--ma'));
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();
+    ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(cx,cy,r,r*Math.abs(sp)+1,0,0,7);ctx.stroke();ctx.setLineDash([]);return}
+  if(st.t>0&&canNet()){const FP=G.F.map((f,i)=>faceAt(G,NET,i,st.t).map(T));
+    /* 攤開會變大：照整張圖的範圍縮放、置中，放得進框裡 */
+    const all=FP.flat(),x0=Math.min(...all.map(v=>v[0])),x1=Math.max(...all.map(v=>v[0])),y0=Math.min(...all.map(v=>v[1])),y1=Math.max(...all.map(v=>v[1]));
+    const f=Math.min(1,.86/Math.max(x1-x0,y1-y0)*w/sc);sc*=f;cx=w/2-(x0+x1)/2*sc;cy=w/2+(y0+y1)/2*sc;
+    G.F.map((f,i)=>i).sort((i,j)=>FP[i].reduce((s,v)=>s+v[2],0)/FP[i].length-FP[j].reduce((s,v)=>s+v[2],0)/FP[j].length).forEach(i=>{const f=G.F[i];ctx.beginPath();FP[i].forEach(([x,y],j)=>j?ctx.lineTo(cx+x*sc,cy-y*sc):ctx.moveTo(cx+x*sc,cy-y*sc));ctx.closePath();
+      ctx.fillStyle=st.showF?(f.k==='base'?'rgba(44,121,201,.6)':'rgba(242,153,48,.55)'):'rgba(14,124,119,.22)';ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.stroke()});return}
+  /* 面朝向我們（法向量 z>0）的畫實線，背面的邊畫虛線 */
+  const front=G.F.map(f=>{const [a,b,c]=f.p.slice(0,3).map(i=>P[i]);return ((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>0});
+  const order=G.F.map((f,i)=>i).sort((i,j)=>avgZ(G.F[i])-avgZ(G.F[j]));function avgZ(f){return f.p.reduce((s,i)=>s+P[i][2],0)/f.p.length}
+  order.forEach(i=>{const f=G.F[i];ctx.beginPath();f.p.forEach((k,j)=>j?ctx.lineTo(...S[k]):ctx.moveTo(...S[k]));ctx.closePath();
+    ctx.fillStyle=st.showF?(f.k==='base'?'rgba(44,121,201,.55)':'rgba(242,153,48,.5)'):(front[i]?'rgba(14,124,119,.18)':'rgba(14,124,119,.06)');ctx.fill()});
+  const edgeFront=new Map();G.F.forEach((f,i)=>f.p.forEach((a,j)=>{const b=f.p[(j+1)%f.p.length],k=Math.min(a,b)+'_'+Math.max(a,b);if(front[i])edgeFront.set(k,true)}));
+  G.E.forEach(([a,b])=>{const vis=edgeFront.get(Math.min(a,b)+'_'+Math.max(a,b));ctx.setLineDash(vis?[]:[6,5]);ctx.strokeStyle=vis?ink:css('--muted');ctx.lineWidth=vis?2.5:1.5;ctx.beginPath();ctx.moveTo(...S[a]);ctx.lineTo(...S[b]);ctx.stroke()});ctx.setLineDash([]);
+  if(st.s==='cyl'||st.s==='cone'){/* 曲面的輪廓線：最左、最右兩條 */const n=48;let L=0,R=0;for(let i=0;i<n;i++){if(S[i][0]<S[L][0])L=i;if(S[i][0]>S[R][0])R=i}
+    const top=k=>st.s==='cyl'?S[k+n]:S[n];ctx.strokeStyle=ink;ctx.lineWidth=2.5;[L,R].forEach(k=>{ctx.beginPath();ctx.moveTo(...S[k]);ctx.lineTo(...top(k));ctx.stroke()})}
+  const vs=st.s==='cone'?[G.V.length-1]:G.real||st.s==='box'||st.s==='cube'?G.V.map((_,i)=>i):[];
+  if(st.showV)vs.forEach((i,k)=>{const [x,y]=S[i];ctx.fillStyle=css('--warn');ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(k+1,x,y+.5)})}
+
+function ui(){const I=info(),poly=st.s==='prism'||st.s==='pyr';
+  $('shapes').innerHTML=SHAPES.map(([k,t])=>`<button class="${st.s===k?'on':''}" data-s="${k}" aria-pressed="${st.s===k}">${t}</button>`).join('');
+  $('nrow').hidden=!poly;$('nlbl').textContent=poly?`底面：${CN[st.n]}邊形`:'';$('nm').disabled=st.n<=3;$('np').disabled=st.n>=8;
+  $('title').textContent=I.t;$('cf').textContent=I.f;$('ce').textContent=I.e;$('cv2').textContent=I.v;
+  $('why').innerHTML=I.why.map(x=>`<li>${x}</li>`).join('')+(st.showF&&st.s!=='ball'?`<li class="muted"><span class="key" style="background:rgba(44,121,201,.8)"></span>底面 <span class="key" style="background:rgba(242,153,48,.8);margin-left:8px"></span>側面</li>`:'');
+  $('tv').classList.toggle('on',st.showV);$('tv').setAttribute('aria-pressed',st.showV);$('tf').classList.toggle('on',st.showF);$('tu').hidden=!canNet();$('tu').textContent=st.tgt?'摺回去':'攤開';$('tu').classList.toggle('on',!!st.tgt);$('tu').setAttribute('aria-pressed',!!st.tgt);$('tv').hidden=!!st.tgt;$('tf').setAttribute('aria-pressed',st.showF);
+  cv.setAttribute('aria-label',`${I.t}：${I.f} 個面、${I.e} 條邊、${I.v} 個頂點`);draw()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s){st.s=b.dataset.s;G=build()}else if(b.id==='nm'&&st.n>3){st.n--;G=build()}else if(b.id==='np'&&st.n<8){st.n++;G=build()}
+  else if(b.id==='tu'){st.tgt=st.tgt?0:1;st.auto=false;st.showV=false;if(still)st.t=st.tgt}
+  else if(b.id==='tv'){st.showV=!st.showV;st.auto=false}else if(b.id==='tf')st.showF=!st.showF;else return;
+  if(b.dataset.s||b.id==='nm'||b.id==='np'){NET=netOf(G);st.t=st.tgt=0}ui()});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];st.auto=false;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;st.yaw+=(e.clientX-drag[0])*.01;st.pitch=Math.max(-1.4,Math.min(1.4,st.pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw()});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{drag=null}));
+addEventListener('resize',draw);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;if(still)st.auto=false;
+(function spin(){let d=false;if(st.auto){st.yaw+=.006;d=true}
+  if(st.t!==st.tgt){st.t=Math.abs(st.tgt-st.t)<.01?st.tgt:st.t+(st.tgt-st.t)*.06;if(st.tgt&&st.pitch>-1.25)st.pitch=Math.max(-1.25,st.pitch-.02);d=true}
+  if(d)draw();requestAnimationFrame(spin)})();
+ui();
+window.__solid={st,info,build,netOf,faceAt};/* 自我檢查用 */
+})();
+</script>
+</body>
+</html>
