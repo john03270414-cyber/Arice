@@ -41,6 +41,11 @@ button{cursor:pointer}
 .days .d small{position:absolute;bottom:-20px;font-size:11px;color:var(--muted);white-space:nowrap}
 .sub{display:grid;grid-template-columns:72px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .sub:last-child{border-bottom:0}
+.kf{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.kf:last-child{border-bottom:0}.kd{font-weight:700}.kd small{font-weight:400;color:var(--muted)}
+.kst{padding:2px 10px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap;background:var(--line);color:var(--muted)}
+.kst.ok{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}.kst.late{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}.kst.no{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.kmiss{background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:14px;padding:10px 12px;margin-bottom:8px}.kmiss .kf{border-color:color-mix(in srgb,var(--bad) 25%,transparent)}
 .tag{display:inline-block;font-weight:700;color:#fff;border-radius:8px;padding:2px 10px;font-size:14px;text-align:center}
 .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
@@ -122,7 +127,7 @@ function drawLogin(){
 <script src="lib/config.js?v=1794384737"></script>
 <script src="lib/preview.js?v=1795340000"></script>
 <script src="lib/notify.js?v=1796410000"></script>
-<script src="lib/shim.js?v=1795340000" data-app="parent" data-prefix="isl_"></script>
+<script src="lib/shim.js?v=1796570000" data-app="parent" data-prefix="isl_"></script>
 <script src="island/bank.js"></script>
 <script src="island/bank_math.js"></script>
 <script src="island/bank_en.js"></script>
@@ -182,8 +187,22 @@ function view(){
   const head=`<div class="top"><div class="grow"><div class="eyebrow">中正補習班・Arice 家長專區</div><h1>${st?esc(st.name)+' 的學習報告':'家長專區'}</h1>${st?`<div class="small muted">${esc(st.school||'')}</div>`:''}</div><button class="btn ghost sm" id="logout">登出</button></div>`;
   if(!P.cfg)return head+pick+'<div class="card muted"><span class="spin"></span>讀取資料中…</div>';
   if(!st)return head+pick+(teacher?'':'<div class="card">找不到小孩的資料，請聯絡老師。</div>');
-  return head+pick+cmtCard()+rangeCard()+progCard()+weakCard()+noticeCard()+msgCard();
+  return head+pick+kfCard()+cmtCard()+rangeCard()+progCard()+weakCard()+noticeCard()+msgCard();
 }
+/* 📋 課輔班進度（老師 12/6 要的；12/7 上線，試玩新版本可先看）：老師在「進度點數表」登記的每天進度。
+   pts/{學生}.d＝{YYYYMMDD: 1 當天完成｜0.5 之後補完｜0 沒完成}。進度內容在 pts_cfg/main，那份有全班名字和點數，不給家長讀 */
+const KF_FROM=Date.UTC(2026,11,6,16);const kfOn=()=>Date.now()>=KF_FROM||!!window.ARPV;
+function kfCard(){if(!kfOn())return '';
+  if(!P.pts)return '<div class="card"><h2>📋 課輔班進度</h2><p class="muted" style="margin:0"><span class="spin"></span>讀取中…</p></div>';
+  const d=P.pts.d||{},today=ymd(),ym=today.slice(0,6),mon=Object.keys(d).filter(k=>k.slice(0,6)===ym);
+  const cnt=v=>mon.filter(k=>d[k]===v).length,miss=Object.keys(d).filter(k=>d[k]===0).sort().reverse();
+  const ST={1:['ok','✓ 完成'],.5:['late','補完'],0:['no','✗ 沒完成']};
+  const line=k=>{const s=d[k]!=null?ST[d[k]]:['none','還沒登記'];return `<div class="kf"><div class="kd">${md(fromYmd(k))}<small>（${'日一二三四五六'[new Date(fromYmd(k)).getDay()]}）</small></div><span class="kst ${s[0]}">${s[1]}</span></div>`};
+  const recent=Object.keys(d).filter(k=>k<=today).sort().reverse().slice(0,7);
+  return `<div class="card"><h2>📋 課輔班進度</h2><p class="small muted" style="margin:0 0 8px">老師每天在課輔班登記小孩有沒有完成當天的進度。沒完成的補完拿給老師看，會改成「補完」。</p>
+   <div class="stats"><div class="stat"><b>${cnt(1)}</b><span>${+ym.slice(4)} 月當天完成（天）</span></div><div class="stat"><b>${cnt(.5)}</b><span>之後補完（天）</span></div><div class="stat"><b style="color:${cnt(0)?'var(--bad)':'inherit'}">${cnt(0)}</b><span>沒完成（天）</span></div></div>
+   ${miss.length?`<div class="kmiss"><b>⚠️ 還有 ${miss.length} 天的進度沒完成</b>${miss.map(line).join('')}</div>`:'<p style="margin:0 0 8px;color:var(--good);font-weight:700">🎉 目前沒有沒完成的進度</p>'}
+   <h3 style="font-size:16px;margin:12px 0 4px">最近的進度</h3>${recent.map(line).join('')||'<p class="muted" style="margin:0">老師還沒有登記進度。</p>'}</div>`}
 function cmtCard(){const c=P.cmt;return `<div class="card"><h2>📝 老師評語</h2>${c&&c.text?`<div class="cmt">${esc(c.text)}</div><p class="small muted" style="margin:8px 0 0">${esc(when(c.at||0))} 更新</p>`:'<p class="muted" style="margin:0">老師還沒有寫評語。</p>'}</div>`}
 function rangeCard(){
   const days=rangeDays();const d=(P.stu&&P.stu.days)||{};
@@ -225,8 +244,10 @@ function msgCard(){const teacher=P.me.role==='teacher';const L=P.msgs.slice().so
    <div class="thread" aria-live="polite">${L.length?L.map(x=>`<div class="msg ${x.from==='t'?'t':'p'}">${esc(x.text)}<small>${x.from==='t'?'老師':'家長'}・${esc(when(x.at))}</small></div>`).join(''):'<p class="muted small">還沒有留言。有任何問題都可以留言給老師。</p>'}</div>
    ${teacher?'<p class="small muted">老師預覽中，不能用這裡留言。</p>':`<div class="compose"><textarea id="pmsg" rows="2" maxlength="500" placeholder="想跟老師說的話…" aria-label="留言內容">${esc(P.draft)}</textarea><button class="btn" id="send" ${P.sending?'disabled':''}>送出</button></div>`}</div>`}
 /* ---- 資料 ---- */
-function watch(sid){P.unsubs.forEach(f=>{try{f()}catch(e){}});P.unsubs=[];P.sid=sid;P.stu=null;P.cmt=null;P.msgs=[];P.logs={};if(!sid){render();return}
+function watch(sid){P.unsubs.forEach(f=>{try{f()}catch(e){}});P.unsubs=[];P.sid=sid;P.stu=null;P.cmt=null;P.msgs=[];P.logs={};P.pts=null;if(!sid){render();return}
   const db=P.db;
+  if(kfOn()){const raw=ARICE.raw();
+    P.unsubs.push(raw.doc('pts/'+sid).onSnapshot(s=>{P.pts=s.exists?s.data():{};render()},e=>{P.pts={};err('課輔班進度',e)}))}
   P.unsubs.push(db.doc('stu/'+sid).onSnapshot(s=>{P.stu=s.exists?s.data():{m:{},days:{}};render();loadLogs()},e=>err('學習紀錄',e)));
   P.unsubs.push(db.doc('pcm/'+sid).onSnapshot(s=>{P.cmt=s.exists?s.data():null;render()},()=>{}));
   P.unsubs.push(db.doc('pread/'+sid).onSnapshot(s=>{P.pread=s.exists?(s.data().t||0):0},()=>{}));

@@ -15,7 +15,7 @@
 <script src="../lib/config.js?v=1794384737"></script>
 <script src="../lib/preview.js?v=1795340000"></script>
 <script src="../lib/notify.js?v=1796410000"></script>
-<script src="../lib/shim.js?v=1795340000" data-app="island" data-prefix="isl_"></script>
+<script src="../lib/shim.js?v=1796570000" data-app="island" data-prefix="isl_"></script>
 <script src="../lib/avatar.js?v=1795260000"></script>
 <script src="qart.js?v=1795260000"></script>
 <script src="updates.js?v=1796540000"></script>
@@ -164,6 +164,14 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--sunk)}
 .lcard{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;display:grid;gap:6px;border-left:6px solid var(--good)}
 .lcard.stuck{border-left-color:var(--warn)} .lcard.idle{border-left-color:var(--bad)} .lcard.done{border-left-color:var(--lock)}
 .dotrow{display:flex;gap:3px}
+/* 學生進度圖卡、即時狀況看題目（12/7） */
+.pgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.pg{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;display:grid;gap:8px;cursor:pointer;border-top:5px solid var(--lock)}
+.pg:hover{outline:2px solid var(--accent)}.pg.on{border-top-color:var(--good)}.pg.mid{border-top-color:var(--warn)}.pg.off{border-top-color:var(--bad)}
+.pg .hd{display:flex;align-items:center;gap:8px}.pg .hd .grow{min-width:0;flex:1}
+.pg .sr{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:14px}
+.lq{font-size:20px;line-height:1.6;background:var(--sunk);border-radius:14px;padding:14px;white-space:pre-wrap}
+.lq-opts{margin:0;padding-left:24px;display:grid;gap:4px}.lq-opts .ok{color:var(--good);font-weight:700}
 .dotrow i{width:12px;height:12px;border-radius:50%;background:var(--good)} .dotrow i.x{background:var(--bad)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--sunk)}
@@ -790,11 +798,13 @@ async function initDB(){
     S.loadOthers=()=>{if(Date.now()-(S.othersAt||0)<60e3)return;S.othersAt=Date.now();db.collection('rank').get().then(q=>{q.docs.forEach(d=>{if(d.id!==mine)putStu(d.id,d.data())});S.othersOK=true;if(S.view.n!=='play')render()}).catch(()=>{S.othersAt=0})};S.loadOthers()}
   else db.collection('stu').onSnapshot(snap=>{snap.docs.forEach(d=>{putStu(d.id,d.data());if(!snap.metadata.fromCache&&window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'&&!S.rankSeeded?.has(d.id)){S.rankSeeded=S.rankSeeded||new Set();S.rankSeeded.add(d.id);db.doc('rank/'+d.id).get().then(r=>{if(!r.exists)publishRank(d.id,d.data())}).catch(()=>{})}});S.stuReady=true;syncPts();if(S.view.n!=='play')render()},()=>{});
   S.pt={};S.lbRk=null;
-  db.collection('pt').onSnapshot(q=>{q.docChanges().forEach(c=>{if(c.type==='removed')delete S.pt[c.doc.id];else{const x=c.doc.data();S.pt[c.doc.id]={p:+x.p||0,m:x.m||{}}}});S.ptReady=true;syncPts();if(lbOn()&&S.view.n!=='play')render()},()=>{});
+  /* lib/shim.js 包過的查詢結果沒有 docChanges()（以前這裡出錯，排行榜的學習島點數一直是 0），每次整份重讀 */
+  db.collection('pt').onSnapshot(q=>{const o={};q.docs.forEach(d=>{const x=d.data();o[d.id]={p:+x.p||0,m:x.m||{}}});S.pt=o;S.ptReady=true;syncPts();if(lbOn()&&S.view.n!=='play')render()},()=>{});
   try{ARICE.raw().doc('pts_cfg/main').onSnapshot(s=>{S.lbRk=(s.exists&&s.data().rk)||{};S.lbAt=(s.exists&&+s.data().rkAt)||0;if(lbOn()&&S.view.n!=='play')render()},()=>{})}catch(e){}
   db.doc('cfg/notice').onSnapshot(snap=>{const d=snap.exists?snap.data():null;S.notices=(d&&Array.isArray(d.list))?JSON.parse(JSON.stringify(d.list)):[];if(S.view.n!=='play')render()},()=>{});
   /* 家長留言、老師評語：只有老師帳號讀得到 */
-  if(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'){S.pmsg=[];S.pcm={};S.tread={};S.pread={};
+  if(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher'){S.pmsg=[];S.pcm={};S.tread={};S.pread={};S.seen={};
+    db.collection('seen').onSnapshot(q=>{const o={};q.docs.forEach(d=>{o[d.id]=d.data()});S.seen=o;if(S.view.n==='teacher'&&S.tTab==='prog')render()},()=>{});
     const rr=()=>{if(S.view.n==='teacher')render()};
     db.collection('pmsg').onSnapshot(q=>{S.pmsg=q.docs.map(d=>Object.assign({id:d.id},d.data()));const P=S.pmsg.filter(x=>x.from==='p');if(S.pmsgBase!=null){const n=P.filter(x=>(x.at||0)>S.pmsgBase&&x.at>Date.now()-6e5).sort((a,b)=>a.at-b.at);if(n.length){const m=n[n.length-1],h='👪 '+((stuById(m.sid)||{}).name||m.name||'學生')+' 的家長傳了訊息';toast(h);msgPing(h,m.text,'arice-p')}}S.pmsgBase=P.reduce((a,x)=>Math.max(a,x.at||0),S.pmsgBase||0);rr()},e=>{S.parErr=(e&&e.code)||String(e);rr()});
     db.collection('pcm').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.pcm=o;rr()},()=>{});
@@ -1554,7 +1564,7 @@ function record(s,w,r){
 function qLabel(it){return it.q||it.zh&&('拼出「'+it.zh+'」')||(it.say?'聽音：'+it.say:'')||''}
 function pushLive(){
   const s=S.sess;if(!s||s.demo||s.trial||!S.db)return;const st=stuById(s.sid)||{};const w=s.items[Math.min(s.i,s.items.length-1)];
-  save('live/'+s.sid,{sid:s.sid,name:st.name||'',school:st.school||'',subj:w.subj,pub:w.pub,unit:w.uname,mode:s.mode,game:s.game?s.game.n:'',type:TYPE_NAME[w.it.type]||'',qi:s.i+1,qn:s.items.length,answered:s.res.length,correct:s.res.filter(r=>r.ok).length,recent:s.res.slice(-12).map(r=>r.ok?1:0),qtext:qLabel(w.it).slice(0,40),qts:s.qts,ts:Date.now(),done:!!s.done,lw:s.lw||null,score:s.game?s.score:null,lives:s.lives});
+  save('live/'+s.sid,{sid:s.sid,name:st.name||'',school:st.school||'',subj:w.subj,pub:w.pub,unit:w.uname,mode:s.mode,game:s.game?s.game.n:'',type:TYPE_NAME[w.it.type]||'',qi:s.i+1,qn:s.items.length,answered:s.res.length,correct:s.res.filter(r=>r.ok).length,recent:s.res.slice(-12).map(r=>r.ok?1:0),qtext:qLabel(w.it).slice(0,40),q:w.qid||'',qts:s.qts,ts:Date.now(),done:!!s.done,lw:s.lw||null,score:s.game?s.score:null,lives:s.lives});
 }
 function nextQ(){const s=S.sess;if(s.i+1>=s.items.length||(s.lives!=null&&s.lives<=0))return finish();resetPads();s.i++;s.phase='q';s.fb=null;s.qs=initQ(s.items[s.i].it);s.qts=Date.now();if(s.items[s.i].it.type==='listen')s.autoSay=true;render();pushLive()}
 function finish(){
@@ -1664,6 +1674,18 @@ function tChat(){
   const last=sid=>{const L=CH.msgs.filter(x=>x.sid===sid);return L[L.length-1]};
   const L=kids().map(x=>({x,m:last(x.id),n:chatUnread(x.id)})).sort((a,b)=>(b.n-a.n)||((b.m?b.m.at:0)-(a.m?a.m.at:0)));
   return ntfyCard()+`<p class="small muted">點學生就能傳訊息，學生不用在做題也收得到（打開學習島就會看到右下角的 💬）。這裡列出 30 天內的訊息。</p><div class="stack">${L.map(({x,m,n})=>`<button class="card" style="text-align:left;display:flex;gap:10px;align-items:center;width:100%" data-act="chatOpen" data-id="${esc(x.id)}"><b style="min-width:5em">${esc(x.name)}</b><span class="small muted" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m?(m.f==='t'?'老師：':'')+esc(m.t):'還沒有訊息'}</span>${n?`<em class="cw-n">${n}</em>`:''}</button>`).join('')}</div>`}
+/* 老師後台 12/7 新版（試玩新版本可先看）：即時狀況可以點開學生現在的題目、學生進度改成圖卡＋最近上線 */
+const UP_FROM=TWT(2026,12,7,0);const upOn=()=>Date.now()>=UP_FROM||!!window.ARPV;
+function liveQHTML(){const x=S.liveQ&&S.live[S.liveQ];if(!x)return '';const f=x.q?findQ(x.q):null,it=f&&f.it,now=Date.now();
+  const opts=it&&(it.type==='mc'||it.type==='listen')&&it.opts?`<ol class="lq-opts">${it.opts.map((o,i)=>`<li class="${i===it.a?'ok':''}">${esc(o)}${i===it.a?'　✓ 正確答案':''}</li>`).join('')}</ol>`:'';
+  return `<div class="modal" data-act="liveQClose"><div class="sheet" data-act="noop" role="dialog" aria-label="${esc(x.name)} 現在的題目"><div class="spread"><h2>${esc(x.name)} ${x.done?'最後做的題目':'現在在做'}</h2><button class="btn ghost sm" data-act="liveQClose">關閉</button></div>
+  <div class="small muted">${esc(x.subj)}・${esc(x.pub)}版・${esc(x.unit)}・${x.game?esc(x.game):x.mode==='review'?'錯題複習':x.mode==='final'?'總複習':'練習'}・${esc(x.type)}</div>
+  <div class="row"><span class="pill p-none">第 ${x.qi} / ${x.qn} 題</span><span class="pill p-good">答對 ${x.correct} / ${x.answered}</span>${!x.done&&x.qts?`<span class="pill ${now-x.qts>60e3?'p-warn':'p-none'}">這題想了 ${Math.round((now-x.qts)/1000)} 秒</span>`:''}</div>
+  <div class="lq">${esc(it?qLabel(it):(x.qtext||'')+'…')}</div>${opts}
+  ${it&&!opts?`<div>正確答案：<b style="color:var(--good)">${esc(rightText(it))}</b></div>`:''}${it&&it.exp?`<div class="small muted">解析：${esc(it.exp)}</div>`:''}
+  ${x.lw?`<div class="small" style="color:var(--bad)">上一題錯：${esc(String(x.lw.q))}<br>他答 ${esc(String(x.lw.ans))}／正解 ${esc(String(x.lw.right))}</div>`:''}
+  ${it?'':'<p class="small muted">這位學生的平板還是舊版，只看得到題目開頭。學生重新整理學習島後就會顯示完整題目和答案。</p>'}
+  <div class="small muted">${ago(x.ts)}更新・每 5 秒自動刷新</div></div></div>`}
 function tLive(){
   const now=Date.now();const L=Object.values(S.live).filter(x=>now-(x.ts||0)<6*3600e3).sort((a,b)=>(a.done-b.done)||(b.ts-a.ts));
   if(!L.length)return '<div class="card muted">目前沒有學生在做題。學生每答一題，這裡就會更新（每 5 秒刷新）。</div>';
@@ -1672,12 +1694,25 @@ function tLive(){
     return `<div class="lcard ${cls}"><div class="spread"><b style="font-size:18px">${esc(x.name)}</b><span class="pill ${x.done?'p-none':idle?'p-bad':stuck?'p-warn':'p-good'}">${state}</span></div>
     <div class="small">${esc(x.subj)}・${esc(x.pub)}・${esc(x.unit)}</div><div class="small muted">${x.game?esc(x.game):x.mode==='review'?'錯題複習':x.mode==='final'?'總複習':'練習'}・${esc(x.type)}・第 ${x.qi}/${x.qn} 題${x.score!=null?'・'+x.score+' 分':''}</div>
     <div class="small">答對 ${x.correct} / ${x.answered}</div><div class="dotrow">${(x.recent||[]).map(o=>`<i class="${o?'':'x'}"></i>`).join('')}</div>
-    ${!x.done&&x.qtext?`<div class="small muted">現在：${esc(x.qtext)}…</div>`:''}${x.lw?`<div class="small" style="color:var(--bad)">剛剛錯：${esc(String(x.lw.q).slice(0,30))}<br>他答 ${esc(String(x.lw.ans).slice(0,40))}／正解 ${esc(String(x.lw.right).slice(0,40))}</div>`:''}<div class="small muted">${ago(x.ts)}</div>${chatOn()?`<button class="btn ghost sm" style="justify-self:start" data-act="chatOpen" data-id="${esc(x.sid)}">💬 傳訊息${chatUnread(x.sid)?` <em class="cw-n">${chatUnread(x.sid)}</em>`:''}</button>`:''}</div>`}).join('');
-  return `<div class="spread" style="margin-bottom:10px"><span class="small muted">超過 1 分鐘停在同一題會變橘色，5 分鐘沒動靜變紅色。</span><button class="btn ghost sm" data-act="clearLive">清空即時資料</button></div><div class="live">${cards}</div>`;
+    ${!x.done&&x.qtext?`<div class="small muted">現在：${esc(x.qtext)}…</div>`:''}${x.lw?`<div class="small" style="color:var(--bad)">剛剛錯：${esc(String(x.lw.q).slice(0,30))}<br>他答 ${esc(String(x.lw.ans).slice(0,40))}／正解 ${esc(String(x.lw.right).slice(0,40))}</div>`:''}<div class="small muted">${ago(x.ts)}</div>${upOn()?`<button class="btn sm" style="justify-self:start" data-act="liveQ" data-id="${esc(x.sid)}">👀 看${x.done?'最後一題':'這題'}</button>`:''}${chatOn()?`<button class="btn ghost sm" style="justify-self:start" data-act="chatOpen" data-id="${esc(x.sid)}">💬 傳訊息${chatUnread(x.sid)?` <em class="cw-n">${chatUnread(x.sid)}</em>`:''}</button>`:''}</div>`}).join('');
+  return `<div class="spread" style="margin-bottom:10px"><span class="small muted">超過 1 分鐘停在同一題會變橘色，5 分鐘沒動靜變紅色。</span><button class="btn ghost sm" data-act="clearLive">清空即時資料</button></div><div class="live">${cards}</div>${upOn()?liveQHTML():''}`;
 }
 function subjTotals(sid,subj){const ss=subjState(sid,subj);if(ss.lock)return null;let c={new:0,learn:0,weak:0,done:0},tot=0,n=0,w=0;const m=stuDoc(sid).m||{};ss.units.forEach(u=>{const s=unitSummary(sid,subj,ss.pub,u);tot+=s.tot;for(const k in c)c[k]+=s.c[k];u.items.forEach(it=>{const r=m[ukey(subj,ss.pub,u.id)+'|'+it.id];if(r){n+=r.n;w+=r.w}})});return {c,tot,acc:n?(n-w)/n:null,pub:ss.pub}}
+/* 最近上線＝學生打開任何一頁（isl_seen）、存學習紀錄、即時作答，取最晚的那個 */
+function lastOn(sid){return Math.max(+((S.seen||{})[sid]||{}).at||0,+stuDoc(sid).t||0,+((S.live||{})[sid]||{}).ts||0)}
+function tProgV(){const now=Date.now(),today=ymd();
+  const L=kids().map(st=>{const d=stuDoc(st.id),on=lastOn(st.id);
+    const lvl=!on?'':now-on<15*60e3?'on':ymd(on)===today?'on':now-on<3*DAY?'mid':'off';
+    const lbl=!on?'還沒有上線紀錄':now-on<15*60e3?'🟢 在線上':ymd(on)===today?'今天上線過':ago(on)+'上線';
+    const subs=SUBJS.map(subj=>{const t=subjTotals(st.id,subj);if(!t)return '';return `<div class="sr"><b>${subj}</b>${barHTML(t.c,t.tot)}<span class="small">${t.c.done}/${t.tot}${t.acc!=null?'・'+Math.round(t.acc*100)+'%':''}${t.c.weak?` <span style="color:var(--bad)">弱 ${t.c.weak}</span>`:''}</span></div>`}).join('');
+    const a=avatar(st.id),due=dueList(st.id).length;
+    return `<div class="pg ${lvl}" data-act="openStuT" data-id="${esc(st.id)}"><div class="hd"><span class="av sm" style="--av:${a.c}">${a.e}</span><div class="grow"><b style="font-size:18px">${esc(st.name)}</b><div class="small muted">${esc(st.school)}</div></div><span class="pill ${lvl==='on'?'p-good':lvl==='mid'?'p-warn':lvl==='off'?'p-bad':'p-none'}" title="${on?new Date(on).toLocaleString('zh-TW'):''}">${lbl}</span></div>
+      <div class="small muted">最後練習 ${ago(d.t)}・待複習 <b style="color:${due?'var(--warn)':'inherit'}">${due}</b> 題</div>
+      ${subs||'<div class="small muted">還沒有開放的科目</div>'}<button class="btn ghost sm" style="justify-self:end" data-act="openStuT" data-id="${esc(st.id)}">看詳細 ›</button></div>`});
+  return `<div class="legend" style="margin-bottom:10px"><span><b style="background:var(--good)"></b>已學會</span><span><b style="background:var(--warn)"></b>還在練</span><span><b style="background:var(--bad)"></b>錯很多</span><span>數字＝已學會／開放題數・答對率</span></div><div class="pgs">${L.join('')}</div>`}
 function tProg(){
   if(!students().length)return '<div class="card muted">還沒有學生，請到「設定」新增。</div>';
+  if(upOn())return tProgV();
   const rows=kids().map(st=>{const d=stuDoc(st.id);const cells=SUBJS.map(subj=>{const t=subjTotals(st.id,subj);if(!t)return '<td class="muted">🔒</td>';return `<td><div style="min-width:90px">${barHTML(t.c,t.tot)}</div><div class="small">${t.c.done}/${t.tot}${t.acc!=null?' ・ '+Math.round(t.acc*100)+'%':''}${t.c.weak?` <span style="color:var(--bad)">弱 ${t.c.weak}</span>`:''}</div></td>`}).join('');
     return `<tr class="click" data-act="openStuT" data-id="${esc(st.id)}"><td><b>${esc(st.name)}</b><div class="small muted">${esc(st.school)}</div></td>${cells}<td class="small">${dueList(st.id).length}</td><td class="small">${ago(d.t)}</td></tr>`}).join('');
   return `<p class="small muted">每格：已學會題數／開放題數・答對率；「弱」是錯 2 次以上還沒學會的題數。點學生看詳細。</p><div class="tbl"><table><thead><tr><th>學生</th>${SUBJS.map(s=>`<th>${s}</th>`).join('')}<th>待複習</th><th>最後練習</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1909,6 +1944,7 @@ const A={
     const aud=(document.getElementById('ntcAud')||{}).value||'';const list=[{id:'n'+Date.now().toString(36),text:t,school,aud,at:Date.now()}].concat(S.notices||[]).slice(0,20);if(await saveNotices(list)){S.ntcText='';render();toast('公告發出去了')}},
   ntcDel:async e=>{if(!confirm('要刪除這則公告嗎？'))return;const list=(S.notices||[]).filter(n=>n.id!==e.dataset.id);if(await saveNotices(list))toast('已刪除')},
   openStuT:e=>{S.tStu=e.dataset.id;S.tTab='stu';render()},
+  liveQ:e=>{S.liveQ=e.dataset.id;render()},liveQClose:()=>{S.liveQ=null;render()},
   parSel:e=>{S.parSel=e.dataset.id;S.parForce=1;render();S.parForce=0},
   pcmSave:async()=>{const sid=S.parSel;if(!sid)return;const t=(S.pcmDraft||'').trim();try{await S.db.doc('pcm/'+sid).set({sid,text:t,at:Date.now()});S.parForce=1;render();S.parForce=0;toast(t?'評語存好了':'評語已清空')}catch(e){toast('沒有存成功：'+((e&&e.code)||e))}},
   parSend:async()=>{const sid=S.parSel;const t=(S.parMsg||'').trim();if(!sid||!t)return toast('請先寫回覆內容');const at=Date.now();

@@ -25,11 +25,13 @@ service cloud.firestore {
       && request.resource.data.t.size() <= 200); }
     function oldMine() { return resource.data.get('_uid', '') == request.auth.uid; }
 
-    // 家長可以讀：學習島設定和公告、自己小孩的學習紀錄、老師評語、和老師的留言
+    // 家長可以讀：學習島設定和公告、自己小孩的學習紀錄和課輔班進度、老師評語、和老師的留言
     function parentRead(coll, id) {
       return isParent() && (
         (coll == 'isl_cfg' && id in ['main', 'notice']) ||
         (coll in ['isl_stu', 'isl_log', 'isl_pcm', 'isl_pread'] && ownId(id)) ||
+        // 課輔班進度（家長專區）：只開自己小孩的進度點數；pts_cfg/main 有全班名字和點數，不開給家長
+        (coll == 'pts' && id == mySid()) ||
         (coll == 'isl_pmsg' && resource.data.sid == mySid())
       );
     }

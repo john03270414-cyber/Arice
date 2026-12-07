@@ -27,6 +27,18 @@ test('家長只讀得到自己小孩', async () => {
   await assertFails(db('uP').doc('isl_stu/s01').get());
 });
 
+test('家長讀得到自己小孩的課輔班進度，讀不到別人的、也不能改', async () => {
+  await assertSucceeds(db('uP').doc('pts/s02').get());
+  await assertFails(db('uP').doc('pts_cfg/main').get()); // 裡面有全班名字和點數
+  await assertFails(db('uP').doc('pts/s01').get());
+  await assertFails(db('uP').doc('pts/s02').set({ d: { '20261207': 1 } }));
+});
+
+test('學生可以記自己的上線時間，不能幫同學記', async () => {
+  await assertSucceeds(db('uA').doc('isl_seen/s01').set({ at: 1, app: 'island' }));
+  await assertFails(db('uA').doc('isl_seen/s02').set({ at: 1, app: 'island' }));
+});
+
 test('學生只能寫自己的紀錄', async () => {
   await assertSucceeds(db('uA').doc('isl_stu/s01').set({ m: {}, _uid: 'uA' }));
   await assertFails(db('uA').doc('isl_stu/s02').set({ m: {}, _uid: 'uA' }));
