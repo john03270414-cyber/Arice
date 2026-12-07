@@ -1369,7 +1369,10 @@ function vCover(){
   return `<div class="z-${z}"><div class="topbar"><button class="back" data-act="quit">← 回去</button><div class="grow"></div><button class="back mute" data-act="mute" aria-label="音效開關">${SFX.label.split(' ')[0]}</button></div>
   <div class="cover">${deco}<div class="cin"><div class="chero">${cv.h}</div><div class="csub">${esc(s.subj)}・${esc(s.items[0].uname)}</div><h1 class="ctitle">${esc(g.n)}</h1><p class="ctag">${esc(cv.t)}</p><div class="rules">${rules.map(r=>`<span>${r}</span>`).join('')}</div>${best?`<div class="cstars">最佳紀錄 ${'★'.repeat(best)}${'☆'.repeat(3-best)}</div>`:''}<button class="startbtn" data-act="goPlay">開始！</button><div class="small" style="opacity:.85">共 ${s.items.length} 題${s.trial?'・老師試玩不記錄':''}</div></div></div></div>`;
 }
-function pickPractice(sid,subj,pub,un){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return 1+Math.random();return 3+Math.random()};return shuffle(un.items.map(it=>wrap(subj,pub,un,it,m)).sort((a,b)=>sc(a)-sc(b)).slice(0,10))}
+/* 英語練習的出題順序（老師 12/7 要的，當天上線）：單字拼法 → 聽發音 → 句子選填 → 句子重組；同一種題目裡還是隨機 */
+const EN_ORD={spell:0,listen:1,mc:2,tiles:3};
+const enOrder=(subj,L)=>subj==='英語'?L.sort((a,b)=>(EN_ORD[a.it.type]??9)-(EN_ORD[b.it.type]??9)):L;
+function pickPractice(sid,subj,pub,un){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return 1+Math.random();return 3+Math.random()};return enOrder(subj,shuffle(un.items.map(it=>wrap(subj,pub,un,it,m)).sort((a,b)=>sc(a)-sc(b)).slice(0,10)))}
 function pickGame(sid,subj,pub,un,g){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return Math.random();return 2+Math.random()};let a=gameItemsLoose(un,g).map(it=>wrap(subj,pub,un,it,m)).sort((x,y)=>sc(x)-sc(y)).slice(0,g.board?12:10);return shuffle(a)}
 
 /* ---------- question state & renderers ---------- */
@@ -1841,7 +1844,9 @@ function ttsFallback(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-U
    所以只用一個 Audio，第一次點畫面時先靜音播一下解鎖；真的被擋住就改用語音合成 */
 let sayOK=false;
 function sayEl(){if(!curAudio){curAudio=new Audio();curAudio.preload='auto'}return curAudio}
-function sayUnlock(){if(sayOK)return;sayOK=true;try{const a=sayEl();a.muted=true;a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';const p=a.play();const done=()=>{try{a.pause()}catch(e){}a.muted=false};if(p&&p.then)p.then(done,()=>{sayOK=false;done()});else done()}catch(e){sayOK=false}}
+/* 解鎖的 play() 比同一次點擊裡的 say() 晚結束：只有 src 還是靜音檔時才收尾，不然會把剛開始唸的單字暫停（以前英語因此常常沒聲音） */
+const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function sayUnlock(){if(sayOK)return;sayOK=true;try{const a=sayEl();a.muted=true;a.src=SIL;const p=a.play();const done=()=>{if(a.src!==SIL)return;try{a.pause()}catch(e){}a.muted=false};if(p&&p.then)p.then(done,()=>{if(a.src===SIL)sayOK=false;done()});else done()}catch(e){sayOK=false}}
 ['pointerup','touchend','keydown'].forEach(ev=>document.addEventListener(ev,sayUnlock,true));
 function say(t){if(!t)return;try{const a=sayEl();try{a.pause()}catch(e){}a.muted=false;let fell=false;const fb=()=>{if(fell)return;fell=true;ttsFallback(t)};
   a.onerror=fb;a.src='audio/en-'+String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.mp3';const pr=a.play();if(pr&&pr.catch)pr.catch(fb)}catch(e){ttsFallback(t)}}
@@ -1882,7 +1887,7 @@ const A={
   lockedFinal:()=>toast('總複習還沒開放，等老師打開喔'),
   startFinal:()=>{const {sid,subj}=S.view;const pub=pubOf(sid,subj);const m=stuDoc(sid).m||{};const us=unitsOf(subj,pub).filter(u=>isOpen(subj,pub,u.id));if(!us.length)return;
     const sc=w=>{const r=m[w.qid];if(!r)return 1+Math.random();if((r.ok||0)<2)return Math.random();return 2+Math.random()};
-    const all=[].concat(...us.map(u=>u.items.map(it=>wrap(subj,pub,u,it,m))));const items=shuffle(all.sort((a,b)=>sc(a)-sc(b)).slice(0,20));
+    const all=[].concat(...us.map(u=>u.items.map(it=>wrap(subj,pub,u,it,m))));const items=enOrder(subj,shuffle(all.sort((a,b)=>sc(a)-sc(b)).slice(0,20)));
     newSession({sid,subj,pub,uid:'__final',mode:'final',items,back:{n:'subj',sid,subj}})},
   profile:e=>go('profile',{sid:e.dataset.id}),
   startPractice:e=>{const {sid,subj}=S.view;const pub=pubOf(sid,subj);let un=unitsOf(subj,pub).find(u=>u.id===e.dataset.u);if(!un)return;const cat=e.dataset.cat;const full=un;if(cat){const its=un.items.filter(it=>it.cat===cat);if(its.length)un=Object.assign({},un,{items:its})}newSession({sid,subj,pub,uid:full.id,mode:'practice',cat:cat||null,items:pickPractice(sid,subj,pub,un),back:{n:'unit',sid,subj,uid:full.id}})},
