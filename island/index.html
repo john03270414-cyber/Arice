@@ -1328,7 +1328,7 @@ function charStats(sid,subj,pub,units){const m=stuDoc(sid).m||{};const map=new M
 function charBlock(sid,subj,pub,units,title){const L=charStats(sid,subj,pub,units);if(!L.length)return '';const n=k=>L.filter(c=>c.st===k).length;
   return `<div class="charbox"><div class="spread"><b>${title||'生字學習狀況'}</b><span class="small muted">已學會 ${n('done')}・還在練 ${n('learn')}・要加強 ${n('weak')}・沒練過 ${n('new')}</span></div><div class="chars">${L.map(c=>`<span class="cg st-${c.st}" title="${esc(c.zy)}${c.w?'・錯 '+c.w+' 次':''}">${esc(c.ch)}${c.w?`<i>${c.w}</i>`:''}</span>`).join('')}</div></div>`}
 /* 數學柱體、錐體、正方體和長方體單元的 3D 立體模型（solid.html）：12/9 上線，試玩新版本可先看 */
-const S3D_FROM=TWT(2026,12,9,0);const s3dOn=()=>Date.now()>=S3D_FROM||!!window.ARPV;
+const S3D_FROM=TWT(2026,12,8,0);const s3dOn=()=>Date.now()>=S3D_FROM||!!window.ARPV;
 function vUnit(v){
   const {sid,subj,uid}=v;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===uid);const z=SM[subj].z;
   if(!un||!isOpen(subj,pub,uid))return vSubj(v);
