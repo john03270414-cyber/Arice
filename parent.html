@@ -186,7 +186,8 @@ function render(force){const el=$('#app');const ae=document.activeElement;const 
   const old=$('.thread'),top=old?old.scrollTop:0,atEnd=!old||old.scrollTop+old.clientHeight>=old.scrollHeight-8;
   el.innerHTML=view();
   if(typing){const t=$('#pmsg');if(t){t.focus();try{t.setSelectionRange(keep.s,keep.e)}catch(e){}}}
-  const th=$('.thread');if(th){th.scrollTop=atEnd||P.msgs.length!==P.lastN?th.scrollHeight:top;P.lastN=P.msgs.length}}   // 往上看舊留言時不要被拉回最下面
+  const th=$('.thread');if(th){th.scrollTop=atEnd||P.msgs.length!==P.lastN?th.scrollHeight:top;P.lastN=P.msgs.length}   // 往上看舊留言時不要被拉回最下面
+  markRead()}   // 老師的回覆真的畫出來才算已讀（打字時先不重畫，這時進來的回覆家長還沒看到）
 function view(){
   const st=stuById(P.sid);const teacher=P.me.role==='teacher';
   const pick=teacher?`<div class="card"><h2>👀 老師預覽</h2><p class="small muted">選一位學生，看他的家長會看到什麼。回覆家長留言請到學習島「老師後台 → 👪 家長」。</p><select id="tpick" style="min-height:44px;border-radius:10px;padding:6px 10px;border:1.5px solid var(--line);background:var(--surface)"><option value="">選學生…</option>${students().map(s=>`<option value="${esc(s.id)}" ${s.id===P.sid?'selected':''}>${esc(s.school)}・${esc(s.name)}</option>`).join('')}</select></div>`:'';
@@ -258,7 +259,7 @@ function watch(sid){P.unsubs.forEach(f=>{try{f()}catch(e){}});P.unsubs=[];P.sid=
   P.unsubs.push(db.doc('stu/'+sid).onSnapshot(s=>{P.stu=s.exists?s.data():{m:{},days:{}};render();loadLogs()},e=>err('學習紀錄',e)));
   P.unsubs.push(db.doc('pcm/'+sid).onSnapshot(s=>{P.cmt=s.exists?s.data():null;render()},()=>{}));
   P.unsubs.push(db.doc('pread/'+sid).onSnapshot(s=>{P.pread=s.exists?(s.data().t||0):0},()=>{}));
-  P.unsubs.push(db.collection('pmsg').where('sid','==',sid).onSnapshot(q=>{P.msgs=q.docs.map(d=>d.data());render();markRead()},e=>err('留言板',e)));
+  P.unsubs.push(db.collection('pmsg').where('sid','==',sid).onSnapshot(q=>{P.msgs=q.docs.map(d=>d.data());render()},e=>err('留言板',e)));
 }
 function markRead(){if(P.me.role!=='parent')return;const last=Math.max(0,...P.msgs.filter(x=>x.from==='t').map(x=>x.at||0));if(last>P.pread){P.pread=last;P.db.doc('pread/'+P.sid).set({sid:P.sid,t:Date.now()}).catch(()=>{})}}
 function err(where,e){console.warn(where,e);P.errs[where]=String((e&&e.code)||e);render()}
