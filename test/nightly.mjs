@@ -51,6 +51,11 @@ for (const f of order) {
   try { vm.runInContext(readFileSync(path.join(ROOT, 'island', f), 'utf8'), ctx, { filename: f }); }
   catch (e) { fail(`題庫：${f} 載入失敗（${e.message}）`); }
 }
+// 家長專區要載入和學習島同一批題庫、同一個版本號（12/10 發現家長專區少了南一自然，南一的小孩看不到自然進度）
+const bankList = (html, pre) => new Set([...readFileSync(path.join(ROOT, html), 'utf8').matchAll(new RegExp(`<script src="${pre}((?:bank|so_maps|sc_figs)[^"]*)"`, 'g'))].map((m) => m[1]));
+const islB = bankList('island/index.html', ''), parB = bankList('parent.html', 'island/');
+const parMiss = [...islB].filter((f) => !parB.has(f)), parOld = [...parB].filter((f) => !islB.has(f));
+if (parMiss.length || parOld.length) fail(`題庫：家長專區（parent.html）載入的題庫和學習島不一樣，家長看到的進度會少科目或用舊題庫 → 學習島有、家長專區沒有：${parMiss.join('、') || '無'}；家長專區多出或版本號不同：${parOld.join('、') || '無'}`);
 let nq = 0;
 const B = ctx.window.BANK || {};
 for (const subj of Object.keys(B)) for (const pub of Object.keys(B[subj] || {})) for (const u of (B[subj][pub].units || [])) {
