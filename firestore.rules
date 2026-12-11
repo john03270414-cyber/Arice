@@ -23,6 +23,10 @@ service cloud.firestore {
     function chatOK(coll) { return coll != 'isl_chat' || (request.resource.data.get('sid', '') == mySid()
       && request.resource.data.get('f', '') == 's' && request.resource.data.get('t', 0) is string
       && request.resource.data.t.size() <= 200); }
+    // 全體聊天室：學生只能用自己的名義寫，最多 200 字；全體可讀（保留天數由前端到期過濾）
+    function gchatOK(coll) { return coll != 'isl_gchat' || (request.resource.data.get('sid', '') == mySid()
+      && request.resource.data.get('f', '') == 's' && request.resource.data.get('t', 0) is string
+      && request.resource.data.t.size() <= 200); }
     function oldMine() { return resource.data.get('_uid', '') == request.auth.uid; }
 
     // 家長可以讀：學習島設定和公告、自己小孩的學習紀錄和課輔班進度、老師評語、和老師的留言
@@ -64,10 +68,10 @@ service cloud.firestore {
         || (coll == 'isl_chat' && isStudent() && resource.data.sid == mySid())
         || parentRead(coll, id);
       allow create: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || newMine(coll)))
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && gchatOK(coll) && (ownId(id) || shared(coll) || newMine(coll)))
         || parentWrite(coll, id);
       allow update: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && gchatOK(coll) && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
         || (isParent() && coll == 'isl_pread' && id == mySid());
       allow delete: if isTeacher()
         || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && (ownId(id) || shared(coll) || oldMine()));
