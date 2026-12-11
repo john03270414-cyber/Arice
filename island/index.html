@@ -1582,12 +1582,13 @@ function walkDraw(cv,sid,t){const x=cv.getContext('2d');if(!x)return;
     x.fillStyle='#141414';x.font='900 21px sans-serif';x.fillText(b.name,b.x,b.y+82);
     if(b.subj)x.fillStyle=lock?'#5A7270':b.c,x.font='700 15px sans-serif',x.fillText(lock?'還沒開放':b.subj,b.x,b.y+104)}
   const bob=WALK.moving?Math.abs(Math.sin(t/130))*7:0;
-  x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(WALK.x,WALK.y+26,26,8,0,0,7);x.fill();
-  x.fillStyle='#2C79C9';x.strokeStyle='#141414';x.lineWidth=3;x.beginPath();x.roundRect(WALK.x-16,WALK.y-2-bob,32,30,12);x.fill();x.stroke();
-  const a=avatar(sid);const face=(typeof a.e==='string'&&a.e.length<=4&&!/</.test(a.e))?a.e:'🧒';
-  x.font='40px sans-serif';x.textAlign='center';x.textBaseline='middle';
-  x.save();x.translate(WALK.x,WALK.y-24-bob);x.scale(WALK.face,1);x.fillText(face,0,0);x.restore();
-  const st=stuById(sid);if(st){x.font='900 15px sans-serif';const w=x.measureText(st.name).width+18;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(WALK.x-w/2,WALK.y-66-bob,w,24,12);x.fill();x.stroke();x.fillStyle='#141414';x.fillText(st.name,WALK.x,WALK.y-53-bob)}x.restore()}
+  x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(WALK.x,WALK.y+28,26,8,0,0,7);x.fill();
+  /* 人物就是學生選的完整角色全身（透明去背、無白邊），走路跳動＋左右搖擺 */
+  const avCv=avatarFullCanvas(sid);
+  x.save();x.translate(WALK.x,WALK.y+28-bob);x.rotate(WALK.moving?Math.sin(t/130)*.07:Math.sin(t/620)*.02);
+  x.drawImage(avCv,-38,-96,76,96);x.restore();
+  x.strokeStyle='#141414';x.lineWidth=3;
+  const st=stuById(sid);if(st){x.font='900 15px sans-serif';const w=x.measureText(st.name).width+18;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(WALK.x-w/2,WALK.y-96-bob,w,24,12);x.fill();x.stroke();x.fillStyle='#141414';x.fillText(st.name,WALK.x,WALK.y-83-bob)}x.restore()}
 function updateWalkBtn(sid){const btn=document.getElementById('walkEnter'),b=WALK.near||WALK.nearest;if(!btn)return;
   if(b&&WALK.near){const lock=b.subj&&walkLock(sid,b.subj);btn.hidden=false;btn.dataset.go='';
     btn.textContent=lock?`🔒 ${b.name}還沒開放`:`🚪 進入${b.name}`;
@@ -1664,7 +1665,7 @@ function w3TintTex(img,hex){W3.tints=W3.tints||{};const key=hex+(img&&img.src||'
 function w3Recolor(obj,hex){obj.traverse(m=>{if(m.isMesh&&m.material&&m.material.map&&m.material.map.image){
   const tex=w3TintTex(m.material.map.image,hex);if(tex){m.material=m.material.clone();m.material.map=tex;m.material.needsUpdate=true}}})}
 function w3Sign(b,lock){const cv=document.createElement('canvas');cv.width=640;cv.height=300;const x=cv.getContext('2d');
-  x.fillStyle='rgba(255,255,255,.97)';x.strokeStyle='#22303a';x.lineWidth=12;
+  x.fillStyle='#fff3d9';x.strokeStyle='#5a3d1e';x.lineWidth=14;
   x.beginPath();x.roundRect(14,14,612,272,52);x.fill();x.stroke();
   x.fillStyle=lock?'#93a5a3':b.c;x.beginPath();x.roundRect(14,14,612,96,52);x.fill();x.fillRect(14,70,612,40);
   x.textAlign='center';x.textBaseline='middle';x.font='84px sans-serif';
@@ -1682,11 +1683,14 @@ function w3Mesh(geo,c,x,y,z,o){const m=new THREE.Mesh(geo,typeof c==='object'?c:
   m.castShadow=!(o&&o.noCast);m.receiveShadow=true;if(o&&o.ry)m.rotation.y=o.ry;if(o&&o.rx)m.rotation.x=o.rx;if(o&&o.rz)m.rotation.z=o.rz;
   if(o&&o.s)m.scale.set(o.s[0],o.s[1],o.s[2]);return m}
 function w3TextSprite(text,sub,color,scale){const cv=document.createElement('canvas');cv.width=512;cv.height=sub?192:128;const x=cv.getContext('2d');
-  x.fillStyle='rgba(255,255,255,.96)';x.strokeStyle='#22303a';x.lineWidth=10;
-  x.beginPath();x.roundRect(14,14,484,cv.height-28,42);x.fill();x.stroke();
-  x.textAlign='center';x.textBaseline='middle';x.fillStyle=color||'#22303a';
-  x.font='900 '+(text.length<=2?170:88)+'px "PingFang TC","Microsoft JhengHei",sans-serif';x.fillText(text,256,sub?66:64);
-  if(sub){x.font='700 40px "PingFang TC","Microsoft JhengHei",sans-serif';x.fillStyle='#5b6b73';x.fillText(sub,256,136)}
+  /* 透明去背：沒有白板/白邊，文字加深色描邊在任何背景都看得清 */
+  x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+  x.shadowColor='rgba(20,30,20,.45)';x.shadowBlur=10;x.shadowOffsetY=4;
+  x.font='900 '+(text.length<=2?170:88)+'px "PingFang TC","Microsoft JhengHei",sans-serif';
+  x.lineWidth=18;x.strokeStyle='rgba(34,48,58,.92)';x.strokeText(text,256,sub?66:64);
+  x.fillStyle=color||'#22303a';x.fillText(text,256,sub?66:64);
+  if(sub){x.font='700 40px "PingFang TC","Microsoft JhengHei",sans-serif';x.lineWidth=12;x.strokeText(sub,256,136);
+    x.fillStyle='#ffffff';x.fillText(sub,256,136)}
   const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
   sp.scale.set(scale||2.6,(scale||2.6)*cv.height/cv.width,1);return sp}
@@ -1843,36 +1847,102 @@ async function w3Building(b,sid){const lock=b.subj&&walkLock(sid,b.subj);
   }else{g.add(w3BuildingBox(b,sid))}
   const sign=w3Sign(b,lock);sign.position.set(0,3.75,0);g.add(sign);g.add(w3Theme(b,lock));
   g.traverse(m=>{m.userData.b=b});return g}
-function w3AvatarSprite(sid){const a=avatar(sid),st=stuById(sid);
+/* 人物全身：學生選的角色本身（頭像系統四種：x 特戰隊員上半身、a/f Q版頭、j 球衣），
+   依角色配色補相符的身體/腿/鞋，畫在同一張透明畫布上——沒有白底方框、沒有白色貼紙邊，
+   就是一個人站在島上。換頭像以代碼為 key 即時重畫。 */
+const AV_GEAR=['#6b7a45','#4f5a3a','#c2a477','#3a3d42','#858b90','#34465f','#dfe3e6'];
+const AV_SKIN=['#ffe0c4','#f6cfa8','#e3b48a','#c48d62','#8f5f3e'];
+function avShade(hex,amt){const n=parseInt(String(hex).slice(1),16);if(isNaN(n))return hex;
+  let r=n>>16,g=n>>8&255,b=n&255;
+  if(amt<0){r*=1+amt;g*=1+amt;b*=1+amt}else{r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt}
+  return `rgb(${r|0},${g|0},${b|0})`}
+function avPalette(v,a,html){
+  if(window.ARAV&&ARAV.ok(v)){const gear=AV_GEAR[parseInt(v.charAt(11),36)]||AV_GEAR[0];
+    return {main:gear,dark:avShade(gear,-.32),light:avShade(gear,.35),skin:AV_SKIN[parseInt(v.charAt(12),36)]||AV_SKIN[1],pants:avShade(gear,-.45),shoes:'#33302b'}}
+  if(v[0]==='j'){const j=JERSEY[(+v.slice(2)||0)%JERSEY.length];
+    return {main:j[2],dark:j[3],light:j[4],skin:'#f6cfa8',pants:j[3],shoes:'#ffffff'}}
+  /* 動物/搞怪：從 SVG 抓最常用的飽和色當身體色，跟頭同色系 */
+  /* 第一個填色通常就是頭/毛色（小兔是奶油白也算），身體跟著同色系 */
+  const fills=(html.match(/fill="(#[0-9A-Fa-f]{6})"/g)||[]).map(m=>m.slice(6,13).toLowerCase())
+    .filter(c=>c!=='#3b2a26'&&c!=='#ffffff');
+  const main=fills[0]||'#f3b66e';
+  return {main,dark:avShade(main,-.3),light:avShade(main,.45),skin:'#fff3e6',pants:avShade(main,-.42),shoes:avShade(main,-.55)}}
+/* 去掉頭像圖本身的白色貼紙描邊/灰影：只清跟畫布邊緣連通的近白/淺灰像素，眼睛牙齒等內部白色不動 */
+function avDewhite(cv){try{const x=cv.getContext('2d'),W=cv.width,H=cv.height,im=x.getImageData(0,0,W,H),d=im.data;
+  const clearable=i=>{const a=d[i+3];if(a<12)return true;const r=d[i],g=d[i+1],b=d[i+2];
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx>198&&(mx-mn)<26};
+  const seen=new Uint8Array(W*H),stack=[];
+  for(let px=0;px<W;px++){stack.push(px,(H-1)*W+px)}for(let py=0;py<H;py++){stack.push(py*W,py*W+W-1)}
+  while(stack.length){const p=stack.pop();if(seen[p])continue;seen[p]=1;const i=p*4;
+    if(!clearable(i))continue;d[i+3]=0;const px=p%W,py=(p/W)|0;
+    if(px>0)stack.push(p-1);if(px<W-1)stack.push(p+1);if(py>0)stack.push(p-W);if(py<H-1)stack.push(p+W)}
+  x.putImageData(im,0,0)}catch(e){}}
+let AV_FULL={key:'',cv:null};
+function avatarFullCanvas(sid,onReady){
+  const v=(S.stu[sid]||{}).av||defaultAv(sid);
+  if(AV_FULL.cv&&AV_FULL.key===v)return AV_FULL.cv;
+  const a=avatar(sid),html=typeof a.e==='string'?a.e:'',pal=avPalette(v,a,html);
   const cv=document.createElement('canvas');cv.width=512;cv.height=640;const x=cv.getContext('2d');
-  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const drawBase=()=>{x.clearRect(0,0,512,640);
-    x.fillStyle=a.c||'#D6E8FF';x.strokeStyle='#22303a';x.lineWidth=14;
-    x.beginPath();x.roundRect(56,36,400,400,110);x.fill();x.stroke();
-    x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(170,120,110,52,-.5,0,7);x.fill()};
-  const finish=()=>{/* 小身體＋腳，讓頭像像站在島上的人物，不是浮著的圖 */
-    x.fillStyle='#2c79c9';x.strokeStyle='#22303a';x.lineWidth=12;
-    x.beginPath();x.roundRect(176,428,160,128,48);x.fill();x.stroke();
-    x.fillStyle='#ffd93b';x.beginPath();x.arc(256,492,30,0,7);x.fill();x.stroke();
-    x.fillStyle='#e2503f';x.beginPath();x.roundRect(168,548,72,42,20);x.fill();x.stroke();
-    x.beginPath();x.roundRect(272,548,72,42,20);x.fill();x.stroke();tex.needsUpdate=true};
-  drawBase();
-  const html=typeof a.e==='string'?a.e:'';
+  x.lineJoin='round';x.lineCap='round';const K='#2b2118';
+  const shape=(fill,lw)=>{x.fillStyle=fill;x.fill();x.lineWidth=lw||10;x.strokeStyle=K;x.stroke()};
+  const rr=(a1,b1,w,h,r)=>{x.beginPath();x.roundRect(a1,b1,w,h,r)};
+  const ell=(cx,cy,rx,ry,rot)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,rot||0,0,7)};
+  const isX=window.ARAV&&ARAV.ok(v),isJ=v[0]==='j';
+  const drawBody=()=>{x.clearRect(0,0,512,640);
+    /* 腿＋鞋（先畫，身體/頭像疊在上面接縫藏起來） */
+    for(const d of[-1,1]){rr(256+d*62-42,452,84,128,34);shape(pal.pants);
+      rr(256+d*62-52,566,108,52,24);shape(pal.shoes);
+      x.fillStyle='rgba(255,255,255,.35)';rr(256+d*62-52,566,108,16,8);x.fill()}
+    /* 手臂（同色系袖子＋手） */
+    if(!isX)for(const d of[-1,1]){ell(256+d*122,428,34,82,d*-.3);shape(isJ?pal.skin:pal.main);
+      x.beginPath();x.arc(256+d*154,492,27,0,7);shape(isJ?pal.skin:pal.light)}
+    /* 身體 */
+    if(isX){/* 特戰隊員：延續裝備色下半身背心＋腰帶＋口袋，跟上半身同一套 */
+      rr(146,356,220,138,42);shape(pal.main);
+      rr(168,378,176,96,20);shape(pal.dark);
+      for(let i=0;i<3;i++){rr(182+i*52,412,44,52,9);shape(avShade(pal.main,-.12),7)}
+      rr(146,466,220,34,14);shape('#33302b');
+      rr(232,470,48,26,7);shape('#c9a04a',7);
+    }else if(!isJ){/* 動物/搞怪：毛色身體＋淺色肚皮 */
+      rr(150,330,212,176,72);shape(pal.main);
+      ell(256,438,66,58);shape(pal.light,7);
+      rr(150,470,212,36,16);shape(pal.dark);
+    }else{/* 球衣：短褲（球衣在頭像圖裡，疊上來） */
+      rr(162,448,188,64,24);shape(pal.pants);
+      for(const d of[-1,1]){rr(256+d*62-40,500,80,76,26);shape(pal.skin)}
+    }};
+  const drawHead=im=>{drawBody();
+    if(isJ){/* 球衣沒頭：補相符的頭（膚色＋頭髮＋臉），穿上選的球衣 */
+      x.beginPath();x.arc(256,168,96,0,7);shape(pal.skin);
+      x.beginPath();x.ellipse(256,112,98,62,0,Math.PI,0);x.quadraticCurveTo(256,150,158,112);x.closePath();shape('#2a2420');
+      for(const d of[-1,1]){x.beginPath();x.ellipse(256+d*36,176,10,14,0,0,7);x.fillStyle='#241a12';x.fill();
+        x.beginPath();x.arc(256+d*40,170,3.5,0,7);x.fillStyle='#fff';x.fill();
+        x.beginPath();x.ellipse(256+d*62,204,16,9,0,0,7);x.fillStyle='rgba(255,143,163,.65)';x.fill()}
+      x.beginPath();x.arc(256,198,22,.15*Math.PI,.85*Math.PI);x.lineWidth=8;x.strokeStyle=K;x.stroke();
+      if(im)x.drawImage(im,86,238,340,340);
+    }else if(im){
+      if(isX)x.drawImage(im,26,-6,460,460);       /* 上半身角色本體，腰以下接同套裝備 */
+      else x.drawImage(im,56,0,400,400);          /* Q版頭，身體同色系 */
+    }else{x.font='300px sans-serif';x.textAlign='center';x.textBaseline='middle';
+      x.fillText(html&&html.length<=4?html:'🧒',256,200)}
+    if(onReady)onReady()};
+  drawHead(null);
   const imgSrc=(html.match(/src="([^"]+)"/)||[])[1];
-  const svg=html.includes('<svg')?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(html):null;
-  if(imgSrc||svg){const im=new Image();im.onload=()=>{drawBase();
-      const k=Math.min(372/im.width,372/im.height),w=im.width*k,h=im.height*k;
-      x.drawImage(im,256-w/2,236-h/2,w,h);finish()};
-    im.onerror=()=>{x.font='270px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🧒',256,242);finish()};
-    im.src=imgSrc||svg}
-  else{x.font='270px sans-serif';x.textAlign='center';x.textBaseline='middle';
-    x.fillText(html&&html.length<=4?html:'🧒',256,242);finish()}
+  const svg=html.includes('<svg')?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(html.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" ')):null;
+  if(imgSrc||svg){const im=new Image();im.onload=()=>{const t=document.createElement('canvas');
+      t.width=im.naturalWidth||512;t.height=im.naturalHeight||512;
+      t.getContext('2d').drawImage(im,0,0);avDewhite(t);drawHead(t)};
+    im.onerror=()=>drawHead(null);im.src=imgSrc||svg}
+  AV_FULL={key:v,cv};return cv}
+function w3AvatarSprite(sid){const st=stuById(sid);
+  let tex=null;tex=new THREE.CanvasTexture(avatarFullCanvas(sid,()=>{if(tex)tex.needsUpdate=true}));
+  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
-  sp.scale.set(1.55,1.94,1);sp.position.y=1.28;sp.userData.avKey=(S.stu[sid]||{}).av||'';
+  sp.scale.set(1.9,2.375,1);sp.position.y=1.19;sp.userData.avKey=(S.stu[sid]||{}).av||'';
   const g=new THREE.Group();g.add(sp);
   const shadow=w3Mesh(new THREE.CircleGeometry(.52,22),new THREE.MeshBasicMaterial({color:'#1d4d33',transparent:true,opacity:.3,depthWrite:false}),0,.035,0,{rx:-Math.PI/2,noCast:true});
   shadow.receiveShadow=false;g.add(shadow);
-  if(st){const nm=w3TextSprite(st.name,'','#22303a',1.2);nm.position.set(0,2.88,0);g.add(nm)}
+  if(st){const nm=w3TextSprite(st.name,'','#ffffff',1.2);nm.position.set(0,2.62,0);g.add(nm)}
   return {g,legL:null,legR:null,armL:null,armR:null,sprite:sp}}
 function w3Player(sid){return w3AvatarSprite(sid)}
 function w3Scene(sid){W3.anim=[];const scene=new THREE.Scene();scene.background=new THREE.Color('#aee6f5');
@@ -1978,8 +2048,8 @@ function initWalk3D(sid,box){let renderer;
     const dt=Math.min(.05,(t-last)/1000);last=t;walkStep(WALK,dt);updateWalkBtn(sid);drawWalkMap();
     const wx=w3x(WALK.x),wz=w3z(WALK.y),vx=WALK.x-px,vy=WALK.y-py;px=WALK.x;py=WALK.y;
     const pl=W3.player,pt=W3.parts,bob=WALK.moving?Math.abs(Math.sin(t/115))*.16:Math.sin(t/620)*.03;
-    if(pt&&pt.sprite){const sq=WALK.moving?1+Math.sin(t/115)*.045:1;pt.sprite.scale.set(1.55*sq,1.94/Math.sqrt(sq),1)}
-    pl.position.set(wx,.72+bob,wz);
+    if(pt&&pt.sprite){const sq=WALK.moving?1+Math.sin(t/115)*.045:1;pt.sprite.scale.set(1.9*sq,2.375/Math.sqrt(sq),1);pt.sprite.material.rotation=WALK.moving?Math.sin(t/115)*.07:Math.sin(t/620)*.02}
+    pl.position.set(wx,.72+bob,wz); /* 島面高 .72：腳踩島面，影子在腳下 */
     if(Math.hypot(vx,vy)>.01){const target=Math.atan2(vx,vy);let d=target-W3.faceA;
       while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;W3.faceA+=d*Math.min(1,dt*11)}
     pl.rotation.y=W3.faceA;
