@@ -13,9 +13,9 @@
 <script src="../lib/firebase-auth-compat.js"></script>
 <script src="../lib/firebase-firestore-compat.js"></script>
 <script src="../lib/config.js?v=1794384737"></script>
-<script src="../lib/preview.js?v=1795340000"></script>
+<script src="../lib/preview.js?v=1797020000"></script>
 <script src="../lib/notify.js?v=1796410000"></script>
-<script src="../lib/shim.js?v=1796570000" data-app="island" data-prefix="isl_"></script>
+<script src="../lib/shim.js?v=1797020000" data-app="island" data-prefix="isl_"></script>
 <script src="../lib/avatar.js?v=1795260000"></script>
 <script src="qart.js?v=1795260000"></script>
 <script src="updates.js?v=1796540000"></script>
@@ -2202,7 +2202,7 @@ function vTeacher(){
   setTimeout(dokFillAll,300);
   const tabs=`<div class="tabs">${TT.filter(([k])=>k!=='week'||weekOn()).map(([k,n])=>{const u=k==='par'?parUnread():k==='chat'?kids().reduce((n,x)=>n+chatUnread(x.id),0):0;return `<button class="tab ${S.tTab===k?'on':''}" data-act="tTab" data-k="${k}">${n}${u?` <span class="pill p-bad">${u}</span>`:''}</button>`}).join('')}</div>`;
   const f={chat:tChat,live:tLive,week:tWeek,prog:tProg,weak:tWeak,ntc:tNtc,par:tPar,pts:tPts,set:tSet,try:tTry,stu:tStu}[S.tTab]||tLive;
-  return `<div class="topbar"><button class="back" data-act="lockT">🔒 鎖定並離開</button><div class="grow"><h1>老師後台</h1></div></div>${S.dbState!=='ok'?'<div class="note" style="margin-bottom:12px">這台裝置沒有連到雲端資料，只能用「試玩」。</div>':''}${tabs}${f()}`;
+  return `<div class="topbar"><button class="back" data-act="lockT">🔒 鎖定並離開</button><div class="grow"><h1>老師後台</h1></div><button class="btn sm" data-act="pvOn">${window.ARPV?'🏝️ 去選學生玩新版島':'🧪 試玩新版本（3D島）'}</button></div>${S.dbState!=='ok'?'<div class="note" style="margin-bottom:12px">這台裝置沒有連到雲端資料，只能用「試玩」。</div>':''}${tabs}${f()}`;
 }
 function tChat(){
   const last=sid=>{const L=CH.msgs.filter(x=>x.sid===sid);return L[L.length-1]};
@@ -2473,6 +2473,7 @@ const A={
       if(S.cfg&&h===S.cfg.pin){S.tOK=true;S.pinBuf='';return go('teacher')}S.pinBuf='';toast('密碼不對');return render()}
     if(S.pinBuf.length<6)S.pinBuf+=k;render()},
   lockT:()=>{S.tOK=false;S.draft=null;go('home')},
+  pvOn:()=>{try{sessionStorage.setItem('ar-pv-teacher','1');sessionStorage.removeItem('ar-pv-off')}catch(e){} if(window.ARPV)return go('home'); if(window.ARPREVIEW)ARPREVIEW.set(true)},
   tTab:e=>{S.tTab=e.dataset.k;render()},
   wkNav:e=>{S.wkOff=e.dataset.d==='0'?0:(S.wkOff||0)+(+e.dataset.d);render()},
   xmOpen:e=>{const sid=S.view.sid;const k=e.dataset.k;if(!sid||!k||S.xmPop)return;const d=stuDoc(sid);if(!((d.days||{})[k]>0))return;const x=xmData(sid);if(x.g[k]!=null)return;
