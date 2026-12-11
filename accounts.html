@@ -108,19 +108,20 @@ async function loadRoster(){
   if(A.denied.length===CFGS.length)throw {code:'兩份名單都讀不到（'+A.denied.join('；')+'）'};
   const seen={};A.roster=[];const order=((a.exists&&a.data().schoolOrder)||(b.exists&&b.data().schoolOrder)||[]);A.order=order;
   [a,b].forEach(s=>{if(s.exists)(s.data().students||[]).forEach(x=>{if(!seen[x.id]){seen[x.id]=1;A.roster.push(x)}})});
+  A.sidMax=Math.max(0,...[a,b].map(s=>s.exists?+(s.data().sidMax||0):0),...A.roster.map(x=>+((String(x.id).match(/^s(\d+)$/)||[])[1]||0)));
   A.roster.sort((x,y)=>(order.indexOf(x.school)-order.indexOf(y.school))||String(x.id).localeCompare(String(y.id),'en',{numeric:true}));
   A.schools=order.filter(s=>A.roster.some(x=>x.school===s));
   return [a,b]}
-function nextSid(){const n=Math.max(0,...A.roster.map(x=>+((String(x.id).match(/^s(\d+)$/)||[])[1]||0)));return 's'+String(n+1).padStart(2,'0')}
+function nextSid(){const n=Math.max(A.sidMax||0,...A.roster.map(x=>+((String(x.id).match(/^s(\d+)$/)||[])[1]||0)));return 's'+String(n+1).padStart(2,'0')}/* sidMax 只增不減，刪掉最大號也不重用，避免新學生繼承舊資料 */
 async function addStudent(name,school){
   const snaps=await loadRoster();const st={id:nextSid(),name,school};
-  for(let i=0;i<CFGS.length;i++){const s=snaps[i];if(!s||!s.exists)continue;const list=(s.data().students||[]).slice();list.push(st);await FS.doc(CFGS[i]).set({students:list},{merge:true})}
+  const sidMax=+st.id.slice(1);for(let i=0;i<CFGS.length;i++){const s=snaps[i];if(!s||!s.exists)continue;const list=(s.data().students||[]).slice();list.push(st);await FS.doc(CFGS[i]).set({students:list,sidMax:Math.max(sidMax,+(s.data().sidMax||0))},{merge:true})}
   await loadRoster();return st}
 async function delStudent(sid){
   if(secOf(sid))await off(sid);
   if(A.psec[sid]&&!A.psec[sid].off)await poff(sid,true);
   const snaps=await loadRoster();
-  for(let i=0;i<CFGS.length;i++){const s=snaps[i];if(!s||!s.exists)continue;const list=(s.data().students||[]).filter(x=>x.id!==sid);await FS.doc(CFGS[i]).set({students:list},{merge:true})}
+  const sidMax=Math.max(A.sidMax||0,+((String(sid).match(/^s(\d+)$/)||[])[1]||0));for(let i=0;i<CFGS.length;i++){const s=snaps[i];if(!s||!s.exists)continue;const list=(s.data().students||[]).filter(x=>x.id!==sid);await FS.doc(CFGS[i]).set({students:list,sidMax:Math.max(sidMax,+(s.data().sidMax||0))},{merge:true})}
   await loadRoster()}
 const secOf=sid=>A.secret[sid]||null;
 const active=sid=>{const s=secOf(sid);return !!(s&&!s.off&&A.login[s.code]&&A.login[s.code].sid===sid)};

@@ -397,6 +397,38 @@ html.inplay .bgm-bar{display:none}
 .isle.locked{background:linear-gradient(150deg,color-mix(in srgb,var(--sc-c) 30%,#C9D4D3),color-mix(in srgb,var(--sc-c) 18%,#93A5A3));box-shadow:none}
 .isle.locked .glyph{color:#8A9C9A}
 .isle.locked .isle-foot{font-weight:700}
+/* 版面大改第一階段（老師先試）：學習島自己的貼紙風，一屏看完五科。
+   黃底、粗黑邊、硬陰影、傾斜大卡、島嶼角色對話泡泡；保留島嶼識別與科目色，不抄參考站的吉祥物/圖/文案。
+   只在 window.ARPV 時 vStu 加 .stu-v2；學生預設舊版，關開關即回復。之後調整方向只改這一區。 */
+.stu-v2{background:linear-gradient(160deg,#FFD93B,#FFC93B);border:3px solid #141414;border-radius:30px;padding:18px;box-shadow:8px 8px 0 #141414;color:#141414}
+.stu-v2 .me{padding:16px 20px;margin-bottom:14px;border-radius:22px;border:3px solid #141414;box-shadow:6px 6px 0 #141414;transform:rotate(-.4deg)}
+.stu-v2 .me-t h1{font-size:26px}.stu-v2 .me-t p{margin:2px 0 0}
+.stu-v2 .quest{padding:12px 16px;margin-bottom:16px;border:3px solid #141414;box-shadow:5px 5px 0 #141414;transform:rotate(.4deg)}
+.stu-v2 .stu-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.stu-v2 .isles{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:4px 2px 10px}
+.stu-v2 .isle{min-height:158px;padding:14px;border-radius:22px;border:3px solid #141414;box-shadow:6px 6px 0 #141414}
+.stu-v2 .isle:nth-child(odd){transform:rotate(-1.2deg)}.stu-v2 .isle:nth-child(even){transform:rotate(1.2deg)}
+.stu-v2 .isle:hover{transform:rotate(0) translateY(-3px)}.stu-v2 .isle:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #141414}
+.stu-v2 .isle .glyph{width:48px;height:48px;font-size:23px;border-radius:14px;border:2.5px solid #141414;box-shadow:3px 3px 0 #141414}
+.stu-v2 .isle-name h3{font-size:23px;font-weight:900}
+.stu-v2 .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.stu-v2 .side .panel{border:3px solid #141414;box-shadow:5px 5px 0 #141414;border-radius:20px}
+.stu-bubble{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.stu-bubble .face{flex:none;width:58px;height:58px;display:grid;place-items:center;font-size:32px;background:#fff;border:3px solid #141414;border-radius:50%;box-shadow:4px 4px 0 #141414}
+.stu-bubble .say{position:relative;background:#fff;color:#141414;font-size:20px;font-weight:900;padding:10px 18px;border:3px solid #141414;border-radius:18px;box-shadow:4px 4px 0 #141414;transform:rotate(-.6deg)}
+@media (max-width:900px){.stu-v2 .isles{grid-template-columns:repeat(3,minmax(0,1fr))}.stu-v2 .isle{min-height:140px}}
+@media (max-width:560px){.stu-v2{padding:12px}.stu-v2 .isles{grid-template-columns:repeat(2,minmax(0,1fr))}.stu-bubble .say{font-size:17px}}
+
+/* 走動模式（老師先試）：登入後第三視角斜俯視島嶼，人物走去找科目建築。
+   只在 window.ARPV 出現；學生預設舊版，關開關即回復。舊科目卡保留在下方，不想走也能點。 */
+.walk{position:relative;margin:0 0 16px;border:3px solid #141414;border-radius:24px;overflow:hidden;box-shadow:6px 6px 0 #141414;background:#7ED3E8}
+.walk canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+.walk-hud{position:absolute;left:10px;top:10px;background:#fff;border:2.5px solid #141414;border-radius:14px;box-shadow:3px 3px 0 #141414;padding:6px 12px;font-weight:900;font-size:15px;color:#141414;pointer-events:none}
+.walk-enter{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#FFD93B;color:#141414;border:3px solid #141414;border-radius:999px;box-shadow:4px 4px 0 #141414;padding:12px 26px;font-size:19px;font-weight:900;white-space:nowrap}
+.walk-enter:active{transform:translateX(-50%) translate(2px,2px);box-shadow:2px 2px 0 #141414}
+.walk-joy{position:absolute;left:14px;bottom:14px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.35);border:2.5px solid rgba(20,20,20,.55);touch-action:none}
+.walk-joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;border:2.5px solid #141414;box-shadow:2px 2px 0 #141414;pointer-events:none}
+@media (max-width:560px){.walk-joy{width:88px;height:88px}.walk-enter{font-size:16px;padding:10px 18px}}
 .lockb{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.35);display:grid;place-items:center;font-size:20px}
 .sbanner{position:relative;overflow:hidden;border-radius:26px;padding:20px 22px;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--sc-c) 70%,#fff),var(--sc-c) 60%,color-mix(in srgb,var(--sc-c) 75%,#000));display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--sc-c) 80%,#000)}
 .sbanner .wm{position:absolute;right:90px;bottom:-40px;font-size:170px;font-weight:700;color:rgba(255,255,255,.13);line-height:1;pointer-events:none}
@@ -852,6 +884,7 @@ function render(){
   $('#tlock').hidden=(v.n==='play'||v.n==='cover'||v.n==='teacher'||v.n==='pin');{const fb=$('#fsbtn');if(fb&&!FS_APP&&(FS_IOS||document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))fb.hidden=(v.n==='play'||v.n==='cover');}
   const f={home:vHome,spin:vSPin,stu:vStu,unit:vUnit,subj:vSubj,play:vPlay,cover:vCover,result:vResult,profile:vProfile,teacher:vTeacher,pin:vPin}[v.n]||vHome;
   el.innerHTML=f(v);
+  if(window.ARPV&&v.n==='stu')initWalk(v.sid);else stopWalk();
   const inPlay=v.n==='play'&&!!S.sess;scratch();$('#scratchBtn').hidden=!inPlay;if(!inPlay){$('#scratch').hidden=true;document.body.classList.remove('scr-open')}else{const m=S.sess.subj==='數學';$('#scratchBtn').textContent=m?'✏️ 計算紙':'✏️ 草稿紙';$('#scratchTitle').textContent=m?'計算紙：在這裡算，算完再作答':'草稿紙'}
   const slot=$('#wpadSlot');if(slot){slot.appendChild(wpad().el);requestAnimationFrame(()=>WP.fit())}
   if(v.n==='play'&&S.sess&&S.sess.autoSay){S.sess.autoSay=false;say(S.sess.items[S.sess.i].it.say)}
@@ -1295,16 +1328,108 @@ function vStu(v){
     let c={new:0,learn:0,weak:0,done:0},tot=0;ss.units.forEach(u=>{const s=unitSummary(sid,subj,ss.pub,u);tot+=s.tot;for(const k in c)c[k]+=s.c[k]});
     const nd=due.filter(d=>d.f.subj===subj).length;
     return `<button class="isle z-${z}" data-act="openSubj" data-s="${subj}"><span class="wm">${SM[subj].g}</span><div class="isle-top"><span class="glyph">${SM[subj].g}</span>${ring(tot?c.done/tot:0)}</div><div class="isle-name"><h3>${subj}</h3><small>${esc(ss.pub)}版・開放 ${ss.units.length} 課</small></div><div class="isle-foot"><span>已學會 ${c.done}/${tot}</span>${c.weak?`<span class="warnb">要加油 ${c.weak}</span>`:''}${nd?`<span class="warnb">複習 ${nd}</span>`:''}<span class="go">出發 ›</span></div></button>`}).join('');
-  return `<section class="me">
+  return `<div class="${window.ARPV?'stu-v2':''}"><section class="me">
     <div class="me-l"><button class="me-av" style="--av:${a.c}" data-act="avOpen" aria-label="換頭像">${a.e}<em>換</em></button><div class="me-t"><div class="eyebrow">${dateLabel()}・${esc(st.school)}</div><h1>${XMAS?'🎄 聖誕快樂':greet()}，${esc(st.name)}！</h1><p>今天想先去哪一座島？</p></div></div>
     <div class="me-stats"><div><b>🔥 ${sk}</b><span>連續天數</span></div><div><b>✅ ${mc}</b><span>已學會題數</span></div><div><b>📝 ${wk}</b><span>本週做題</span></div></div>
     <div class="me-act"><button class="btn light" data-act="profile" data-id="${esc(sid)}">📒 我的學習檔案</button>${updList().length?`<button class="btn light" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}<button class="btn ghostw" data-act="home">換人</button></div>
   </section>
+  ${window.ARPV?'<div class="stu-bubble"><span class="face" aria-hidden="true">🏝️</span><span class="say">在島上走走，走到想練的科目門口吧！</span></div>'+walkHTML(sid):''}
   ${noticeHTML(st.school)}${XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
   ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，隔一段時間再答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
-  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}`;
+  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}</div>`;
 }
+
+/* ---------- 走動模式（老師先試原型）：斜俯視島嶼、人物走動找科目 ----------
+   資料/登入/點數完全不動；進入建築接回既有 openSubj 流程，離開科目頁回學生首頁即回島上。
+   下一階段可加：NPC、每日任務點、裝飾與季節換裝。 */
+const WALK_B=[
+ {subj:'國語',name:'國語書屋',g:'語',c:'#D2503F',x:185,y:175},
+ {subj:'數學',name:'數學工坊',g:'數',c:'#2C79C9',x:500,y:150},
+ {subj:'英語',name:'英語小屋',g:'英',c:'#7656BE',x:815,y:175},
+ {subj:'社會',name:'社會博物館',g:'社',c:'#B98000',x:245,y:435},
+ {subj:'自然',name:'自然實驗室',g:'自',c:'#2A9550',x:755,y:435},
+ {fac:'lb',name:'學習之星',g:'★',c:'#E08A00',x:500,y:475},
+ {fac:'profile',name:'我的檔案',g:'檔',c:'#0E7C77',x:340,y:330}];
+const WALK={x:380,y:560,tx:null,ty:null,joy:{x:0,y:0},keys:{},near:null,raf:0,sid:null,face:1,moving:false,t0:0};
+function walkHTML(sid){return `<section class="walk" aria-label="島上走動：走到科目建築門口，點進入開始練習">
+  <canvas id="walkCv" width="1000" height="620"></canvas>
+  <div class="walk-hud">🚶 點地圖走過去，或用左下搖桿／WASD</div>
+  <div class="walk-joy" id="walkJoy" aria-hidden="true"><i></i></div>
+  <button class="walk-enter" id="walkEnter" data-act="walkEnter" hidden></button></section>`}
+function walkLock(sid,subj){try{return subjState(sid,subj).lock||''}catch(e){return ''}}
+function walkClamp(w){const dx=(w.x-500)/455,dy=(w.y-315)/275,d=dx*dx+dy*dy;if(d>1){const k=1/Math.sqrt(d);w.x=500+(w.x-500)*k;w.y=315+(w.y-315)*k}
+  for(const b of WALK_B){const hw=70,top=b.y-24,bot=b.y+52;if(Math.abs(w.x-b.x)<hw&&w.y>top&&w.y<bot){
+    const pl=w.x-(b.x-hw),pr=(b.x+hw)-w.x,pt=w.y-top,pb=bot-w.y,m=Math.min(pl,pr,pt,pb);
+    if(m===pl)w.x=b.x-hw;else if(m===pr)w.x=b.x+hw;else if(m===pt)w.y=top;else w.y=bot}}return w}
+function walkNear(w){let best=null,bd=1e9;for(const b of WALK_B){const d=Math.hypot(w.x-b.x,w.y-(b.y+62));if(d<bd){bd=d;best=b}}return bd<95?best:null}
+function walkStep(w,dt){let vx=w.joy.x,vy=w.joy.y;
+  if(w.keys.left)vx-=1;if(w.keys.right)vx+=1;if(w.keys.up)vy-=1;if(w.keys.down)vy+=1;
+  if(!vx&&!vy&&w.tx!=null){const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);if(d<6){w.tx=w.ty=null}else{vx=dx/d;vy=dy/d}}
+  const m=Math.hypot(vx,vy);w.moving=m>0.05;
+  if(w.moving){const sp=265*dt/Math.max(1,m);w.x+=vx*sp;w.y+=vy*sp;if(vx)w.face=vx>0?1:-1;walkClamp(w)}
+  w.near=walkNear(w);return w}
+function walkDraw(cv,sid,t){const x=cv.getContext('2d');if(!x)return;
+  const sea=x.createLinearGradient(0,0,0,620);sea.addColorStop(0,'#8FE0F2');sea.addColorStop(1,'#3FA8CF');x.fillStyle=sea;x.fillRect(0,0,1000,620);
+  x.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<26;i++){const wx=(i*173)%1000,wy=(i*97)%620;x.beginPath();x.ellipse(wx,wy,26,5,0,0,7);x.fill()}
+  x.fillStyle='#F2D492';x.beginPath();x.ellipse(500,322,478,292,0,0,7);x.fill();
+  x.fillStyle='#8FD07A';x.beginPath();x.ellipse(500,312,455,272,0,0,7);x.fill();
+  x.fillStyle='#7CC468';x.beginPath();x.ellipse(500,300,400,225,0,0,7);x.fill();
+  x.strokeStyle='#EAD9A8';x.lineWidth=30;x.lineCap='round';
+  x.beginPath();x.moveTo(500,560);x.lineTo(500,395);x.stroke();
+  x.beginPath();x.moveTo(245,500);x.quadraticCurveTo(500,420,755,500);x.stroke();
+  x.beginPath();x.moveTo(185,245);x.quadraticCurveTo(500,300,815,245);x.stroke();
+  x.beginPath();x.moveTo(500,395);x.lineTo(500,225);x.stroke();
+  const trees=[[110,320],[880,330],[350,110],[660,105],[120,500],[885,505],[390,540],[620,545],[90,180],[915,180]];
+  for(const[tx,ty]of trees){x.fillStyle='#8A5A33';x.fillRect(tx-4,ty,8,20);x.fillStyle='#2E8B57';x.beginPath();x.arc(tx,ty-12,24,0,7);x.fill();x.fillStyle='#3FA96B';x.beginPath();x.arc(tx-12,ty-2,16,0,7);x.fill()}
+  const sorted=[...WALK_B].sort((a,b)=>a.y-b.y);
+  for(const b of sorted){const lock=b.subj&&walkLock(sid,b.subj);const near=WALK.near===b;
+    x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(b.x,b.y+58,78,15,0,0,7);x.fill();
+    x.fillStyle=lock?'#C9D4D3':'#FFF7E8';x.strokeStyle='#141414';x.lineWidth=near?5:3.5;
+    x.beginPath();x.roundRect(b.x-66,b.y-28,132,86,12);x.fill();x.stroke();
+    x.fillStyle=lock?'#93A5A3':b.c;x.beginPath();x.moveTo(b.x-78,b.y-24);x.lineTo(b.x,b.y-82);x.lineTo(b.x+78,b.y-24);x.closePath();x.fill();x.stroke();
+    x.fillStyle='#7A4A21';x.beginPath();x.roundRect(b.x-17,b.y+12,34,46,8);x.fill();x.stroke();
+    x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y-38,21,0,7);x.fill();x.stroke();
+    x.fillStyle=lock?'#8A9C9A':b.c;x.font='900 24px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(lock?'🔒':b.g,b.x,b.y-37);
+    x.fillStyle='#141414';x.font='900 21px sans-serif';x.fillText(b.name,b.x,b.y+82);
+    if(b.subj)x.fillStyle=lock?'#5A7270':b.c,x.font='700 15px sans-serif',x.fillText(lock?'還沒開放':b.subj,b.x,b.y+104)}
+  const bob=WALK.moving?Math.abs(Math.sin(t/130))*7:0;
+  x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(WALK.x,WALK.y+26,26,8,0,0,7);x.fill();
+  x.fillStyle='#2C79C9';x.strokeStyle='#141414';x.lineWidth=3;x.beginPath();x.roundRect(WALK.x-16,WALK.y-2-bob,32,30,12);x.fill();x.stroke();
+  const a=avatar(sid);const face=(typeof a.e==='string'&&a.e.length<=4&&!/</.test(a.e))?a.e:'🧒';
+  x.font='40px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.save();x.translate(WALK.x,WALK.y-24-bob);x.scale(WALK.face,1);x.fillText(face,0,0);x.restore();
+  const st=stuById(sid);if(st){x.font='900 15px sans-serif';const w=x.measureText(st.name).width+18;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(WALK.x-w/2,WALK.y-66-bob,w,24,12);x.fill();x.stroke();x.fillStyle='#141414';x.fillText(st.name,WALK.x,WALK.y-53-bob)}}
+function stopWalk(){if(WALK.raf)cancelAnimationFrame(WALK.raf);WALK.raf=0;WALK.keys={};WALK.joy={x:0,y:0}}
+function initWalk(sid){const cv=document.getElementById('walkCv');if(!cv)return;stopWalk();
+  if(WALK.sid!==sid){WALK.sid=sid;WALK.x=380;WALK.y=560;WALK.tx=WALK.ty=null}
+  const toWorld=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*620}};
+  cv.onpointerdown=e=>{const p=toWorld(e);const b=WALK_B.find(b=>Math.abs(p.x-b.x)<80&&p.y>b.y-90&&p.y<b.y+70);
+    if(b){WALK.tx=b.x;WALK.ty=b.y+72}else{WALK.tx=p.x;WALK.ty=p.y}try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+  cv.onpointermove=e=>{if(e.buttons&&e.pointerType!=='mouse'){const p=toWorld(e);WALK.tx=p.x;WALK.ty=p.y}};
+  const joy=document.getElementById('walkJoy'),knob=joy&&joy.firstElementChild;
+  if(joy){const setJoy=e=>{const r=joy.getBoundingClientRect();let dx=(e.clientX-(r.left+r.width/2))/(r.width/2),dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+      const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}WALK.joy={x:dx,y:dy};WALK.tx=WALK.ty=null;if(knob)knob.style.transform=`translate(${dx*30}px,${dy*30}px)`};
+    joy.onpointerdown=e=>{setJoy(e);try{joy.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()};
+    joy.onpointermove=e=>{if(e.buttons)setJoy(e)};
+    const end=()=>{WALK.joy={x:0,y:0};if(knob)knob.style.transform=''};
+    joy.onpointerup=end;joy.onpointercancel=end}
+  let last=performance.now();
+  const loop=t=>{if(!document.getElementById('walkCv')){WALK.raf=0;return}
+    const dt=Math.min(.05,(t-last)/1000);last=t;walkStep(WALK,dt);walkDraw(cv,sid,t);
+    const btn=document.getElementById('walkEnter'),b=WALK.near;
+    if(btn){if(b){const lock=b.subj&&walkLock(sid,b.subj);
+        btn.hidden=false;btn.textContent=lock?`🔒 ${b.name}還沒開放`:`🚪 進入${b.name}`;
+        btn.dataset.s=b.subj||'';btn.dataset.f=b.fac||'';btn.dataset.m=lock||''}
+      else btn.hidden=true}
+    WALK.raf=requestAnimationFrame(loop)};
+  WALK.raf=requestAnimationFrame(loop)}
+document.addEventListener('keydown',e=>{if(!window.ARPV||S.view.n!=='stu'||!document.getElementById('walkCv'))return;
+  const k=e.key.toLowerCase();const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
+  if(map[k]){WALK.keys[map[k]]=true;WALK.tx=WALK.ty=null;e.preventDefault()}
+  if((k==='enter'||k===' ')&&WALK.near){e.preventDefault();A.walkEnter({dataset:{s:WALK.near.subj||'',f:WALK.near.fac||'',m:(WALK.near.subj&&walkLock(S.view.sid,WALK.near.subj))||''}})}});
+document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};if(map[k])WALK.keys[map[k]]=false});
+
 /* ---------- subject page ---------- */
 const shortName=n=>String(n).replace(/^第\s*\d+\s*(單元|課)\s*/,'');
 function vSubj(v){
@@ -1374,8 +1499,9 @@ function vCover(){
 /* 英語練習的出題順序（老師 12/7 要的，當天上線）：單字拼法 → 聽發音 → 句子選填 → 句子重組；同一種題目裡還是隨機 */
 const EN_ORD={spell:0,listen:1,mc:2,tiles:3};
 const enOrder=(subj,L)=>subj==='英語'?L.sort((a,b)=>(EN_ORD[a.it.type]??9)-(EN_ORD[b.it.type]??9)):L;
+const enOrderMixed=L=>{const en=L.filter(w=>w.subj==='英語').sort((a,b)=>(EN_ORD[a.it.type]??9)-(EN_ORD[b.it.type]??9));let i=0;return L.map(w=>w.subj==='英語'?en[i++]:w)};
 function pickPractice(sid,subj,pub,un){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return 1+Math.random();return 3+Math.random()};return enOrder(subj,shuffle(un.items.map(it=>wrap(subj,pub,un,it,m)).sort((a,b)=>sc(a)-sc(b)).slice(0,10)))}
-function pickGame(sid,subj,pub,un,g){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return Math.random();return 2+Math.random()};let a=gameItemsLoose(un,g).map(it=>wrap(subj,pub,un,it,m)).sort((x,y)=>sc(x)-sc(y)).slice(0,g.board?12:10);return shuffle(a)}
+function pickGame(sid,subj,pub,un,g){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return Math.random();return 2+Math.random()};let a=gameItemsLoose(un,g).map(it=>wrap(subj,pub,un,it,m)).sort((x,y)=>sc(x)-sc(y)).slice(0,g.board?12:10);return enOrder(subj,shuffle(a))}
 
 /* ---------- question state & renderers ---------- */
 function initQ(it){
@@ -1561,7 +1687,11 @@ function record(s,w,r){
   const d=stuDoc(s.sid);d.m=d.m||{};const m=d.m[w.qid]||{n:0,w:0,ok:0};const now=Date.now();
   m.n++;m.last=now;
   /* 防連刷背答案（老師 12/8）：第二次答對要和上一次算數的答對隔 20 分鐘以上才算；學生有時只有上課那天用，所以不用隔天 */
-  if(r.ok){if(!m.ok||now-(m.okt||0)>=OK_GAP){m.ok=(m.ok||0)+1;m.okt=now}m.due=m.ok>=2?0:(m.w?now+3*DAY:0)}else{m.w++;m.ok=0;m.due=nextDay(now);m.lw=now;m.la=String(r.ans).slice(0,120)}
+  if(r.ok){const counted=!m.ok||now-(m.okt||0)>=OK_GAP;
+    if(counted){m.ok=(m.ok||0)+1;m.okt=now;m.due=m.ok>=2?0:(m.w?now+OK_GAP:0)}
+    else{/* 未滿 20 分鐘不計第二次，也不把複習推遠：時間到就回來 */const ready=(m.okt||0)+OK_GAP;if(m.w&&(!m.due||m.due>ready))m.due=ready;
+      if(s.fb)s.fb.note='這題答對了！再隔 '+Math.max(1,Math.ceil((ready-now)/60e3))+' 分鐘答對一次，才算學會。先去練別題，等一下再回來。'}}
+  else{m.w++;m.ok=0;m.due=nextDay(now);m.lw=now;m.la=String(r.ans).slice(0,120)}
   d.m[w.qid]=m;d.days=d.days||{};const dk=ymd(),prev=d.days[dk]||0;d.days[dk]=prev+1;
   /* 每天答對幾題（學習之星的正確率用）：當天已經有舊紀錄、還沒補算的，先不記，等 dokFill 從作答紀錄補 */
   d.dok=d.dok||{};if(d.dok[dk]!=null||!prev)d.dok[dk]=(d.dok[dk]||0)+(r.ok?1:0);S.stu[s.sid]=d;saveStu(s.sid,1);
@@ -1885,6 +2015,10 @@ const A={
   backStu:()=>go('stu',{sid:S.view.sid}),
   lockedSubj:e=>toast(e.dataset.m==='題目準備中'?'這科的題目還在準備，做好就會打開':e.dataset.m==='老師還沒開放'?'老師還沒開放這一科':'老師還沒設定你學校的版本'),
   openSubj:e=>{SFX.tap();go('subj',{sid:S.view.sid,subj:e.dataset.s})},
+  walkEnter:e=>{const sid=S.view.sid;if(e.dataset.m)return toast(e.dataset.m==='題目準備中'?'這科的題目還在準備，做好就會打開':e.dataset.m==='老師還沒開放'?'老師還沒開放這一科':'老師還沒設定你學校的版本');
+    if(e.dataset.s){SFX.tap();return go('subj',{sid,subj:e.dataset.s})}
+    if(e.dataset.f==='profile')return go('profile',{sid});
+    if(e.dataset.f==='lb'){const el=document.querySelector('.side');if(el)el.scrollIntoView({behavior:'smooth'});return toast('學習之星在下面喔')}},
   openUnit:e=>{SFX.tap();go('unit',{sid:S.view.sid,subj:S.view.subj,uid:e.dataset.u})},
   backSubj:()=>go('subj',{sid:S.view.sid,subj:S.view.subj}),
   lockedUnit:()=>toast('老師還沒開放這個單元'),
@@ -1898,7 +2032,7 @@ const A={
   soTab:e=>{SFX.tap();S.soTab=e.dataset.k;render()},
   soPlay:()=>{SFX.tap();const el=document.getElementById('soTL');if(el){el.classList.remove('play');void el.offsetWidth;el.classList.add('play')}},
   startGame:e=>{const {sid,subj}=S.view;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===e.dataset.u);const g=GAMES[subj].find(x=>x.k===e.dataset.g);newSession({sid,subj,pub,uid:un.id,mode:'game',game:g,lives:3,items:pickGame(sid,subj,pub,un,g),back:{n:'unit',sid,subj,uid:un.id}})},
-  startReview:e=>{const sid=e.dataset.id;const due=shuffle(dueList(sid)).slice(0,10);if(!due.length)return toast('沒有要複習的題目');const m=stuDoc(sid).m;const items=due.map(d=>wrap(d.f.subj,d.f.pub,d.f.unit,d.f.it,m));newSession({sid,subj:items[0].subj,pub:items[0].pub,uid:items[0].uid,mode:'review',items,back:{n:'stu',sid}})},
+  startReview:e=>{const sid=e.dataset.id;const due=shuffle(dueList(sid)).slice(0,10);if(!due.length)return toast('沒有要複習的題目');const m=stuDoc(sid).m;const items=enOrderMixed(due.map(d=>wrap(d.f.subj,d.f.pub,d.f.unit,d.f.it,m)));newSession({sid,subj:items[0].subj,pub:items[0].pub,uid:items[0].uid,mode:'review',items,back:{n:'stu',sid}})},
   pick:e=>{const s=S.sess;if(s.phase!=='q')return;s.qs.pick=+e.dataset.i;answer()},
   errPick:e=>{const s=S.sess;if(s.phase!=='q')return;s.qs.pick=+e.dataset.i;answer()},
   say:()=>say(S.sess.items[S.sess.i].it.say),
@@ -1969,7 +2103,7 @@ const A={
   saveCfg:async()=>{if(S.cfgState!=='ok'&&S.cfgState!=='empty')return toast('還沒讀到雲端的設定，現在存會蓋掉原本的資料。請重新整理再試');const d=ensureDraft();if(!d.students.length&&students().length&&!confirm('這樣存會把學生名單全部清空，確定嗎？'))return;if(d.students.some(s=>!s.name.trim()))return toast('有學生沒填名字');d.students.forEach(s=>s.name=s.name.trim());const c=Object.assign({},d,{pin:(S.cfg&&S.cfg.pin)||d.pin||null});try{await S.db.doc('cfg/main').set(c);S.cfg=JSON.parse(JSON.stringify(c));S.draft=null;toast('設定已儲存');render()}catch(err){toast('存不進去：'+(err&&err.code||'請再試一次'))}},
   changePin:()=>{S.pinBuf='';S.pinMode='set';go('pin')},
   tryPick:e=>{S.tryPick[e.dataset.f]=e.dataset.v;if(e.dataset.f==='subj'){S.tryPick.pub=null;S.tryPick.uid=null}if(e.dataset.f==='pub')S.tryPick.uid=null;render()},
-  tryStart:e=>{const P=S.tryPick;const un=unitsOf(P.subj,P.pub).find(u=>u.id===P.uid);const k=e.dataset.g;const g=k?GAMES[P.subj].find(x=>x.k===k):null;const items=shuffle((g?gameItemsLoose(un,g):un.items).map(it=>wrap(P.subj,P.pub,un,it))).slice(0,g&&g.board?12:10);newSession({sid:null,trial:true,demo:P.pub==='示範',subj:P.subj,pub:P.pub,uid:un.id,mode:g?'game':'practice',game:g,lives:g?3:null,items,back:{n:'teacher'}})}
+  tryStart:e=>{const P=S.tryPick;const un=unitsOf(P.subj,P.pub).find(u=>u.id===P.uid);const k=e.dataset.g;const g=k?GAMES[P.subj].find(x=>x.k===k):null;const items=enOrder(P.subj,shuffle((g?gameItemsLoose(un,g):un.items).map(it=>wrap(P.subj,P.pub,un,it))).slice(0,g&&g.board?12:10));newSession({sid:null,trial:true,demo:P.pub==='示範',subj:P.subj,pub:P.pub,uid:un.id,mode:g?'game':'practice',game:g,lives:g?3:null,items,back:{n:'teacher'}})}
 };
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.xm-town .tw')){e.preventDefault();e.target.closest('.tw').dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el)}});

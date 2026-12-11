@@ -166,7 +166,7 @@ window.addEventListener('DOMContentLoaded',function(){
 <script>
 (function(){
   var ON=true;  // 使用者要求 12/3 起直接上線
-  var ua=navigator.userAgent,ios=/iPhone|iPod/.test(ua),droid=/Android/.test(ua);
+  var ua=navigator.userAgent,ipad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),ios=/iPhone|iPod/.test(ua)||ipad,droid=/Android/.test(ua);
   var app=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
   if(app||!ON||!(ios||droid)||ls('ar-a2hs')==='1')return;
@@ -175,12 +175,12 @@ window.addEventListener('DOMContentLoaded',function(){
   var close=function(){o.remove()};
   var ask=function(){
     o.innerHTML='<div class="bx"><img src="icon-192.png" alt=""><h2>Arice 放到主畫面了嗎？</h2>'
-      +'<p>放到手機主畫面以後，點圖示就能直接打開，不用每次都掃 QR code。</p>'
+      +'<p>放到主畫面以後，點圖示就能直接打開，不用每次都掃 QR code。</p>'
       +'<button type="button" class="go" data-a="how">還沒，教我怎麼放</button>'
       +'<button type="button" data-a="done">已經放好了</button>'
       +'<button type="button" data-a="later">下次再說</button></div>'};
   var how=function(){
-    o.innerHTML='<div class="bx"><h2>'+(ios?'iPhone':'安卓手機')+' 這樣放</h2>'
+    o.innerHTML='<div class="bx"><h2>'+(ipad?'iPad':ios?'iPhone':'安卓手機')+' 這樣放</h2>'
       +'<video src="help/a2hs_'+(ios?'iphone':'android')+'.mp4?v=1" controls playsinline autoplay></video>'
       +'<button type="button" class="go" data-a="later">看完了</button></div>';
     var v=o.querySelector('video');if(v&&v.play)v.play().catch(function(){})};
