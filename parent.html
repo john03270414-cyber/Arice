@@ -174,9 +174,10 @@ function presetRange(k){const t=new Date();t.setHours(0,0,0,0);const today=t.get
   return [today-29*DAY,today]}
 const PRESETS=[['week','本週'],['lastweek','上週'],['month','本月'],['lastmonth','上個月'],['d30','近 30 天']];
 function rangeDays(){const [a,b]=P.range;const out=[];for(let t=a;t<=b+1;t+=DAY){const k=ymd(t);if(!out.includes(k))out.push(k)}return out}
-async function loadLogs(){const d=(P.stu&&P.stu.days)||{};const need=rangeDays().filter(k=>d[k]&&!P.logs[k]);
-  if(!need.length)return;P.loading=true;render();
-  await Promise.all(need.map(k=>P.db.doc('log/'+P.sid+'_'+k).get().then(s=>{P.logs[k]=s.exists?s.data():{a:[]}}).catch(()=>{P.logs[k]={a:[],err:1}})));
+async function loadLogs(){const sid=P.sid;const d=(P.stu&&P.stu.days)||{};const need=rangeDays().filter(k=>d[k]&&!P.logs[k]);
+  if(!need.length||!sid)return;P.loading=true;render();
+  await Promise.all(need.map(k=>P.db.doc('log/'+sid+'_'+k).get().then(s=>{if(P.sid===sid)P.logs[k]=s.exists?s.data():{a:[]}}).catch(()=>{if(P.sid===sid)P.logs[k]={a:[],err:1}})));
+  if(P.sid!==sid)return;/* 已切換學生：舊學生的紀錄不寫入新畫面 */
   P.loading=false;render()}
 /* ---- 畫面 ---- */
 /* 家長正在留言框打字時先不重畫：整頁重畫會把手機鍵盤收起來、打斷注音選字（和學習島老師回覆框同樣的做法）。離開留言框後再補畫 */

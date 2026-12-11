@@ -397,6 +397,27 @@ html.inplay .bgm-bar{display:none}
 .isle.locked{background:linear-gradient(150deg,color-mix(in srgb,var(--sc-c) 30%,#C9D4D3),color-mix(in srgb,var(--sc-c) 18%,#93A5A3));box-shadow:none}
 .isle.locked .glyph{color:#8A9C9A}
 .isle.locked .isle-foot{font-weight:700}
+/* 版面大改第一階段（老師先試）：學習島自己的貼紙風，一屏看完五科。
+   黃底、粗黑邊、硬陰影、傾斜大卡、島嶼角色對話泡泡；保留島嶼識別與科目色，不抄參考站的吉祥物/圖/文案。
+   只在 window.ARPV 時 vStu 加 .stu-v2；學生預設舊版，關開關即回復。之後調整方向只改這一區。 */
+.stu-v2{background:linear-gradient(160deg,#FFD93B,#FFC93B);border:3px solid #141414;border-radius:30px;padding:18px;box-shadow:8px 8px 0 #141414;color:#141414}
+.stu-v2 .me{padding:16px 20px;margin-bottom:14px;border-radius:22px;border:3px solid #141414;box-shadow:6px 6px 0 #141414;transform:rotate(-.4deg)}
+.stu-v2 .me-t h1{font-size:26px}.stu-v2 .me-t p{margin:2px 0 0}
+.stu-v2 .quest{padding:12px 16px;margin-bottom:16px;border:3px solid #141414;box-shadow:5px 5px 0 #141414;transform:rotate(.4deg)}
+.stu-v2 .stu-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.stu-v2 .isles{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:4px 2px 10px}
+.stu-v2 .isle{min-height:158px;padding:14px;border-radius:22px;border:3px solid #141414;box-shadow:6px 6px 0 #141414}
+.stu-v2 .isle:nth-child(odd){transform:rotate(-1.2deg)}.stu-v2 .isle:nth-child(even){transform:rotate(1.2deg)}
+.stu-v2 .isle:hover{transform:rotate(0) translateY(-3px)}.stu-v2 .isle:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #141414}
+.stu-v2 .isle .glyph{width:48px;height:48px;font-size:23px;border-radius:14px;border:2.5px solid #141414;box-shadow:3px 3px 0 #141414}
+.stu-v2 .isle-name h3{font-size:23px;font-weight:900}
+.stu-v2 .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.stu-v2 .side .panel{border:3px solid #141414;box-shadow:5px 5px 0 #141414;border-radius:20px}
+.stu-bubble{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.stu-bubble .face{flex:none;width:58px;height:58px;display:grid;place-items:center;font-size:32px;background:#fff;border:3px solid #141414;border-radius:50%;box-shadow:4px 4px 0 #141414}
+.stu-bubble .say{position:relative;background:#fff;color:#141414;font-size:20px;font-weight:900;padding:10px 18px;border:3px solid #141414;border-radius:18px;box-shadow:4px 4px 0 #141414;transform:rotate(-.6deg)}
+@media (max-width:900px){.stu-v2 .isles{grid-template-columns:repeat(3,minmax(0,1fr))}.stu-v2 .isle{min-height:140px}}
+@media (max-width:560px){.stu-v2{padding:12px}.stu-v2 .isles{grid-template-columns:repeat(2,minmax(0,1fr))}.stu-bubble .say{font-size:17px}}
 .lockb{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.35);display:grid;place-items:center;font-size:20px}
 .sbanner{position:relative;overflow:hidden;border-radius:26px;padding:20px 22px;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--sc-c) 70%,#fff),var(--sc-c) 60%,color-mix(in srgb,var(--sc-c) 75%,#000));display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--sc-c) 80%,#000)}
 .sbanner .wm{position:absolute;right:90px;bottom:-40px;font-size:170px;font-weight:700;color:rgba(255,255,255,.13);line-height:1;pointer-events:none}
@@ -1295,15 +1316,16 @@ function vStu(v){
     let c={new:0,learn:0,weak:0,done:0},tot=0;ss.units.forEach(u=>{const s=unitSummary(sid,subj,ss.pub,u);tot+=s.tot;for(const k in c)c[k]+=s.c[k]});
     const nd=due.filter(d=>d.f.subj===subj).length;
     return `<button class="isle z-${z}" data-act="openSubj" data-s="${subj}"><span class="wm">${SM[subj].g}</span><div class="isle-top"><span class="glyph">${SM[subj].g}</span>${ring(tot?c.done/tot:0)}</div><div class="isle-name"><h3>${subj}</h3><small>${esc(ss.pub)}版・開放 ${ss.units.length} 課</small></div><div class="isle-foot"><span>已學會 ${c.done}/${tot}</span>${c.weak?`<span class="warnb">要加油 ${c.weak}</span>`:''}${nd?`<span class="warnb">複習 ${nd}</span>`:''}<span class="go">出發 ›</span></div></button>`}).join('');
-  return `<section class="me">
+  return `<div class="${window.ARPV?'stu-v2':''}"><section class="me">
     <div class="me-l"><button class="me-av" style="--av:${a.c}" data-act="avOpen" aria-label="換頭像">${a.e}<em>換</em></button><div class="me-t"><div class="eyebrow">${dateLabel()}・${esc(st.school)}</div><h1>${XMAS?'🎄 聖誕快樂':greet()}，${esc(st.name)}！</h1><p>今天想先去哪一座島？</p></div></div>
     <div class="me-stats"><div><b>🔥 ${sk}</b><span>連續天數</span></div><div><b>✅ ${mc}</b><span>已學會題數</span></div><div><b>📝 ${wk}</b><span>本週做題</span></div></div>
     <div class="me-act"><button class="btn light" data-act="profile" data-id="${esc(sid)}">📒 我的學習檔案</button>${updList().length?`<button class="btn light" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}<button class="btn ghostw" data-act="home">換人</button></div>
   </section>
+  ${window.ARPV?'<div class="stu-bubble"><span class="face" aria-hidden="true">🏝️</span><span class="say">今天練哪一科？點一座島出發！</span></div>':''}
   ${noticeHTML(st.school)}${XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
   ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，隔一段時間再答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
-  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}`;
+  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}</div>`;
 }
 /* ---------- subject page ---------- */
 const shortName=n=>String(n).replace(/^第\s*\d+\s*(單元|課)\s*/,'');
@@ -1374,8 +1396,9 @@ function vCover(){
 /* 英語練習的出題順序（老師 12/7 要的，當天上線）：單字拼法 → 聽發音 → 句子選填 → 句子重組；同一種題目裡還是隨機 */
 const EN_ORD={spell:0,listen:1,mc:2,tiles:3};
 const enOrder=(subj,L)=>subj==='英語'?L.sort((a,b)=>(EN_ORD[a.it.type]??9)-(EN_ORD[b.it.type]??9)):L;
+const enOrderMixed=L=>{const en=L.filter(w=>w.subj==='英語').sort((a,b)=>(EN_ORD[a.it.type]??9)-(EN_ORD[b.it.type]??9));let i=0;return L.map(w=>w.subj==='英語'?en[i++]:w)};
 function pickPractice(sid,subj,pub,un){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return 1+Math.random();return 3+Math.random()};return enOrder(subj,shuffle(un.items.map(it=>wrap(subj,pub,un,it,m)).sort((a,b)=>sc(a)-sc(b)).slice(0,10)))}
-function pickGame(sid,subj,pub,un,g){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return Math.random();return 2+Math.random()};let a=gameItemsLoose(un,g).map(it=>wrap(subj,pub,un,it,m)).sort((x,y)=>sc(x)-sc(y)).slice(0,g.board?12:10);return shuffle(a)}
+function pickGame(sid,subj,pub,un,g){const m=stuDoc(sid).m||{};const sc=w=>{const r=m[w.qid];if(!r)return Math.random();if((r.ok||0)<2)return Math.random();return 2+Math.random()};let a=gameItemsLoose(un,g).map(it=>wrap(subj,pub,un,it,m)).sort((x,y)=>sc(x)-sc(y)).slice(0,g.board?12:10);return enOrder(subj,shuffle(a))}
 
 /* ---------- question state & renderers ---------- */
 function initQ(it){
@@ -1561,7 +1584,11 @@ function record(s,w,r){
   const d=stuDoc(s.sid);d.m=d.m||{};const m=d.m[w.qid]||{n:0,w:0,ok:0};const now=Date.now();
   m.n++;m.last=now;
   /* 防連刷背答案（老師 12/8）：第二次答對要和上一次算數的答對隔 20 分鐘以上才算；學生有時只有上課那天用，所以不用隔天 */
-  if(r.ok){if(!m.ok||now-(m.okt||0)>=OK_GAP){m.ok=(m.ok||0)+1;m.okt=now}m.due=m.ok>=2?0:(m.w?now+3*DAY:0)}else{m.w++;m.ok=0;m.due=nextDay(now);m.lw=now;m.la=String(r.ans).slice(0,120)}
+  if(r.ok){const counted=!m.ok||now-(m.okt||0)>=OK_GAP;
+    if(counted){m.ok=(m.ok||0)+1;m.okt=now;m.due=m.ok>=2?0:(m.w?now+OK_GAP:0)}
+    else{/* 未滿 20 分鐘不計第二次，也不把複習推遠：時間到就回來 */const ready=(m.okt||0)+OK_GAP;if(m.w&&(!m.due||m.due>ready))m.due=ready;
+      if(s.fb)s.fb.note='這題答對了！再隔 '+Math.max(1,Math.ceil((ready-now)/60e3))+' 分鐘答對一次，才算學會。先去練別題，等一下再回來。'}}
+  else{m.w++;m.ok=0;m.due=nextDay(now);m.lw=now;m.la=String(r.ans).slice(0,120)}
   d.m[w.qid]=m;d.days=d.days||{};const dk=ymd(),prev=d.days[dk]||0;d.days[dk]=prev+1;
   /* 每天答對幾題（學習之星的正確率用）：當天已經有舊紀錄、還沒補算的，先不記，等 dokFill 從作答紀錄補 */
   d.dok=d.dok||{};if(d.dok[dk]!=null||!prev)d.dok[dk]=(d.dok[dk]||0)+(r.ok?1:0);S.stu[s.sid]=d;saveStu(s.sid,1);
@@ -1898,7 +1925,7 @@ const A={
   soTab:e=>{SFX.tap();S.soTab=e.dataset.k;render()},
   soPlay:()=>{SFX.tap();const el=document.getElementById('soTL');if(el){el.classList.remove('play');void el.offsetWidth;el.classList.add('play')}},
   startGame:e=>{const {sid,subj}=S.view;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===e.dataset.u);const g=GAMES[subj].find(x=>x.k===e.dataset.g);newSession({sid,subj,pub,uid:un.id,mode:'game',game:g,lives:3,items:pickGame(sid,subj,pub,un,g),back:{n:'unit',sid,subj,uid:un.id}})},
-  startReview:e=>{const sid=e.dataset.id;const due=shuffle(dueList(sid)).slice(0,10);if(!due.length)return toast('沒有要複習的題目');const m=stuDoc(sid).m;const items=due.map(d=>wrap(d.f.subj,d.f.pub,d.f.unit,d.f.it,m));newSession({sid,subj:items[0].subj,pub:items[0].pub,uid:items[0].uid,mode:'review',items,back:{n:'stu',sid}})},
+  startReview:e=>{const sid=e.dataset.id;const due=shuffle(dueList(sid)).slice(0,10);if(!due.length)return toast('沒有要複習的題目');const m=stuDoc(sid).m;const items=enOrderMixed(due.map(d=>wrap(d.f.subj,d.f.pub,d.f.unit,d.f.it,m)));newSession({sid,subj:items[0].subj,pub:items[0].pub,uid:items[0].uid,mode:'review',items,back:{n:'stu',sid}})},
   pick:e=>{const s=S.sess;if(s.phase!=='q')return;s.qs.pick=+e.dataset.i;answer()},
   errPick:e=>{const s=S.sess;if(s.phase!=='q')return;s.qs.pick=+e.dataset.i;answer()},
   say:()=>say(S.sess.items[S.sess.i].it.say),
@@ -1969,7 +1996,7 @@ const A={
   saveCfg:async()=>{if(S.cfgState!=='ok'&&S.cfgState!=='empty')return toast('還沒讀到雲端的設定，現在存會蓋掉原本的資料。請重新整理再試');const d=ensureDraft();if(!d.students.length&&students().length&&!confirm('這樣存會把學生名單全部清空，確定嗎？'))return;if(d.students.some(s=>!s.name.trim()))return toast('有學生沒填名字');d.students.forEach(s=>s.name=s.name.trim());const c=Object.assign({},d,{pin:(S.cfg&&S.cfg.pin)||d.pin||null});try{await S.db.doc('cfg/main').set(c);S.cfg=JSON.parse(JSON.stringify(c));S.draft=null;toast('設定已儲存');render()}catch(err){toast('存不進去：'+(err&&err.code||'請再試一次'))}},
   changePin:()=>{S.pinBuf='';S.pinMode='set';go('pin')},
   tryPick:e=>{S.tryPick[e.dataset.f]=e.dataset.v;if(e.dataset.f==='subj'){S.tryPick.pub=null;S.tryPick.uid=null}if(e.dataset.f==='pub')S.tryPick.uid=null;render()},
-  tryStart:e=>{const P=S.tryPick;const un=unitsOf(P.subj,P.pub).find(u=>u.id===P.uid);const k=e.dataset.g;const g=k?GAMES[P.subj].find(x=>x.k===k):null;const items=shuffle((g?gameItemsLoose(un,g):un.items).map(it=>wrap(P.subj,P.pub,un,it))).slice(0,g&&g.board?12:10);newSession({sid:null,trial:true,demo:P.pub==='示範',subj:P.subj,pub:P.pub,uid:un.id,mode:g?'game':'practice',game:g,lives:g?3:null,items,back:{n:'teacher'}})}
+  tryStart:e=>{const P=S.tryPick;const un=unitsOf(P.subj,P.pub).find(u=>u.id===P.uid);const k=e.dataset.g;const g=k?GAMES[P.subj].find(x=>x.k===k):null;const items=enOrder(P.subj,shuffle((g?gameItemsLoose(un,g):un.items).map(it=>wrap(P.subj,P.pub,un,it))).slice(0,g&&g.board?12:10));newSession({sid:null,trial:true,demo:P.pub==='示範',subj:P.subj,pub:P.pub,uid:un.id,mode:g?'game':'practice',game:g,lives:g?3:null,items,back:{n:'teacher'}})}
 };
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.xm-town .tw')){e.preventDefault();e.target.closest('.tw').dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el)}});
