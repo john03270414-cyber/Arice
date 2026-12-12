@@ -16,7 +16,7 @@
 <script src="../lib/preview.js?v=1797020000"></script>
 <script src="../lib/notify.js?v=1796410000"></script>
 <script src="../lib/shim.js?v=1797020000" data-app="island" data-prefix="isl_"></script>
-<script src="../lib/avatar.js?v=1795260000"></script>
+<script src="../lib/avatar.js?v=1797041000"></script>
 <script src="qart.js?v=1795260000"></script>
 <script src="updates.js?v=1796540000"></script>
 <style>html{background:#1B8FD0}body{margin:0}</style>
@@ -482,9 +482,11 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) .bgm-bar,b
 .walk-notice .notice{margin-bottom:8px}
 .walk canvas.walk-map{top:calc(58px + env(safe-area-inset-top,0px))}
 .walk-mode{top:calc(172px + env(safe-area-inset-top,0px))}
+.walk-bgm{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(256px + env(safe-area-inset-top,0px));z-index:72;background:rgba(255,255,255,.92);color:#141414;border:2.5px solid #141414;border-radius:999px;box-shadow:3px 3px 0 rgba(20,20,20,.55);padding:6px 13px;font-weight:900;font-size:14px}
+.walk-bgm.on{background:#2A9550;color:#fff}
 .walk-view{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(214px + env(safe-area-inset-top,0px));z-index:7;background:#141414;color:#fff;border:2.5px solid #141414;border-radius:999px;box-shadow:3px 3px 0 rgba(20,20,20,.55);padding:6px 13px;font-weight:900;font-size:14px}
 .walk-cross{position:absolute;left:50%;top:50%;z-index:6;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,255,255,.9);border:2px solid rgba(20,20,20,.65);pointer-events:none}
-@media (max-width:700px){.walk-view{top:calc(236px + env(safe-area-inset-top,0px))}
+@media (max-width:700px){.walk-view{top:calc(236px + env(safe-area-inset-top,0px))}.walk-bgm{top:calc(278px + env(safe-area-inset-top,0px))}
 .walk-marquee{left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px))}
 .walk canvas.walk-map{top:calc(112px + env(safe-area-inset-top,0px));width:104px;height:74px}
 .walk-mode{top:calc(194px + env(safe-area-inset-top,0px))}
@@ -703,9 +705,13 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 'use strict';
 const DAY=864e5;
 /* 🎄 聖誕主題：網址加 ?theme=xmas 開啟（記在這台裝置），?theme=normal 關掉 */
-/* 時間表（台灣時間 UTC+8）：11/30 20:00 開始維修公告 → 12/1 15:00 自動換成聖誕版 → 1/8 00:00 換回原本的樣子 */
+/* 時間表（台灣時間 UTC+8）：聖誕版 12/1 15:00 開始，老師 2026/12/12 定：
+   12/26 00:00 聖誕版結束 → 12/26 00:00–10:00 版本維修（學生看告示牌）→ 12/26 10:00 完整最新版對學生開放。 */
 const TWT=(y,mo,d,h,mi)=>Date.UTC(y,mo-1,d,h-8,mi||0);
-const SCHED={maintFrom:TWT(2026,11,30,20),maintTo:TWT(2026,12,1,15),xmasFrom:TWT(2026,12,1,15),xmasTo:TWT(2027,1,8,0)};
+const SCHED={maintFrom:TWT(2026,11,30,20),maintTo:TWT(2026,12,1,15),xmasFrom:TWT(2026,12,1,15),xmasTo:TWT(2026,12,26,0),updFrom:TWT(2026,12,26,0),updTo:TWT(2026,12,26,10)};
+/* 🏝️ 完整版（全螢幕3D島＋全體聊天/在線/公告跑馬燈）：12/26 10:00 對學生開啟，
+   之前只有老師試玩（window.ARPV）；12/26 00:00–10:00 學生看維修告示牌，老師試玩/後台不受影響。 */
+const ISL_FULL_FROM=SCHED.updTo;const islFullOn=()=>Date.now()>=ISL_FULL_FROM||!!window.ARPV;
 const XMAS=(()=>{let v=null;try{const q=new URLSearchParams(location.search).get('theme');if(q==='xmas'||q==='normal')localStorage.setItem('island-theme',q);v=localStorage.getItem('island-theme')}catch(e){}
   const now=Date.now();if(now>=SCHED.xmasTo)return false;if(window.ARPV)return true;if(v==='normal')return false;if(v==='xmas')return true;return now>=SCHED.xmasFrom})();
 if(XMAS){document.documentElement.classList.add('xmas');const mk=()=>{if(document.querySelector('.snowfall'))return;const w=document.createElement('div');w.className='snowfall';w.setAttribute('aria-hidden','true');let h='';for(let i=0;i<34;i++){const s=3+Math.random()*5;h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;--s:${s.toFixed(1)}px;--d:${(9+Math.random()*10).toFixed(1)}s;--dl:-${(Math.random()*18).toFixed(1)}s;--x:${(Math.random()*60-30).toFixed(0)}px;opacity:${(.5+Math.random()*.5).toFixed(2)}"></i>`}w.innerHTML=h;document.body.appendChild(w)};if(document.body)mk();else document.addEventListener('DOMContentLoaded',mk)}
@@ -883,7 +889,7 @@ function chatSync(){if(!S.db||!chatOn())return;const ctx=chatCtx();
     chatDraw();if(S.view.n==='teacher'&&(S.tTab==='live'||S.tTab==='chat'))render()},()=>{})}
 function chatInit(){if(!S.db||!chatOn())return;
   chatPresence();chatSync();
-  if(!window.ARPV)return; /* 全體聊天/在線名單先給老師試，學生舊版不變 */
+  if(!islFullOn())return; /* 全體聊天/在線名單：完整版開關 2026/12/26 10:00，學生到那時才可見；之前先給老師試 */
   S.db.collection('gchat').where('at','>',Date.now()-7*DAY).onSnapshot(q=>{
     CH.gmsgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string'&&x.at>Date.now()-7*DAY).sort((a,b)=>a.at-b.at);
     chatDraw()},()=>{});
@@ -896,7 +902,7 @@ function chatOnlineList(){const now=Date.now();
     .sort((a,b)=>(b.on-a.on)||(b.ts-a.ts))}
 function chatDraw(){const ctx=chatCtx(),sid=ctx.sid;CH.stu=ctx.stu;if(ctx.backend){/* 後台保留選的學生 */}else CH.sid=sid;
   let w=document.getElementById('chatw');
-  const v4=!!window.ARPV;
+  const v4=islFullOn();
   if(ctx.mode==='none'){if(w)w.remove();return}
   if(!v4&&(!sid||(!ctx.stu&&!CH.open))){if(w)w.remove();return}
   if(!w){w=document.createElement('div');w.id='chatw';
@@ -941,7 +947,7 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
       i.value='';const at=Date.now();CH.forceScroll=true;
       const fail=er=>{i.value=raw;toast('訊息沒送出去，再按一次送出（'+((er&&er.code)||er)+'）')};
       const c=chatCtx();
-      if(window.ARPV&&CH.tab==='all'){const mySid=c.stu?c.sid:'teacher';
+      if(islFullOn()&&CH.tab==='all'){const mySid=c.stu?c.sid:'teacher';
         S.db.doc('gchat/'+mySid+'_'+at).set({sid:mySid,name:c.stu?chatName(mySid):'老師',f:c.stu?'s':'t',t,at}).catch(fail);return}
       if(!c.sid)return fail(c.trial?'老師試玩不傳私訊，請回老師後台回訊息':'請回老師後台再回私訊');
       S.db.doc('chat/'+c.sid+'_'+at).set({sid:c.sid,f:c.stu?'s':'t',t,at}).then(()=>{if(c.stu&&window.ARNOTIFY)ARNOTIFY.send('s')}).catch(fail)}};
@@ -1063,7 +1069,7 @@ function render(){
   const f={home:vHome,spin:vSPin,stu:vStu,unit:vUnit,subj:vSubj,play:vPlay,cover:vCover,result:vResult,profile:vProfile,teacher:vTeacher,pin:vPin}[v.n]||vHome;
   el.innerHTML=f(v);
   if(S.db)chatSync();
-  if(window.ARPV&&v.n==='stu')initWalk(v.sid);else stopWalk();
+  if(islFullOn()&&v.n==='stu')initWalk(v.sid);else stopWalk();
   const inPlay=v.n==='play'&&!!S.sess;scratch();$('#scratchBtn').hidden=!inPlay;if(!inPlay){$('#scratch').hidden=true;document.body.classList.remove('scr-open')}else{const m=S.sess.subj==='數學';$('#scratchBtn').textContent=m?'✏️ 計算紙':'✏️ 草稿紙';$('#scratchTitle').textContent=m?'計算紙：在這裡算，算完再作答':'草稿紙'}
   const slot=$('#wpadSlot');if(slot){slot.appendChild(wpad().el);requestAnimationFrame(()=>WP.fit())}
   if(v.n==='play'&&S.sess&&S.sess.autoSay){S.sess.autoSay=false;say(S.sess.items[S.sess.i].it.say)}
@@ -1252,12 +1258,16 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
   const b=document.createElement('div');b.className='xm-burst';b.style.left=(r.left+r.width/2)+'px';b.style.top=(r.top+Math.min(r.height/2,200))+'px';
   const E=['❄️','🎁','⭐','❄️','🔔','🍬','❄️','🎄'];let h='';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const d=90+Math.random()*80;h+=`<span style="--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d-30).toFixed(0)}px;--r:${(Math.random()*120-60).toFixed(0)}deg">${E[i%E.length]}</span>`}
   b.innerHTML=h;document.body.appendChild(b);setTimeout(()=>b.remove(),1100);setTimeout(()=>SFX.jingle(),120)}
-/* ---------- 🎄 版本更新公告（11/30 20:00～12/1 15:00 自動出現；網址加 ?preview=1 可以略過，給老師檢查用） ---------- */
+/* ---------- 🔧 版本維修告示牌（11/30 20:00～12/1 15:00 聖誕版更新；12/26 00:00～10:00 完整版維修，10:00 開放最新版。
+   學生看告示牌；老師帳號登入、老師試玩（ARPV）、?preview=1 都不受影響） ---------- */
 (function(){
   let skip=false;try{if(new URLSearchParams(location.search).get('preview')==='1')sessionStorage.setItem('island-preview','1');skip=sessionStorage.getItem('island-preview')==='1'||!!window.ARPV}catch(e){}
-  const inWin=()=>{const n=Date.now();return n>=SCHED.maintFrom&&n<SCHED.maintTo};
+  const WINS=[{from:SCHED.maintFrom,to:SCHED.maintTo,kind:'xmas'},{from:SCHED.updFrom,to:SCHED.updTo,kind:'full'}];
+  const curWin=()=>{const n=Date.now();return WINS.find(w=>n>=w.from&&n<w.to)||null};
+  const inWin=()=>!!curWin();
+  const isTeacher=()=>!!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher');
   const wasIn=inWin();
-  function show(){if(skip||document.getElementById('xmaint'))return;const m=document.createElement('div');m.id='xmaint';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','xm-mt-h');
+  function show(){const W=curWin();if(skip||isTeacher()||!W||document.getElementById('xmaint'))return;const full=W.kind==='full';const m=document.createElement('div');m.id='xmaint';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','xm-mt-h');
     let fl='';for(let i=0;i<40;i++)fl+=`<i style="left:${(Math.random()*100).toFixed(1)}%;width:${(3+Math.random()*5).toFixed(1)}px;height:${(3+Math.random()*5).toFixed(1)}px;animation-duration:${(8+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s"></i>`;
     m.innerHTML=`<style>
 #xmaint{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 500px at 50% 110%,#2E3C7C,transparent 70%),linear-gradient(170deg,#0E1433 0%,#1A2350 55%,#3B3F7A 100%);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:auto}
@@ -1277,17 +1287,19 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
 #xmaint .foot{font-size:13px;color:#8A6A60}
 @media (prefers-reduced-motion:reduce){#xmaint .fl{display:none}#xmaint .ic{animation:none}}
 </style><div class="fl" aria-hidden="true">${fl}</div><div class="card"><div class="tape" aria-hidden="true"></div><div class="lights" aria-hidden="true"></div>
-<div class="ic" aria-hidden="true">🎅🔧</div><h1 id="xm-mt-h">學習島聖誕版更新中</h1>
-<p class="msg">聖誕老人和小精靈正在幫學習島換上聖誕新裝，<br>這段時間暫時不能使用。</p>
+<div class="ic" aria-hidden="true">${full?'🏝️🔧':'🎅🔧'}</div><h1 id="xm-mt-h">${full?'學習島版本維修中':'學習島聖誕版更新中'}</h1>
+<p class="msg">${full?'聖誕版結束囉！我們正在換上最新版本，<br>也正在統計聖誕期間表現最好的同學。':'聖誕老人和小精靈正在幫學習島換上聖誕新裝，<br>這段時間暫時不能使用。'}</p>
 <div class="cd" aria-live="polite"><div><b id="xmt-h">--</b><span>小時</span></div><div><b id="xmt-m">--</b><span>分</span></div><div><b id="xmt-s">--</b><span>秒</span></div></div>
-<p class="msg" style="margin-top:-4px">預計 <b>12 月 1 日（星期二）下午 3:00</b> 完成</p>
-<ul><li>🎄 聖誕小鎮地圖，搭小火車去每一科</li><li>🎁 聖誕倒數日曆，每天練習打開禮物拿點數</li><li>🌟 每月學習之星前 2 名加 10 點</li><li>🎵 聖誕音樂、答對灑雪花</li></ul>
+<p class="msg" style="margin-top:-4px">${full?'最新版本 <b>今天早上 10:00</b> 開放':'預計 <b>12 月 1 日（星期二）下午 3:00</b> 完成'}</p>
+<ul>${full?'<li>🏝️ 全螢幕 3D 島，在島上走動找科目</li><li>💬 全體聊天室、看得到誰上線</li><li>📢 公告跑馬燈</li><li>🎵 背景音樂</li>':'<li>🎄 聖誕小鎮地圖，搭小火車去每一科</li><li>🎁 聖誕倒數日曆，每天練習打開禮物拿點數</li><li>🌟 每月學習之星前 2 名加 10 點</li><li>🎵 聖誕音樂、答對灑雪花</li>'}</ul>
 <div class="foot">中正補習班・Arice　時間到了重新整理就能進去囉！</div></div>`;
     document.body.appendChild(m);tick()}
-  function tick(){const left=Math.max(0,SCHED.maintTo-Date.now());const h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),se=Math.floor(left%6e4/1e3);const p=n=>String(n).padStart(2,'0');
+  function tick(){const W=curWin();const left=Math.max(0,(W?W.to:Date.now())-Date.now());const h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),se=Math.floor(left%6e4/1e3);const p=n=>String(n).padStart(2,'0');
     const a=document.getElementById('xmt-h');if(a){a.textContent=p(h);document.getElementById('xmt-m').textContent=p(mi);document.getElementById('xmt-s').textContent=p(se)}}
   function check(){if(inWin())show();else if(document.getElementById('xmaint')||wasIn){location.reload()}}
-  const go=()=>{if(inWin())show();setInterval(()=>{tick();const n=Date.now();if(document.getElementById('xmaint')&&n>=SCHED.maintTo)location.reload();else if(!document.getElementById('xmaint')&&inWin())show();else if(!XMAS&&!skip&&n>=SCHED.xmasFrom&&n<SCHED.xmasTo)location.reload()},1000)};
+  const go=()=>{if(inWin())show();setInterval(()=>{tick();const n=Date.now();const el=document.getElementById('xmaint');
+    if(el&&isTeacher()){el.remove();return} /* 老師帳號登入完成後自動收起告示牌，後台/試玩不受影響 */
+    if(el&&!inWin())location.reload();else if(!el&&inWin())show();else if(!XMAS&&!skip&&n>=SCHED.xmasFrom&&n<SCHED.xmasTo)location.reload()},1000)};
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
 })();
 /* ---------- 🎵 背景音樂：全部用 Web Audio 合成，不需要音樂檔 ----------
@@ -1370,10 +1382,11 @@ const XBGM=(()=>{
         if(T.shk)shake(tq,q%1===0?.07:.035)}
       beatAcc+=len;next+=dur;i++;
       if(i>=T.mel.length){i=0;beatAcc=0;loops++;if(loops>=2&&LIST.length>1){setSong(cur+1);next+=SPB}}}}
-  function start(){if(!on)return;const c=ac();if(!c)return;if(timer)return;next=c.currentTime+.1;out.gain.cancelScheduledValues(c.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),c.currentTime);out.gain.exponentialRampToValueAtTime(XMAS?.5:.45,c.currentTime+.8);timer=setInterval(sched,150);sched()}
+  function start(){if(!on)return;const c=ac();if(!c)return;if(timer)return;next=c.currentTime+.1;out.gain.cancelScheduledValues(c.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),c.currentTime);out.gain.exponentialRampToValueAtTime(XMAS?.32:.28,c.currentTime+.8);timer=setInterval(sched,150);sched()}
   function stop(){if(restartT){clearTimeout(restartT);restartT=null}if(!timer)return;clearInterval(timer);timer=null;if(ctx&&out){out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),ctx.currentTime);out.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.4)}i=0;beatAcc=0}
   function ui(){const b=document.getElementById('xmBgm');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');const nm=XMAS?'聖誕音樂':'背景音樂';b.querySelector('.lb').textContent=on?(LIST.length>1?T.name:'音樂開著'):nm;b.setAttribute('aria-label',(on?'關掉':'打開')+nm);
-    const n=document.getElementById('xmNext');if(n)n.hidden=!(on&&LIST.length>1)}
+    const n=document.getElementById('xmNext');if(n)n.hidden=!(on&&LIST.length>1);
+    const wb=document.getElementById('walkBgm');if(wb){wb.classList.toggle('on',on);wb.setAttribute('aria-pressed',on?'true':'false');wb.textContent=on?'🎵 音樂開':'🔇 音樂關';wb.setAttribute('aria-label',on?'關掉背景音樂':'打開背景音樂')}}
   function toggle(){on=!on;try{localStorage.setItem('island-bgm',on?'on':'off')}catch(e){}ui();if(on)start();else stop()}
   /* 換下一首：先淡出，等已排好的音放完再開始 */
   function skip(){setSong(cur+1);if(!on)return;stop();restartT=setTimeout(()=>{restartT=null;if(on&&!['play','result'].includes((S.view||{}).n))start()},650)}
@@ -1508,13 +1521,13 @@ function vStu(v){
     let c={new:0,learn:0,weak:0,done:0},tot=0;ss.units.forEach(u=>{const s=unitSummary(sid,subj,ss.pub,u);tot+=s.tot;for(const k in c)c[k]+=s.c[k]});
     const nd=due.filter(d=>d.f.subj===subj).length;
     return `<button class="isle z-${z}" data-act="openSubj" data-s="${subj}"><span class="wm">${SM[subj].g}</span><div class="isle-top"><span class="glyph">${SM[subj].g}</span>${ring(tot?c.done/tot:0)}</div><div class="isle-name"><h3>${subj}</h3><small>${esc(ss.pub)}版・開放 ${ss.units.length} 課</small></div><div class="isle-foot"><span>已學會 ${c.done}/${tot}</span>${c.weak?`<span class="warnb">要加油 ${c.weak}</span>`:''}${nd?`<span class="warnb">複習 ${nd}</span>`:''}<span class="go">出發 ›</span></div></button>`}).join('');
-  return `<div class="${window.ARPV?'stu-v2':''}"><section class="me">
+  return `<div class="${islFullOn()?'stu-v2':''}"><section class="me">
     <div class="me-l"><button class="me-av" style="--av:${a.c}" data-act="avOpen" aria-label="換頭像">${a.e}<em>換</em></button><div class="me-t"><div class="eyebrow">${dateLabel()}・${esc(st.school)}</div><h1>${XMAS?'🎄 聖誕快樂':greet()}，${esc(st.name)}！</h1><p>今天想先去哪一座島？</p></div></div>
     <div class="me-stats"><div><b>🔥 ${sk}</b><span>連續天數</span></div><div><b>✅ ${mc}</b><span>已學會題數</span></div><div><b>📝 ${wk}</b><span>本週做題</span></div></div>
     <div class="me-act"><button class="btn light" data-act="profile" data-id="${esc(sid)}">📒 我的學習檔案</button>${updList().length?`<button class="btn light" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}<button class="btn ghostw" data-act="home">換人</button></div>
   </section>
-  ${window.ARPV?'<div class="stu-bubble"><span class="face" aria-hidden="true">🏝️</span><span class="say">在島上走走，走到想練的科目門口，點「進入」才會打開喔！</span></div>'+walkHTML(sid)+'<div id="walkLb" hidden><div class="walk-lb-x"><button type="button" data-act="walkLbClose">✕ 關閉</button></div><aside class="side">'+starsHTML(st.school,sid)+lbHTML(sid)+'</aside></div>':''}
-  ${window.ARPV?'':noticeHTML(st.school)}${window.ARPV?'':XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
+  ${islFullOn()?'<div class="stu-bubble"><span class="face" aria-hidden="true">🏝️</span><span class="say">在島上走走，走到想練的科目門口，點「進入」才會打開喔！</span></div>'+walkHTML(sid)+'<div id="walkLb" hidden><div class="walk-lb-x"><button type="button" data-act="walkLbClose">✕ 關閉</button></div><aside class="side">'+starsHTML(st.school,sid)+lbHTML(sid)+'</aside></div>':''}
+  ${islFullOn()?'':noticeHTML(st.school)}${islFullOn()?'':XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
   ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，隔一段時間再答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
   <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${isTrialSid(sid)?'':XMAS?xmPopHTML():''}${isTrialSid(sid)?'':wsPopHTML()}${isTrialSid(sid)&&!S.updOpen?'':updPop(sid)}</div>`;
@@ -1557,6 +1570,7 @@ function walkHTML(sid){const st=stuById(sid)||{name:'',school:''},a=avatar(sid);
   <canvas class="walk-map" id="walkMap" width="296" height="208" aria-hidden="true"></canvas>
   <button class="walk-mode" id="walkMode" type="button">切換 2D</button>
   <button class="walk-view" id="walkView" type="button">切換第三人稱</button>
+  <button class="walk-bgm" id="walkBgm" type="button" aria-pressed="false">🔇 音樂關</button>
   <div class="walk-cross" id="walkCross" aria-hidden="true"></div>
   <div class="walk-joy" id="walkJoy" aria-hidden="true"><i></i></div>
   <button class="walk-enter" id="walkEnter" data-act="walkEnter" hidden></button></section>`}
@@ -1685,7 +1699,7 @@ function initWalk2D(sid){const cv=document.getElementById('walkCv');if(!cv)retur
 /* ---------- 3D 走動模式（老師先試）：Three.js 低多邊形島嶼 ----------
    只在 window.ARPV 載入 Three.js（CDN）；載入失敗/WebGL 不支援自動回 2D 走動。
    移動/碰撞/進入流程共用 WALK 邏輯與既有 go('subj')，資料/登入/點數不動。 */
-const W3={on:false,loading:false,renderer:null,scene:null,camera:null,player:null,parts:null,clouds:[],sea:null,foam:[],view:'fp',yaw:Math.PI+.12,fpPitch:-.04,pitch:.95,dist:15,camPos:null,faceA:Math.PI,disposed:false};
+const W3={on:false,loading:false,renderer:null,scene:null,camera:null,player:null,parts:null,clouds:[],sea:null,foam:[],view:'fp',yaw:Math.PI+.12,fpPitch:-.04,pitch:.95,dist:15,camPos:null,faceA:Math.PI,disposed:false,yawT:null,fpPitchT:null,pitchT:null};
 const w3x=x=>(x-800)/50, w3z=y=>(y-500)/50;
 function loadThree(){if(window.THREE&&W3.GLTFLoader)return Promise.resolve(window.THREE);
   if(W3.threeP)return W3.threeP;
@@ -2103,11 +2117,14 @@ function initWalk3D(sid,box){let renderer;
   /* 點地走／拖曳旋轉／滾輪縮放 */
   const cv=renderer.domElement;let drag=null;
   cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+  /* 拖曳靈敏度約減半（yaw .0045→.0022、俯仰 .0035/.004→.0018/.002）＋平滑跟隨：
+     手指拖一點轉一點，目標角度在 loop 裡慢慢追，不甩頭不暈。 */
   cv.onpointermove=e=>{if(!drag||!e.buttons)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.moved+=Math.abs(dx)+Math.abs(dy);
-    if(drag.moved>8){W3.yaw-=dx*.0045;WALK.fpYaw=W3.yaw;
-      if(W3.view==='fp')W3.fpPitch=Math.min(.5,Math.max(-.55,W3.fpPitch-dy*.0035));
-      else W3.pitch=Math.min(1.25,Math.max(.55,W3.pitch+dy*.004))}
+    if(drag.moved>8){if(W3.yawT==null){W3.yawT=W3.yaw;W3.fpPitchT=W3.fpPitch;W3.pitchT=W3.pitch}
+      W3.yawT-=dx*.0022;
+      if(W3.view==='fp')W3.fpPitchT=Math.min(.5,Math.max(-.55,W3.fpPitchT-dy*.0018));
+      else W3.pitchT=Math.min(1.25,Math.max(.55,W3.pitchT+dy*.002))}
     drag.x=e.clientX;drag.y=e.clientY};
   cv.onpointerup=e=>{if(drag&&drag.moved<=14)w3Pick(e,cv);drag=null};
   cv.onpointercancel=()=>{drag=null};
@@ -2115,6 +2132,9 @@ function initWalk3D(sid,box){let renderer;
   let last=performance.now(),px=WALK.x,py=WALK.y;
   const loop=t=>{if(W3.disposed||!document.getElementById('walk3d')){W3.raf=0;return}
     const dt=Math.min(.05,(t-last)/1000);last=t;walkStep(WALK,dt);updateWalkBtn(sid);drawWalkMap();
+    if(W3.yawT!=null){const k=Math.min(1,dt*9);let dyaw=W3.yawT-W3.yaw;while(dyaw>Math.PI)dyaw-=Math.PI*2;while(dyaw<-Math.PI)dyaw+=Math.PI*2;
+      W3.yaw+=dyaw*k;W3.fpPitch+=(W3.fpPitchT-W3.fpPitch)*k;W3.pitch+=(W3.pitchT-W3.pitch)*k;WALK.fpYaw=W3.yaw;
+      if(Math.abs(dyaw)<.0005&&Math.abs(W3.fpPitchT-W3.fpPitch)<.0005&&Math.abs(W3.pitchT-W3.pitch)<.0005)W3.yawT=null}
     const wx=w3x(WALK.x),wz=w3z(WALK.y),vx=WALK.x-px,vy=WALK.y-py;px=WALK.x;py=WALK.y;
     const pl=W3.player,pt=W3.parts,bob=WALK.moving?Math.abs(Math.sin(t/115))*.16:Math.sin(t/620)*.03;
     if(pt&&pt.sprite){const sq=WALK.moving?1+Math.sin(t/115)*.045:1;pt.sprite.scale.set(1.9*sq,2.375/Math.sqrt(sq),1);pt.sprite.material.rotation=WALK.moving?Math.sin(t/115)*.07:Math.sin(t/620)*.02}
@@ -2130,7 +2150,7 @@ function initWalk3D(sid,box){let renderer;
     if(W3.view==='fp'){
       /* 點地面走：慢慢轉頭面向走的方向，不會突然甩頭暈 */
       if(WALK.tx!=null&&WALK.moving&&Math.hypot(vx,vy)>.01){const target=Math.atan2(vx,vy);let d=target-W3.yaw;
-        while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;W3.yaw+=d*Math.min(1,dt*2.2);WALK.fpYaw=W3.yaw}
+        while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;W3.yaw+=d*Math.min(1,dt*2.2);W3.yawT=null;WALK.fpYaw=W3.yaw}
       const headBob=WALK.moving?Math.sin(t/150)*.035:0;
       const eye=new THREE.Vector3(wx,.72+1.52+headBob,wz);
       W3.camera.position.copy(eye);W3.camPos=eye.clone();
@@ -2168,6 +2188,10 @@ function w3Pick(e,cv){const r=cv.getBoundingClientRect();
     WALK.tx=gx;WALK.ty=gy}}
 function initWalk(sid){const cv=document.getElementById('walkCv'),box=document.getElementById('walk3d');
   if(!cv||!box)return;
+  /* 島上背景音樂：沿用既有 XBGM（Web Audio 合成原創曲/Jingle Bells 公共領域，不另播一首）。
+     沒選過就預設開，瀏覽器規定第一次點畫面才出聲（XBGM 的 kick 會在 pointerup 啟動）；選擇記在裝置上。 */
+  try{if(localStorage.getItem('island-bgm')==null&&!XBGM.on)XBGM.toggle()}catch(e){}
+  const bb=document.getElementById('walkBgm');if(bb){bb.onclick=e=>{e.stopPropagation();XBGM.toggle()};bb.classList.toggle('on',XBGM.on);bb.setAttribute('aria-pressed',XBGM.on?'true':'false');bb.textContent=XBGM.on?'🎵 音樂開':'🔇 音樂關'}
   if(WALK.sid!==sid){WALK.sid=sid;WALK.x=800;WALK.y=660;WALK.tx=WALK.ty=null}
   if(WALK.mode==='2d')return initWalk2D(sid);
   stopWalk();cv.hidden=true;box.hidden=false;box.innerHTML='';
@@ -2181,7 +2205,7 @@ function initWalk(sid){const cv=document.getElementById('walkCv'),box=document.g
     let ok=false;try{ok=initWalk3D(sid,box)}catch(e){ok=false}
     if(!ok)fail()}).catch(fail)}
 
-document.addEventListener('keydown',e=>{if(!window.ARPV||S.view.n!=='stu'||!(document.getElementById('walkCv')||document.getElementById('walk3d')))return;
+document.addEventListener('keydown',e=>{if(!islFullOn()||S.view.n!=='stu'||!(document.getElementById('walkCv')||document.getElementById('walk3d')))return;
   const k=e.key.toLowerCase();const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
   if(map[k]){WALK.keys[map[k]]=true;WALK.tx=WALK.ty=null;e.preventDefault()}
   if((k==='enter'||k===' ')&&WALK.near){e.preventDefault();A.walkEnter({dataset:{s:WALK.near.subj||'',f:WALK.near.fac||'',m:(WALK.near.subj&&walkLock(S.view.sid,WALK.near.subj))||''}})}});
@@ -2649,7 +2673,43 @@ function tWStar(){
   ${R.rest.length?`<p class="small muted">還沒排名：${R.rest.map(x=>`${esc(x.s.name)}（${x.n} 題${x.n>=WSTAR.min?'・正確率統計中':''}）`).join('、')}</p>`:''}
   ${hk.length?`<h3>歷屆學習之星</h3><div class="tbl"><table><thead><tr><th>週</th><th>得獎</th></tr></thead><tbody>${hk.map(k=>`<tr><td>${wkLabel(k)}</td><td>${hist[k].sort((a,b)=>a.w.r-b.w.r).map(h=>`${md[h.w.r-1]||''} ${esc(h.st.name)} +${h.w.p}`).join('　')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
 function tPts(){
-  return (lbOn()&&S.lbRk?`<div class="card stack">${lbHTML(null,true).replace(/^<div class="panel">|<\/div>$/g,'')}</div>`:'')+tWStar()+tXmPts()}
+  return (lbOn()&&S.lbRk?`<div class="card stack">${lbHTML(null,true).replace(/^<div class="panel">|<\/div>$/g,'')}</div>`:'')+tWStar()+tXmPts()+tXmStats()}
+/* 🎄 聖誕期間表現統計（老師 12/26 維修時看名單頒獎）：期間 12/1 15:00～12/26 00:00（台灣時間）。
+   指標來源（現有欄位，算不到的不捏造）：題數＝stu.days 每日題數加總（12/1 以整天計，days 只有日期沒有時刻）；
+   正確率＝stu.dok 每日答對題數÷當天題數（dok 缺的天不算進正確率）；
+   練習天數/最長連續＝days 有做題的天；聖誕點數＝xm.g 禮物點數（不含學習之星加點）；
+   新學會＝stu.m 裡 ok>=2 且最後一次算數答對時間 okt 落在期間內的題數。 */
+function xmStatRows(){
+  const keys=Array.from({length:25},(_,i)=>'202612'+String(i+1).padStart(2,'0'));
+  return kids().map(st=>{const d=stuDoc(st.id),ds=d.days||{},dk=d.dok||{},g=(d.xm||{}).g||{};
+    let n=0,kn=0,ok=0,pdays=0,run=0,streak=0,gp=0,gn=0;
+    keys.forEach(k=>{const c=ds[k]||0;n+=c;if(c){pdays++;run++;streak=Math.max(streak,run)}else run=0;
+      if(c&&dk[k]!=null){kn+=c;ok+=Math.min(dk[k],c)}if(g[k]!=null){gn++;gp+=+g[k]||0}});
+    let learned=0;const m=d.m||{};for(const q in m){const r=m[q];if((r.ok||0)>=2&&r.okt>=SCHED.xmasFrom&&r.okt<SCHED.xmasTo)learned++}
+    const acc=kn?ok/kn:null;
+    const sc=(n>=20&&acc!=null)?Math.round((Math.min(n,350)/350*50+acc*50)*10)/10:null;
+    return {st,n,acc,pdays,streak,gp:Math.round(gp*10)/10,gn,learned,sc}})}
+function tXmStats(){
+  const rows=xmStatRows(),md=['🥇','🥈','🥉'],f=v=>(+v).toFixed(1).replace(/\.0$/,'');
+  const ended=Date.now()>=SCHED.xmasTo;
+  const by=(fn,min)=>rows.filter(r=>fn(r)>=(min||1)).sort((a,b)=>fn(b)-fn(a)||b.n-a.n).slice(0,3);
+  const comp=rows.filter(r=>r.sc!=null).sort((a,b)=>b.sc-a.sc||b.acc-a.acc||b.n-a.n);
+  const award=(title,list,val)=>list.length?`<tr><td>${title}</td><td>${list.map((r,i)=>`${md[i]} <b>${esc(r.st.name)}</b>（${esc(r.st.school||'')}）${val(r)}`).join('<br>')}</td></tr>`:'';
+  const awards=[
+    award('🏆 綜合表現',comp.slice(0,3),r=>`・綜合分 ${r.sc}・${r.n} 題・答對 ${pct(r.acc)}`),
+    award('📝 答題最多',by(r=>r.n),r=>`・${r.n} 題`),
+    award('🎯 正確率最高（至少 50 題）',rows.filter(r=>r.n>=50&&r.acc!=null).sort((a,b)=>b.acc-a.acc||b.n-a.n).slice(0,3),r=>`・答對 ${pct(r.acc)}・${r.n} 題`),
+    award('🔥 連續練習最長',by(r=>r.streak),r=>`・連續 ${r.streak} 天・共練習 ${r.pdays} 天`),
+    award('🎁 聖誕點數最高',by(r=>r.gp),r=>`・${f(r.gp)} 點・打開 ${r.gn} 個禮物`),
+    award('✅ 新學會最多',by(r=>r.learned),r=>`・新學會 ${r.learned} 題`)
+  ].join('');
+  const all=rows.slice().sort((a,b)=>(b.sc==null?-1:b.sc)-(a.sc==null?-1:a.sc)||b.n-a.n);
+  return `<div class="card stack"><h2>🎄 聖誕期間表現統計</h2>
+  <p class="small muted">期間：12/1 15:00～12/26 00:00（台灣時間）${ended?'・<b>已結束，以下是結算名單</b>':'・還在進行中，12/26 凌晨結束後就是結算名單'}。綜合分滿分 100＝題數分（最多 50：做滿 350 題拿滿）＋正確率分（最多 50），做滿 20 題才排名，跟每週學習之星同一套算法放大到聖誕期間。</p>
+  ${awards?`<div class="tbl"><table><thead><tr><th>獎項</th><th>前 3 名（頒獎名單）</th></tr></thead><tbody>${awards}</tbody></table></div>`:'<p class="muted small">聖誕期間還沒有練習紀錄。</p>'}
+  <div class="tbl"><table><thead><tr><th>學生</th><th>學校</th><th>題數</th><th>正確率</th><th>練習天數</th><th>最長連續</th><th>聖誕點數</th><th>新學會</th><th>綜合分</th></tr></thead><tbody>
+  ${all.map(r=>`<tr><td><b>${esc(r.st.name)}</b></td><td>${esc(r.st.school||'')}</td><td>${r.n}</td><td>${pct(r.acc)}</td><td>${r.pdays}</td><td>${r.streak} 天</td><td>${f(r.gp)}</td><td>${r.learned}</td><td><b>${r.sc==null?'—':r.sc}</b></td></tr>`).join('')}</tbody></table></div>
+  <p class="small muted">指標來源：題數＝每日做題紀錄加總（12/1 以整天計）；正確率＝每日答對題數÷題數（沒有答對紀錄的天不算進正確率）；聖誕點數＝倒數日曆禮物點數（不含學習之星加點）；新學會＝期間內第二次答對、算學會的題數。</p></div>`}
 function tXmPts(){
   const ym=ymKey(Date.now()),pm=prevYM();const mr=monthRank(ym);
   const rows=kids().map(st=>{const x=xmData(st.id);const gk=Object.keys(x.g);const gp=gk.reduce((a,k)=>a+(+x.g[k]||0),0);const sp=Object.values(x.s).reduce((a,v)=>a+(+v||0),0);
