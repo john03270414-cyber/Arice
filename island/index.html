@@ -921,11 +921,12 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #chatw .cw-tabs button{flex:1;min-height:40px;border:2px solid #C9D6D3;border-radius:999px;background:#fff;font-weight:800;font-size:15px;position:relative}
 #chatw .cw-tabs button.on{background:#0E7C77;border-color:#0E7C77;color:#fff}
 #chatw .cw-tabs .cw-n{position:absolute;top:-7px;right:-3px}
-#chatw .cw-list{display:flex;flex-direction:column;gap:6px;padding:10px;flex:1;min-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F3F7F6}
-#chatw .cw-m{max-width:85%;padding:7px 11px;border-radius:14px;font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;background:#fff;border:1px solid #DDE6E4;align-self:flex-start}
+/* min-height:0 讓列表在框內捲動；泡泡 flex:none 不准被壓縮（iOS Safari 會把 flex column 捲動容器裡的長泡泡壓扁卡掉一半，改成捲動看完整） */
+#chatw .cw-list{display:flex;flex-direction:column;gap:6px;padding:10px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F3F7F6}
+#chatw .cw-m{flex:none;max-width:85%;padding:7px 11px;border-radius:14px;font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;background:#fff;border:1px solid #DDE6E4;align-self:flex-start}
 #chatw .cw-m.me{align-self:flex-end;background:#0E7C77;color:#fff;border-color:#0E7C77}
 #chatw .cw-m small{display:block;font-size:12px;opacity:.72}
-#chatw .cw-on{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fff;border:1.5px solid #DDE6E4;border-radius:14px;padding:8px 10px;font-size:16px}
+#chatw .cw-on{flex:none;display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#fff;border:1.5px solid #DDE6E4;border-radius:14px;padding:8px 10px;font-size:16px}
 #chatw .cw-on .av{width:38px;height:38px;font-size:21px;flex:none}
 #chatw .cw-dot{width:11px;height:11px;border-radius:50%;background:#C4CFCC;flex:none}
 #chatw .cw-dot.on{background:#22B573;box-shadow:0 0 0 3px #D9F5E7}
@@ -994,7 +995,7 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
       :`<div class="small muted">${ctx.stu?'還沒有訊息。有問題可以直接問老師喔！':'還沒有訊息，打字傳給他吧。'}</div>`;
     if(CH.open&&sid)chatMark(sid);
   }
-  if(keepScroll)list.scrollTop=oldTop+(list.scrollHeight-oldH);else list.scrollTop=list.scrollHeight;
+  if(keepScroll)list.scrollTop=oldTop+(list.scrollHeight-oldH);else{list.scrollTop=list.scrollHeight;requestAnimationFrame(()=>{list.scrollTop=list.scrollHeight})} /* iOS 版面晚一幀才定，補捲到底確保最後一則完整露出 */
   CH.forceScroll=false;
   const n=CH.open?0:(v4?gchatUnread()+(ctx.backend?kids().reduce((a,x)=>a+chatUnread(x.id),0):sid?chatUnread(sid,ctx.stu?'s':'t'):0):sid?chatUnread(sid,ctx.stu?'s':'t'):0);
   w.querySelector('.cw-fab').innerHTML='💬'+(n?`<em class="cw-n">${n}</em>`:'')}
