@@ -475,9 +475,14 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) .bgm-bar,b
 .walk-hud.open .wh-body{display:block}
 .walk-hud.open .wh-toggle .chev{transform:rotate(180deg)}
 /* 左側按鈕列：學習之星＋個人檔案（不再做成島上建築） */
-.walk-side{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:72;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.walk-side{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(306px + env(safe-area-inset-top,0px));z-index:72;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .walk-side button{background:rgba(255,255,255,.94);color:#141414;border:2.5px solid #141414;border-radius:999px;box-shadow:3px 3px 0 rgba(20,20,20,.55);padding:8px 15px;font-weight:900;font-size:15px;white-space:nowrap}
 .walk-side button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(20,20,20,.55)}
+/* 資料卡打開時：卡片在最上層，左側按鈕列先收起、跑馬燈往右讓開（老師 12/13 截圖：按鈕疊在卡片上、跑馬燈被蓋住）；
+   手機直拿：按鈕列移到跑馬燈下面，不再跟跑馬燈疊在同一排 */
+.walk-hud.open{z-index:74}
+.walk:has(.walk-hud.open) .walk-marquee{left:calc(326px + env(safe-area-inset-left,0px))}
+@media (max-width:700px){.walk .walk-side{top:calc(328px + env(safe-area-inset-top,0px))}.walk:has(.walk-hud.open) .walk-marquee{display:none}}
 .walk-wx{background:rgba(20,20,20,.55);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px;pointer-events:none}
 .walk-marquee{position:absolute;z-index:69;top:calc(10px + env(safe-area-inset-top,0px));left:calc(178px + env(safe-area-inset-left,0px));right:calc(172px + env(safe-area-inset-right,0px));height:40px;display:flex;align-items:center;gap:6px;background:rgba(20,20,20,.78);color:#fff;border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:0 6px 0 14px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .walk-marquee .mq-ic{flex:none}
@@ -871,7 +876,7 @@ function chatClean(t){let out=t,hit=false;for(const w of CH_BAD){if(out.toLowerC
   return {t:out,hit}}
 function chatPresence(){const me=(window.ARICE&&ARICE.me)||{};if(!S.db||me.role!=='student'||!me.sid)return;
   const st=stuById(me.sid)||{};const beat=()=>{try{S.db.doc('live/'+me.sid).set({sid:me.sid,name:st.name||me.name||'',school:st.school||'',ts:Date.now(),online:true},{merge:true}).catch(()=>{})}catch(e){}};
-  beat();if(CH.beat)clearInterval(CH.beat);CH.beat=setInterval(beat,45000)}
+  beat();if(CH.beat)clearInterval(CH.beat);CH.beat=setInterval(beat,120000)} /* 每 2 分鐘回報一次，省寫入 */
 function chatCtx(){const me=meInfo(),v=S.view||{};
   if(me.role==='student'&&me.sid)return {mode:'student',sid:me.sid,stu:true};
   if(['stu','subj','unit','play','cover','result','profile'].includes(v.n)&&v.sid)
@@ -897,17 +902,21 @@ function chatSync(){if(!S.db||!chatOn())return;const ctx=chatCtx();
     CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;
     chatDraw();if(S.view.n==='teacher'&&(S.tTab==='live'||S.tTab==='chat'))render()},()=>{})}
 function chatInit(){if(!S.db||!chatOn())return;
-  chatPresence();chatSync();
+  chatSync();
   if(!islFullOn())return; /* 全體聊天/在線名單：完整版開關 2026/12/26 10:00，學生到那時才可見；之前先給老師試 */
+  chatPresence(); /* 完整版開了才回報在線，之前不寫 */
   S.db.collection('gchat').where('at','>',Date.now()-7*DAY).onSnapshot(q=>{
     CH.gmsgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string'&&x.at>Date.now()-7*DAY).sort((a,b)=>a.at-b.at);
     chatDraw()},()=>{});
-  S.db.collection('live').onSnapshot(q=>{const o={};q.docs.forEach(d=>{o[d.id]=d.data()});
-    CH.live=o;if(meInfo().role==='teacher')S.live=Object.assign({},S.live,o);chatDraw()},()=>{})}
-const chatName=sid=>sid==='teacher'?'老師':(((CH.live[sid]||S.live[sid]||S.stu[sid]||{}).name)||(stuById(sid)||{}).name||sid);
+  /* Firebase 免費方案最省額度：學生不即時監聽在線名單（讀取量會跟同時上線人數的平方成長），
+     點開「在線」分頁才讀一次（chatLiveFetch）；老師後台本來就有 S.live 即時監聽 */}
+function chatLiveFetch(){if(!S.db||meInfo().role==='teacher'||Date.now()-(CH.liveAt||0)<60e3)return;CH.liveAt=Date.now();
+  S.db.collection('live').get().then(q=>{const o={};q.docs.forEach(d=>{o[d.id]=d.data()});CH.live=o;chatDraw()}).catch(()=>{CH.liveAt=0})}
+/* 名字先查老師的學生名單：訊息和在線紀錄裡的 name 是學生端自己寫的，可能被改成別人 */
+const chatName=sid=>sid==='teacher'?'老師':((stuById(sid)||{}).name||((CH.live[sid]||S.live[sid]||S.stu[sid]||{}).name)||sid);
 function chatOnlineList(){const now=Date.now();
   return kids().map(st=>{const lv=CH.live[st.id]||S.live[st.id]||{};const ts=lv.ts||0;
-    return {st,ts,on:now-ts<2*60e3,recent:now-ts<10*60e3,where:lv.subj?lv.subj+(lv.unit?'・'+lv.unit:''):''}})
+    return {st,ts,on:now-ts<3*60e3,recent:now-ts<10*60e3,where:lv.subj?lv.subj+(lv.unit?'・'+lv.unit:''):''}})
     .sort((a,b)=>(b.on-a.on)||(b.ts-a.ts))}
 function chatDraw(){const ctx=chatCtx(),sid=ctx.sid;CH.stu=ctx.stu;if(ctx.backend){/* 後台保留選的學生 */}else CH.sid=sid;
   let w=document.getElementById('chatw');
@@ -966,7 +975,7 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   if(v4){tabs.hidden=false;
     const gu=CH.open&&CH.tab==='all'?0:gchatUnread();
     const tu=ctx.backend?kids().reduce((a,x)=>a+((CH.open&&CH.tab==='teacher'&&x.id===sid)?0:chatUnread(x.id)),0):sid?(CH.open&&CH.tab==='teacher'?0:chatUnread(sid,ctx.stu?'s':'t')):0;
-    tabs.innerHTML=[['all','🌍 全體',gu],['teacher',ctx.stu?'👩‍🏫 老師':'💬 私訊',tu],['online','🟢 在線 '+onN,0]]
+    tabs.innerHTML=[['all','🌍 全體',gu],['teacher',ctx.stu?'👩‍🏫 老師':'💬 私訊',tu],['online','🟢 在線'+(CH.liveAt||meInfo().role==='teacher'?' '+onN:''),0]]
       .map(([k,label,n])=>`<button type="button" data-tab="${k}" class="${CH.tab===k?'on':''}">${label}${n?`<em class="cw-n">${n}</em>`:''}</button>`).join('');
     note.hidden=false;
     note.textContent=CH.tab==='all'?'全體訊息保留 7 天，老師全部看得到。說話要友善喔！'
@@ -974,7 +983,7 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
         :ctx.backend?'學生傳給你的訊息保留 15 天，只有本人和你看得到。點「在線」裡的學生可以回私訊。'
         :ctx.trial?'老師試玩不看學生私訊；要看全部私訊請回老師後台。'
         :'要看學生私訊請回老師後台；這裡只看全體聊天。')
-      :'綠點＝現在在線（2 分鐘內），黃點＝剛剛來過。';
+      :'綠點＝現在在線（3 分鐘內），黃點＝剛剛來過。';
   }else{tabs.hidden=true;note.hidden=true;CH.tab='teacher'}
   w.querySelector('.cw-hd b').textContent=!v4?(ctx.stu?'💬 老師的訊息':'💬 '+chatName(sid))
     :CH.tab==='all'?'🌍 全體聊天室':CH.tab==='online'?'🟢 誰在線上':(ctx.stu?'💬 老師的訊息':sid?'💬 '+chatName(sid):'💬 私訊');
@@ -987,14 +996,14 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   const list=w.querySelector('.cw-list');
   const keepScroll=list.scrollHeight-list.scrollTop-list.clientHeight>90&&!CH.forceScroll;
   const oldTop=list.scrollTop,oldH=list.scrollHeight;
-  if(v4&&CH.tab==='online'){
+  if(v4&&CH.tab==='online'){if(CH.open)chatLiveFetch();
     list.innerHTML=online.length?online.map(({st,on,recent,where})=>{const a=avatar(st.id);
       const inner=`<span class="cw-dot ${on?'on':recent?'recent':''}"></span><span class="av" style="--av:${a.c}">${a.e}</span><span><b>${esc(st.name)}</b>${st.id===sid&&ctx.stu?'（我）':''}<br><small>${on?'現在在線':recent?'剛剛來過':'不在線'}${where?'・'+esc(where):''}${ctx.backend?'・點我私訊':''}</small></span>`;
       return ctx.backend?`<button type="button" class="cw-on" data-chat-sid="${esc(st.id)}">${inner}</button>`:`<div class="cw-on">${inner}</div>`}).join('')
       :'<div class="small muted">還沒有同學上線。</div>';
   }else if(v4&&CH.tab==='all'){
     const mySid=ctx.stu?ctx.sid:'teacher';
-    list.innerHTML=CH.gmsgs.length?CH.gmsgs.slice(-200).map(m=>`<div class="cw-m ${m.sid===mySid?'me':''}">${esc(m.t)}<small>${esc(m.name||chatName(m.sid))}・${tm(m.at)}</small></div>`).join('')
+    list.innerHTML=CH.gmsgs.length?CH.gmsgs.slice(-200).map(m=>`<div class="cw-m ${m.sid===mySid?'me':''}">${esc(m.t)}<small>${esc(chatName(m.sid))}・${tm(m.at)}</small></div>`).join('')
       :'<div class="small muted">還沒有人說話，你先跟大家打招呼吧！</div>';
     if(CH.open)try{localStorage.setItem('isl-gchat-seen',String(CH.gmsgs.length?CH.gmsgs[CH.gmsgs.length-1].at:Date.now()))}catch(e){}
   }else{
@@ -1632,9 +1641,16 @@ function walkLock(sid,subj){try{return subjState(sid,subj).lock||''}catch(e){ret
 function walkClamp(w){const dx=(w.x-1200)/1080,dy=(w.y-750)/645,d=dx*dx+dy*dy;if(d>1){const k=1/Math.sqrt(d);w.x=1200+(w.x-1200)*k;w.y=750+(w.y-750)*k}
   for(const b of WALK_B){const hw=78,top=b.y-10,bot=b.y+38;if(Math.abs(w.x-b.x)<hw&&w.y>top&&w.y<bot){
     const pl=w.x-(b.x-hw),pr=(b.x+hw)-w.x,pt=w.y-top,pb=bot-w.y,m=Math.min(pl,pr,pt,pb);
-    if(m===pl)w.x=b.x-hw;else if(m===pr)w.x=b.x+hw;else if(m===pt)w.y=top;else w.y=bot}}return w}
-function walkNear(w){let best=null,bd=1e9;for(const b of WALK_B){const d=Math.hypot(w.x-b.x,w.y-(b.y+72));if(d<bd){bd=d;best=b}}w.nearD=bd;w.nearest=best;return bd<112?best:null}
-function walkGoTo(b){if(!b)return;WALK.tx=b.x;WALK.ty=b.y+72;WALK.path=null}
+    if(m===pl)w.x=b.x-hw;else if(m===pr)w.x=b.x+hw;else if(m===pt)w.y=top;else w.y=bot}}
+  if(w3Walk())for(const b of WALK_B){const dx=w.x-b.x,dy=w.y-b.y,d=Math.hypot(dx,dy);if(d<W3_KEEP){const k=d?W3_KEEP/d:0;w.x=b.x+(d?dx*k:0);w.y=d?b.y+dy*k:b.y+W3_KEEP}}
+  return w}
+/* 3D 的館是 Gemini 平面圖（永遠面向鏡頭），走到 1 公尺內整張圖會蓋滿畫面、看不出是哪一館：
+   3D 時人離館中心至少 W3_KEEP，門口位置和「進入」判斷跟著往前移；2D 照舊 */
+const W3_KEEP=370,w3Walk=()=>typeof W3!=='undefined'&&W3.on&&!W3.disposed&&WALK.mode!=='2d';
+/* 門口：2D 在館正下方 72；3D 往島中央方向退 W3_KEEP+30（下排兩館往南會跑出島外） */
+function walkDoor(b){if(!w3Walk())return [b.x,b.y+72];const dx=1200-b.x,dy=750-b.y,d=Math.hypot(dx,dy)||1,r=W3_KEEP+30;return [b.x+dx/d*r,b.y+dy/d*r]}
+function walkNear(w){const lim=w3Walk()?150:112;let best=null,bd=1e9;for(const b of WALK_B){const p=walkDoor(b),d=Math.hypot(w.x-p[0],w.y-p[1]);if(d<bd){bd=d;best=b}}w.nearD=bd;w.nearest=best;return bd<lim?best:null}
+function walkGoTo(b){if(!b)return;const p=walkDoor(b);WALK.tx=p[0];WALK.ty=p[1];WALK.path=null}
 function walkPath(sx,sy,tx,ty){const G=25,W=96,H=60,idx=(x,y)=>y*W+x;
   const walkable=(gx,gy)=>{const x=gx*G+12,y=gy*G+12;const dx=(x-1200)/1080,dy=(y-750)/645;if(dx*dx+dy*dy>1)return false;
     return !WALK_B.some(b=>Math.abs(x-b.x)<96&&y>b.y-28&&y<b.y+56)};
@@ -1761,7 +1777,8 @@ function w3Load(name){W3.cache=W3.cache||{};if(!W3.cache[name])W3.cache[name]=fe
   .then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>new Promise(res=>{
     try{const bin=atob(t.trim()),buf=new Uint8Array(bin.length);
       for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-      new W3.GLTFLoader().parse(buf.buffer,'',g=>res(g),()=>res(null))}catch(e){res(null)}}))
+      new W3.GLTFLoader().parse(buf.buffer,'',g=>{/* glTF 沒寫 metallicFactor 預設是 1（全金屬），沒有環境反光就變黑：一律改成不是金屬 */
+        g.scene.traverse(m=>{if(m.isMesh&&m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if('metalness' in x)x.metalness=0})});res(g)},()=>res(null))}catch(e){res(null)}}))
   .catch(()=>null);return W3.cache[name]}
 function w3Fit(obj,h){const bb=new THREE.Box3().setFromObject(obj),sz=bb.getSize(new THREE.Vector3());
   const sc=h/Math.max(sz.y,.01);obj.scale.setScalar(sc);
@@ -1788,8 +1805,6 @@ function w3Sign(b,lock){const cv=document.createElement('canvas');cv.width=640;c
   const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
   sp.scale.set(2.45,1.15,1);return sp}
-async function w3Prop(name,h,x,z,ry,parent){const g=await w3Load(name);if(!g||W3.disposed)return null;
-  const o=w3Fit(g.scene.clone(true),h);o.position.set(x,.72,z);if(ry)o.rotation.y=ry;if(parent.userData&&parent.userData.b)o.traverse(m=>{m.userData.b=parent.userData.b});parent.add(o);return o}
 function w3Mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0,flatShading:true},o||{}))}
 function w3Mesh(geo,c,x,y,z,o){const m=new THREE.Mesh(geo,typeof c==='object'?c:w3Mat(c));m.position.set(x||0,y||0,z||0);
   m.castShadow=!(o&&o.noCast);m.receiveShadow=true;if(o&&o.ry)m.rotation.y=o.ry;if(o&&o.rx)m.rotation.x=o.rx;if(o&&o.rz)m.rotation.z=o.rz;
@@ -2011,11 +2026,23 @@ async function w3GemSprite(name,w,lock){const u=await gemURL(name);if(!u||W3.dis
   if(!tex)return null;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,
     color:lock?'#9aa7a5':'#ffffff'}));
-  const ar=tex.image.height/tex.image.width;sp.scale.set(w,w*ar,1);sp.userData.h=w*ar;return sp}
+  const ar=tex.image.height/tex.image.width;sp.scale.set(w,w*ar,1);sp.userData.h=w*ar;sp.center.set(.5,w3GemFoot(tex.image)); /* 平面圖永遠轉向鏡頭：支點在中間時，往下看底部會離地 → 改成以館底為支點 */
+  sp.userData.gem=lock?'#9aa7a5':'#ffffff';w3GemTint(sp);return sp}
+/* 圖片底下透明留白占幾成：從最下面一列往上找第一列不透明的 */
+function w3GemFoot(im){try{const W=64,H=Math.max(1,Math.round(64*im.height/im.width)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d');x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+  for(let y=H-1;y>=0;y--)for(let i=0;i<W;i++)if(d[(y*W+i)*4+3]>40)return (H-1-y)/H;}catch(e){}return 0}
+/* 平面圖（Sprite）不受燈光影響，晚上會一樣亮：跟著天色手動調暗 */
+function w3GemTint(o){const st=W3.skySt;if(!o.userData.gem||!o.material)return;o.material.color.set(o.userData.gem);
+  if(st)o.material.color.lerp(new THREE.Color('#4a5a86'),st.night*.62+(st.wx==='rain'?.12:st.wx==='cloud'?.06:0))}
 async function w3Building(b,sid){const lock=b.subj&&walkLock(sid,b.subj);
   const g=new THREE.Group();g.position.set(w3x(b.x),.55,w3z(b.y));g.userData.b=b;
   const gem=b.subj?await w3GemSprite(GEM_ART[b.subj],6.6,lock):null;
-  if(gem&&!W3.disposed){gem.position.set(0,gem.userData.h/2+.12,-.3);g.add(gem);
+  if(gem&&!W3.disposed){gem.position.set(0,.17,0);g.add(gem);
+    /* 圖裡最底下是平台「前角」，要落在離鏡頭最近的那塊地上：每幀把圖往鏡頭方向挪 2 格（放在館中心會看起來浮在地上） */
+    w3Anim(()=>{const c=W3.camera;if(!c)return;const dx=c.position.x-g.position.x,dz=c.position.z-g.position.z,d=Math.hypot(dx,dz)||1;gem.position.x=dx/d*2;gem.position.z=dz/d*2});
+    /* 館腳下一圈淡影子：沒有影子的平面圖看起來像浮在地上 */
+    const sh=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:'#1f4a2c',transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.scale.set(3.3,1.5,1);sh.position.set(0,.19,.1);g.add(sh);
   }else if(await w3Load(W3_ASSET[b.subj||b.fac]).then(gl=>{W3._gl=gl;return gl})&&!W3.disposed){const gl=W3._gl;const house=w3Fit(gl.scene.clone(true),3.05);house.position.y=.17;
     if(lock)w3Recolor(house,'#8fa3a0');else if(b.subj!=='自然')w3Recolor(house,b.c);
     g.add(house);
@@ -2182,7 +2209,8 @@ function w3SkyApply(scene,st){scene.background.copy(st.sky);if(scene.fog)scene.f
                  :new THREE.Vector3(-.4,.8,-.5).normalize();
   /* 雲色跟天氣/夜晚走 */
   const cc=st.wx==='rain'?'#8fa3b5':st.wx==='cloud'?'#dbe6ec':'#ffffff';
-  (W3.clouds||[]).forEach(c=>c.traverse(m=>{if(m.isMesh)m.material.color.set(cc).lerp(new THREE.Color('#2c3a5e'),st.night*.65)}));
+  (W3.clouds||[]).forEach(c=>c.traverse(m=>{if(m.isMesh||m.isSprite)m.material.color.set(cc).lerp(new THREE.Color('#2c3a5e'),st.night*.65)}));
+  scene.traverse(o=>{if(o.isSprite&&o.userData.gem)w3GemTint(o)});
   const el=document.getElementById('walkWx');
   if(el)el.textContent=(st.wx==='rain'?'🌧️ 雨天':st.wx==='cloud'?'☁️ 陰天':'☀️ 晴天')+'・'+st.phase}
 function w3SkyTick(t,dt,wx,wz){if(!W3.scene)return;
@@ -2221,60 +2249,38 @@ function w3Scene(sid){W3.anim=[];const scene=new THREE.Scene();scene.background=
     for(let i=1;i<Math.floor(len/1.35);i++){const t=i/(len/1.35);
       const st=w3Mesh(new THREE.CylinderGeometry(.3,.34,.07,9),'#f7ecd0',hub[0]+dx*t,.75,hub[1]+dz*t,{noCast:true});st.scale.z=.72;scene.add(st)}}
   const plaza=w3Mesh(new THREE.CylinderGeometry(1.55,1.65,.1,28),'#f7ecd0',hub[0],.72,hub[1],{noCast:true});scene.add(plaza);
-  /* 中央旗幟＋噴泉小池 */
-  scene.add(w3Mesh(new THREE.CylinderGeometry(.06,.08,3.4,8),'#8a5a33',hub[0]-2.7,2.35,hub[1]-.9)); /* 旗桿偏左，不擋第一人稱出生視線 */
-  const flag=w3Mesh(new THREE.ConeGeometry(.55,1.35,3),'#ff8a3d',hub[0]-2.08,3.72,hub[1]-.9,{rz:-Math.PI/2,s:[1,1,.18]});scene.add(flag);W3.flag=flag;
-  scene.add(w3Mesh(new THREE.CylinderGeometry(.85,.95,.34,20),'#cfd8d3',hub[0]+2.1,.85,hub[1]+.4));
-  scene.add(w3Mesh(new THREE.CylinderGeometry(.68,.68,.1,20),w3Mat('#6fd3e7',{roughness:.2}),hub[0]+2.1,1.03,hub[1]+.4,{noCast:true}));
-  const drops=[];for(let i=0;i<16;i++){const d=w3Mesh(new THREE.SphereGeometry(.055,7,5),w3Mat('#bfefff',{transparent:true,opacity:.9}),hub[0]+2.1,1.1,hub[1]+.4,{noCast:true});scene.add(d);drops.push(d)}
-  w3Anim(t=>{drops.forEach((d,i)=>{const k=((t/1050)+i/16)%1,a=i*2.4;
-    d.position.set(hub[0]+2.1+Math.cos(a)*k*.55,1.08+Math.sin(k*Math.PI)*.85,hub[1]+.4+Math.sin(a)*k*.55);d.material.opacity=.9*(1-k*.55)})});
-
-  /* 中央路牌：五科方向＋科目色，島變大也不迷路 */
-  const post=new THREE.Group();post.position.set(hub[0]+2.7,.72,hub[1]-1.9);
-  post.add(w3Mesh(new THREE.CylinderGeometry(.09,.12,2.9,9),'#6b4a2a',0,1.45,0));
-  post.add(w3Mesh(new THREE.SphereGeometry(.2,10,8),'#ffd93b',0,3.0,0));
-  WALK_B.filter(b=>b.subj).forEach((b,i)=>{const a=Math.atan2(w3x(b.x)-hub[0],w3z(b.y)-hub[1]);
-    const board=new THREE.Group();board.rotation.y=a;board.position.y=2.62-i*.42;
-    board.add(w3Mesh(new THREE.BoxGeometry(.13,.27,1.18),b.c,0,0,.66));
-    board.add(w3Mesh(new THREE.ConeGeometry(.2,.42,4),b.c,0,0,1.42,{rx:Math.PI/2,ry:Math.PI/4,s:[1,.55,1]}));
-    const tx=w3TextSprite(b.name,'','#ffffff',1.02);tx.position.set(0,.02,.68);board.add(tx);post.add(board)});
-  scene.add(post);
+  /* 中央小廣場（2026/12/13 老師：裝飾突兀、雲很醜 → 館不動，其他重做：拿掉旗子、大路牌、彩色小石子、
+     海邊石頭圈、平面花叢/櫻花/松樹，噴泉也拿掉，只留樹、草地、步道和柔軟的雲） */
+  W3.flag=null;
   /* 建築 */
   W3.buildings=[];WALK_B.forEach(async b=>{const g=await w3Building(b,sid);if(W3.disposed)return;scene.add(g);W3.buildings.push(g)});
-  /* 裝飾：樹、花、石頭、路燈 */
-  const trees=[[-20,-1.5,1.35,0],[20.4,-1.2,1.4,0],[-9,-11.4,1.2,1],[9.3,-11.6,1.25,1],[-20.7,6.9,1.25,1],[20.9,7.2,1.3,0],[-5.1,12.3,1.15,0],[5.7,12.5,1.2,1],[-21.3,-7.5,1.15,1],[21.5,-7.7,1.2,0],[-15,11.1,1.1,0],[15.3,11.3,1.15,1],[-11.3,4.2,1.15,1],[11.4,4.4,1.2,0],[-4.2,-12.9,1.1,0],[4.5,-13,1.15,1],[-17.3,-10.5,1.05,0],[17.4,-10.7,1.1,1],[-7,8.6,1.1,0],[7.2,-4.6,1.1,1],[-14,-3.4,1.05,1],[14.2,8.8,1.1,0]];
+  /* 樹：只放在島邊和館後當背景，離館和中央廣場遠一點，不擋步道；顏色改成自然的綠和咖啡色 */
+  const trees=[[-20,-1.5,1.35,0],[20.4,-1.2,1.4,0],[-9,-11.4,1.2,1],[9.3,-11.6,1.25,1],[-20.7,6.9,1.25,1],[20.9,7.2,1.3,0],[-5.1,12.3,1.15,0],[5.7,12.5,1.2,1],[-21.3,-7.5,1.15,1],[21.5,-7.7,1.2,0],[-15,11.1,1.1,0],[15.3,11.3,1.15,1],[-11.3,4.2,1.15,1],[11.4,4.4,1.2,0],[-4.2,-12.9,1.1,0],[4.5,-13,1.15,1],[-17.3,-10.5,1.05,0],[17.4,-10.7,1.1,1],[-7,8.6,1.1,0],[7.2,-4.6,1.1,1],[-14,-3.4,1.05,1],[14.2,8.8,1.1,0]]
+    .filter(([x,z])=>!WALK_B.some(b=>Math.hypot(x-w3x(b.x),z-w3z(b.y))<4.2)&&Math.hypot(x-hub[0],z-hub[1])>6);
   for(const[tx,tz,ts,pine]of trees){const tn=pine?'nature-kit/tree_pineRoundA':(Math.abs(tx)>18?'nature-kit/tree_palm':'nature-kit/tree_oak');
-    w3Load(tn).then(gl=>{if(W3.disposed)return;if(gl){const o=w3Fit(gl.scene.clone(true),1.95*ts);o.position.set(tx,.72,tz);o.rotation.y=tx*1.7;scene.add(o)}else scene.add(w3Tree(tx,tz,ts,pine))})}
-  const flowerCols=['#ff8fb1','#ffd93b','#ffffff','#b388ff','#ff8a3d'];
-  for(let i=0;i<150;i++){const a=i*2.399,r=.12+((i*53)%84)/100,fx=Math.cos(a)*21.9*r,fz=Math.sin(a)*13.4*r;
-    if(WALK_B.some(b=>Math.hypot(fx-w3x(b.x),fz-w3z(b.y))<2.8))continue;
-    scene.add(w3Mesh(new THREE.SphereGeometry(.07,7,5),flowerCols[i%5],fx,.82,fz,{noCast:true}))}
-  for(let i=0;i<36;i++){const a=i*1.7+.4;scene.add(w3Mesh(new THREE.DodecahedronGeometry(.22+((i*29)%30)/90,0),'#b9c4c0',Math.cos(a)*23.1,.62,Math.sin(a)*14.4,{ry:i}))}
-  /* 雲 */
-  W3.clouds=[];for(let i=0;i<7;i++){const cl=new THREE.Group();
-    for(let j=0;j<4;j++)cl.add(w3Mesh(new THREE.SphereGeometry(.9-j*.13,12,9),w3Mat('#ffffff',{roughness:1}),j*.85-1.2,j%2*.22,0,{noCast:true,s:[1.25,.62,1]}));
-    cl.position.set(-48+i*15,14+(i%3)*2,-28-(i%4)*6);cl.traverse(m=>{m.castShadow=false;m.receiveShadow=false});
-    scene.add(cl);W3.clouds.push(cl)}
+    w3Load(tn).then(gl=>{if(W3.disposed)return;if(gl){const o=w3Fit(gl.scene.clone(true),1.95*ts);w3TreeColor(o,pine);o.position.set(tx,.72,tz);o.rotation.y=tx*1.7;scene.add(o)}else scene.add(w3Tree(tx,tz,ts,pine))})}
+  /* 雲：柔軟的手繪感雲朵（畫布畫的平面圖），高高的在島四周慢慢飄 */
+  const cloudTex=w3CloudTex();W3.clouds=[];
+  for(let i=0;i<10;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:.95}));
+    const s=10+(i*7)%7;sp.scale.set(s,s*.5,1);const cl=new THREE.Group();cl.add(sp);
+    cl.position.set(-40+i*9,16+(i*5)%6,(i%2?1:-1)*(36+(i*11)%16));scene.add(cl);W3.clouds.push(cl)}
   w3SkyInit(scene);
   const p=w3Player(sid);p.g.scale.setScalar(1.18);W3.player=p.g;W3.parts=p;scene.add(p.g);
   /* 人物就是學生選的頭像（billboard 永遠面向相機），換頭像 render 後即時跟著換 */
-  /* 噴泉、樹籬、花叢、岩石（Kenney） */
-  [[-12.8,-8.1],[12.9,-8.3],[-18,1.2],[18.2,1.4],[-9.6,9.9],[9.9,9.9],[-6,-12.3],[6.3,-12.3],[-16,8],[16.2,-4]].forEach(([fx,fz],i)=>{
-    w3Prop(i%2?'nature-kit/flower_yellowA':'nature-kit/flower_redA',.55,fx,fz,i,scene);
-    w3Prop('nature-kit/plant_bush',.8,fx+.7,fz+.35,i*2,scene)});
-  w3Prop('nature-kit/rock_smallA',.9,-21,4.5,.6,scene);w3Prop('nature-kit/rock_smallA',.75,21.2,-5.1,2.1,scene);
-  w3Prop('platformer-kit/flowers',1,-3.6,-12,.4,scene);w3Prop('platformer-kit/flowers',1,3.9,-12,2.4,scene);
-  /* Gemini 裝飾素材切開散佈：櫻花/松樹/花叢/路燈/路牌/噴泉/長椅/彩旗 */
-  const deco=[['deco-sakura',3.4,-13.5,-4.5],['deco-sakura',3.0,13.8,-4.8],['deco-pine',3.2,-8.5,7.5],
-    ['deco-pine',3.0,8.8,7.8],['deco-flowers',2.6,-5.5,-3.5],['deco-flowers',2.6,5.8,-3.2],
-    ['deco-flowers',2.4,-11,3.5],['deco-flowers',2.4,11.2,3.8]];
-  deco.forEach(([n,w,dx,dz])=>{w3GemSprite(n,w,false).then(sp=>{
-    if(sp&&!W3.disposed){sp.position.set(dx,sp.userData.h/2+.7,dz);scene.add(sp)}})});
   return scene}
+/* Kenney 樹原本偏藍綠：葉子改自然綠、樹幹改咖啡色（材質複製一份，不動快取） */
+function w3TreeColor(o,pine){o.traverse(m=>{if(!m.isMesh||!m.material)return;m.material=m.material.clone();const c=m.material.color;
+  c.set(c.g>c.r?(pine?'#4c9a56':'#5ea84f'):'#8b5e3c');m.material.metalness=0;m.material.roughness=.9})}
+/* 雲朵貼圖：幾團白色漸層圓疊成蓬鬆的雲，底部帶一點藍灰陰影 */
+function w3CloudTex(){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const x=cv.getContext('2d');
+  for(const[px,py,r]of[[150,160,78],[238,122,100],[332,140,86],[408,172,62],[92,182,54],[282,188,82]]){
+    const g=x.createRadialGradient(px,py-r*.25,r*.1,px,py,r);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.6,'rgba(255,255,255,.96)');g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
+  x.globalCompositeOperation='source-atop';const sh=x.createLinearGradient(0,110,0,256);sh.addColorStop(0,'rgba(200,218,238,0)');sh.addColorStop(1,'rgba(176,198,226,.6)');
+  x.fillStyle=sh;x.fillRect(0,0,512,256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t}
 function w3Dispose(){if(W3.scene)W3.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();
     if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});
-  if(W3.renderer){W3.renderer.dispose();if(W3.renderer.domElement.parentNode)W3.renderer.domElement.remove()}
+  if(W3.renderer){W3.renderer.dispose();try{W3.renderer.forceContextLoss()}catch(e){} /* 真的釋放 WebGL，iPad 才不會累積到上限 */if(W3.renderer.domElement.parentNode)W3.renderer.domElement.remove()}
   W3.on=false;W3.anim=[];W3.mixer=W3.actIdle=W3.actWalk=null;W3.scene=W3.renderer=W3.camera=W3.player=W3.parts=null;W3.clouds=[];W3.foam=[];W3.stars=W3.rain=W3.sunSp=W3.moonSp=W3.hemi=W3.skySt=null;W3.skyAt=0}
 function initWalk3D(sid,box){let renderer;
   try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
@@ -2301,7 +2307,8 @@ function initWalk3D(sid,box){let renderer;
   W3.syncView=syncView;
   const vb=document.getElementById('walkView');
   if(vb)vb.onclick=()=>{W3.view=W3.view==='fp'?'tp':'fp';W3.camPos=null;syncView()};
-  const resize=()=>{const w=box.clientWidth||innerWidth,h=box.clientHeight||innerHeight;
+  const resize=()=>{const bx=document.getElementById('walk3d')||box; /* 重畫後畫布會搬到新框，量新框 */
+    const w=bx.clientWidth||innerWidth,h=bx.clientHeight||innerHeight;
     renderer.setSize(w,h,false);W3.camera.aspect=w/h;
     W3.camera.fov=W3.view==='fp'?(w<h?68:62):(w<h?54:42);
     if(w<h&&W3.dist<18)W3.dist=18.5;W3.camera.updateProjectionMatrix()};
@@ -2391,15 +2398,25 @@ function initWalk(sid){const cv=document.getElementById('walkCv'),box=document.g
   const bb=document.getElementById('walkBgm');if(bb){bb.onclick=e=>{e.stopPropagation();XBGM.toggle()};bb.classList.toggle('on',XBGM.on);bb.setAttribute('aria-pressed',XBGM.on?'true':'false');bb.textContent=XBGM.on?'🎵 音樂開':'🔇 音樂關'}
   if(WALK.sid!==sid){WALK.sid=sid;WALK.x=1200;WALK.y=1010;WALK.tx=WALK.ty=null}
   if(WALK.mode==='2d')return initWalk2D(sid);
+  /* 畫面重畫（同學加點數、公告、自己存檔）時，同一位學生、建築鎖和頭像都沒變 → 把舊 3D 畫布搬進新框，不重建整座島
+     （重建會閃、視角跳回、iPad 開太多 WebGL 會黑屏） */
+  const key=sid+'|'+((S.stu[sid]||{}).av||'')+'|'+WALK_B.map(b=>b.subj?walkLock(sid,b.subj):'').join(',');
+  if(W3.on&&!W3.disposed&&W3.renderer&&W3.key===key){
+    cv.hidden=true;box.hidden=false;box.appendChild(W3.renderer.domElement);
+    const ld=document.getElementById('walkLoad');if(ld)ld.hidden=true;
+    const mb=document.getElementById('walkMode');if(mb){mb.textContent='切換 2D';mb.onclick=()=>{WALK.mode='2d';initWalk(sid)}}
+    const vb=document.getElementById('walkView');if(vb)vb.onclick=()=>{W3.view=W3.view==='fp'?'tp':'fp';W3.camPos=null;W3.syncView()};
+    bindWalkJoy();W3.syncView();W3.skyAt=0;return}
   stopWalk();cv.hidden=true;box.hidden=false;box.innerHTML='';
   const ld=document.getElementById('walkLoad');if(ld)ld.hidden=false;
   const hud=document.getElementById('walkTip');if(hud)hud.textContent='👀 第一人稱：拖曳轉頭・左下搖桿／WASD 走・點地面也會走過去';
   const mb=document.getElementById('walkMode');if(mb){mb.textContent='切換 2D';mb.onclick=()=>{WALK.mode='2d';initWalk(sid)}};
   const fail=()=>{if(!document.getElementById('walk3d'))return;WALK.mode='2d';initWalk2D(sid);
     const h=document.getElementById('walkTip');if(h)h.textContent='🚶 3D 載入失敗，先用 2D 走動'};
-  loadThree().then(()=>{if(!document.getElementById('walk3d')||WALK.mode==='2d')return;
+  loadThree().then(()=>{if(!box.isConnected||WALK.mode==='2d')return; /* 載入中畫面已重畫：交給新的那次，免得建出兩座島 */
     if(ld)ld.hidden=true;
     let ok=false;try{ok=initWalk3D(sid,box)}catch(e){ok=false}
+    if(ok)W3.key=key;
     if(!ok)fail()}).catch(fail)}
 
 document.addEventListener('keydown',e=>{if(!islFullOn()||S.view.n!=='stu'||!(document.getElementById('walkCv')||document.getElementById('walk3d')))return;
