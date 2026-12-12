@@ -1304,7 +1304,7 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
 })();
 /* ---------- 🎵 背景音樂：全部用 Web Audio 合成，不需要音樂檔 ----------
    平常版：5 首原創曲輪流播（每首播 2 遍換下一首，也可以按「換一首」）
-   聖誕版：Jingle Bells（1857，公共領域） */
+   聖誕版（12/26 00:00 前）：Jingle Bells（1857，公共領域）；聖誕結束後自動切回上面 5 首 Muse 原創曲，不再播聖誕曲 */
 const XBGM=(()=>{
   const R=null;
   /* 每首歌：bars＝每小節的 [音(midi), 拍數]；bass＝每小節的低音根音 */
@@ -1347,13 +1347,13 @@ const XBGM=(()=>{
     [F,1],[F,1],[F,1],[F,.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4],[R,4]];
   const XSONG={name:'Jingle Bells',bpm:150,bpb:4,inst:'bell',shk:true,mel:JB,bass:[48,48,48,53,53,43,43,48, 48,48,48,53,53,43,43,48, 48,48,48,48,53,48,50,43, 48,48,48,48,53,48,43,48,48]};
   SONGS.forEach(t=>{t.mel=[].concat(...t.bars)});
-  const LIST=XMAS?[XSONG]:SONGS;
+  let xmasMusic=XMAS&&Date.now()<SCHED.xmasTo;let LIST=xmasMusic?[XSONG]:SONGS;
   let cur=0;try{cur=(+localStorage.getItem('island-bgm-song')||0)%LIST.length}catch(e){}
   let T=LIST[cur],SPB=60/T.bpm,loops=0;
-  let ctx=null,out=null,on=false,timer=null,next=0,i=0,beatAcc=0,restartT=null;
+  let ctx=null,out=null,lpNode=null,on=false,timer=null,next=0,i=0,beatAcc=0,restartT=null;
   try{on=localStorage.getItem('island-bgm')==='on'}catch(e){}
   function ac(){try{if(!ctx){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}ctx=new K();
-      out=ctx.createGain();out.gain.value=.0001;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=XMAS?4500:2400;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;out.connect(lp);lp.connect(comp);comp.connect(ctx.destination)}
+      out=ctx.createGain();out.gain.value=.0001;const lp=ctx.createBiquadFilter();lp.type='lowpass';lpNode=lp;lp.frequency.value=xmasMusic?4500:2400;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;out.connect(lp);lp.connect(comp);comp.connect(ctx.destination)}
     if(ctx.state!=='running')ctx.resume();return ctx}catch(e){return null}}
   const hz=m=>440*Math.pow(2,(m-69)/12);
   function tone(type,f,t,peak,dec,stopAt){const o=ctx.createOscillator(),gn=ctx.createGain();o.type=type;o.frequency.value=f;o.connect(gn);gn.connect(out);
@@ -1372,7 +1372,13 @@ const XBGM=(()=>{
   function shake(t,v){const n=Math.floor(ctx.sampleRate*.06),bf=ctx.createBuffer(1,n,ctx.sampleRate),d=bf.getChannelData(0);for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*(1-k/n);
     const src=ctx.createBufferSource();src.buffer=bf;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=6500;const gn=ctx.createGain();gn.gain.value=v;src.connect(f);f.connect(gn);gn.connect(out);src.start(t)}
   function setSong(k){cur=(k+LIST.length)%LIST.length;T=LIST[cur];SPB=60/T.bpm;i=0;beatAcc=0;loops=0;try{localStorage.setItem('island-bgm-song',String(cur))}catch(e){}ui()}
-  function sched(){if(!ctx)return;while(next<ctx.currentTime+.6){
+  /* 聖誕結束（12/26 00:00）當下若頁面還開著，不用重新整理就切回原創曲輪播 */
+  function ensureList(){if(!xmasMusic||Date.now()<SCHED.xmasTo)return false;xmasMusic=false;LIST=SONGS;
+    const wasPlaying=!!timer;if(timer){clearInterval(timer);timer=null}
+    try{cur=(+localStorage.getItem('island-bgm-song')||0)%LIST.length}catch(e){cur=0}
+    T=LIST[cur];SPB=60/T.bpm;i=0;beatAcc=0;loops=0;if(lpNode)lpNode.frequency.value=2400;ui();
+    if(on&&wasPlaying&&!['play','result'].includes((S.view||{}).n))start();return true}
+  function sched(){if(ensureList())return;if(!ctx)return;while(next<ctx.currentTime+.6){
       const [m,len]=T.mel[i];const dur=len*SPB;if(m!=null)INST[T.inst](m,next,dur);
       const B=T.bpb;
       for(let q=Math.ceil(beatAcc*2)/2;q<beatAcc+len-1e-6;q+=.5){const tq=next+(q-beatAcc)*SPB,root=T.bass[Math.floor(q/B)%T.bass.length],pos=q%B;
@@ -1382,9 +1388,9 @@ const XBGM=(()=>{
         if(T.shk)shake(tq,q%1===0?.07:.035)}
       beatAcc+=len;next+=dur;i++;
       if(i>=T.mel.length){i=0;beatAcc=0;loops++;if(loops>=2&&LIST.length>1){setSong(cur+1);next+=SPB}}}}
-  function start(){if(!on)return;const c=ac();if(!c)return;if(timer)return;next=c.currentTime+.1;out.gain.cancelScheduledValues(c.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),c.currentTime);out.gain.exponentialRampToValueAtTime(XMAS?.32:.28,c.currentTime+.8);timer=setInterval(sched,150);sched()}
+  function start(){ensureList();if(!on)return;const c=ac();if(!c)return;if(timer)return;next=c.currentTime+.1;out.gain.cancelScheduledValues(c.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),c.currentTime);out.gain.exponentialRampToValueAtTime(xmasMusic?.32:.28,c.currentTime+.8);timer=setInterval(sched,150);sched()}
   function stop(){if(restartT){clearTimeout(restartT);restartT=null}if(!timer)return;clearInterval(timer);timer=null;if(ctx&&out){out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),ctx.currentTime);out.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.4)}i=0;beatAcc=0}
-  function ui(){const b=document.getElementById('xmBgm');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');const nm=XMAS?'聖誕音樂':'背景音樂';b.querySelector('.lb').textContent=on?(LIST.length>1?T.name:'音樂開著'):nm;b.setAttribute('aria-label',(on?'關掉':'打開')+nm);
+  function ui(){const b=document.getElementById('xmBgm');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');const nm=xmasMusic?'聖誕音樂':'背景音樂';b.querySelector('.lb').textContent=on?(LIST.length>1?T.name:'音樂開著'):nm;b.setAttribute('aria-label',(on?'關掉':'打開')+nm);
     const n=document.getElementById('xmNext');if(n)n.hidden=!(on&&LIST.length>1);
     const wb=document.getElementById('walkBgm');if(wb){wb.classList.toggle('on',on);wb.setAttribute('aria-pressed',on?'true':'false');wb.textContent=on?'🎵 音樂開':'🔇 音樂關';wb.setAttribute('aria-label',on?'關掉背景音樂':'打開背景音樂')}}
   function toggle(){on=!on;try{localStorage.setItem('island-bgm',on?'on':'off')}catch(e){}ui();if(on)start();else stop()}
@@ -1398,7 +1404,7 @@ const XBGM=(()=>{
     const kick=()=>{if(!on||['play','result'].includes((S.view||{}).n))return;if(!timer)start();else if(ctx&&ctx.state!=='running')try{ctx.resume()}catch(e){}};
     ['pointerup','touchend','keydown'].forEach(ev=>document.addEventListener(ev,kick,true));
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(on&&!['play','result'].includes((S.view||{}).n))start()})}
-  return {sync,toggle,skip,get on(){return on},get song(){return T.name},songs:LIST.map(t=>t.name),_SONGS:SONGS};
+  return {sync,toggle,skip,get on(){return on},get song(){return T.name},get songs(){return LIST.map(t=>t.name)},get xmasMusic(){return xmasMusic},_SONGS:SONGS};
 })();
 function xmasScene(s){
   const R=(a,b)=>{s=s.split(a).join(b)};
