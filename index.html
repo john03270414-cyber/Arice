@@ -24,13 +24,15 @@
 <style>
 :root{--bg:#14101a;--card:#1f1826;--line:#33283a;--ink:#f3ebe3;--dim:#a99c95;--accent:#f0b341}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+html,body{margin:0;min-height:100%;background:var(--bg);background-image:linear-gradient(rgba(20,16,26,.62),rgba(20,16,26,.88)),var(--gem-login,none);background-size:cover;background-position:center 30%;background-attachment:fixed;color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
 main{max-width:860px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 16px 40px}
 a{color:var(--accent)}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.08em;font-size:14px}
 h1{font-size:clamp(28px,6vw,40px);margin:6px 0 6px;text-wrap:balance}
 .hi{display:flex;align-items:center;gap:14px}
+#meav[hidden]{display:none}
+#meav .av3d{display:block;width:94%;height:94%;background-repeat:no-repeat}
 #meav{flex:none;width:76px;height:76px;border-radius:22px;background:#DCE6D2;display:grid;place-items:center;overflow:hidden}
 .lead{color:var(--dim);margin:0 0 22px;line-height:1.7;font-size:17px}
 .out{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--dim);font-size:15px}
@@ -98,6 +100,7 @@ summary{cursor:pointer;padding:14px 20px;color:var(--ink);font-weight:700;min-he
 <script>
 /* 從這一頁進遊戲時，遊戲裡會出現「🏠 首頁」可以回來 */
 try{sessionStorage.setItem('ar-hub','1')}catch(e){}
+fetch('island/assets/gemini/login.webp.b64').then(function(x){return x.text()}).then(function(b){var bin=atob(b.trim()),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);document.documentElement.style.setProperty('--gem-login','url('+URL.createObjectURL(new Blob([a],{type:'image/webp'}))+')')}).catch(function(){});
 window.addEventListener('DOMContentLoaded',function(){
   var $=function(id){return document.getElementById(id)};
   if(!window.ARICE||!ARICE.cfg||!window.firebase){document.body.className='';$('lead').textContent='選一個打開。學生輸入老師給的帳號密碼，老師輸入 Email。';return}
@@ -134,7 +137,13 @@ window.addEventListener('DOMContentLoaded',function(){
         if(r[2]&&r[2].exists)n+=+r[2].data().p||0; /* 12/7 起學習島點數也算進去，跟點數表、排行榜一樣 */
         n=Math.round(n*10)/10;$('ptsSub').textContent='目前累計 '+n+' 點・點進來看每天的紀錄';
       }).catch(function(){});
-      var showAv=function(v){if(!window.ARAV||!ARAV.ok(v))return false;var el=$('meav');el.innerHTML=ARAV.html(v);el.hidden=false;return true};
+      var showAv=function(v){if(!v)return false;var el=$('meav'),sheet=null,k=0,cols=5,rows=4;
+        if(window.ARAV&&ARAV.ok(v)){var pi=ARAV.presets.indexOf(v);if(pi>=0){sheet='av-x';k=pi;cols=6}else{el.innerHTML=ARAV.html(v);el.hidden=false;return true}}
+        else{var t=String(v).split(':'),n=+t[1]||0;if(t[0]==='f'){sheet='av-f';k=n%20}else if(t[0]==='j'){sheet='av-j';k=n%10;rows=2}else{sheet='av-a';k=n%20}}
+        var c=k%cols,r=Math.floor(k/cols)%rows;
+        el.innerHTML='<span class="av3d" style="background-image:var(--gem-'+sheet+');background-size:'+(cols*100)+'% '+(rows*100)+'%;background-position:'+(cols>1?c/(cols-1)*100:0)+'% '+(rows>1?r/(rows-1)*100:0)+'%"></span>';el.hidden=false;
+        fetch('island/assets/gemini/'+sheet+'.webp.b64').then(function(x){return x.text()}).then(function(b){var bin=atob(b.trim()),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);document.documentElement.style.setProperty('--gem-'+sheet,'url('+URL.createObjectURL(new Blob([a],{type:'image/webp'}))+')')}).catch(function(){});
+        return true};
       if(me.sid)fs.doc('isl_stu/'+me.sid).get().then(function(s){
         if(!showAv(s.exists&&s.data().av))fs.doc('brv_hstu/'+me.sid).get().then(function(b){showAv(b.exists&&b.data().av)}).catch(function(){});
         var d=(s.exists&&s.data().days)||{};
