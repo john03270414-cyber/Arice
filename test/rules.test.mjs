@@ -99,3 +99,28 @@ test('進度點數表：學生只讀得到自己的，不能改', async () => {
   await assertFails(db('uA').doc('pts_cfg/main').set({ ex: {}, _uid: 'uA' }));
   await assertFails(db('uP').doc('pts_cfg/main').set({ ex: {} }));
 });
+
+test('私訊隱私：文件 id 是自己的、內容 sid 是別人的也讀不到；不能改刪', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await c.firestore().doc('isl_chat/s01_999').set({ sid: 's02', f: 's', t: '別人的私訊', at: 9 });
+    await c.firestore().doc('isl_chat/s01_10').set({ sid: 's01', f: 's', t: '我的', at: 10 });
+  });
+  await assertFails(db('uA').doc('isl_chat/s01_999').get());
+  await assertSucceeds(db('uA').doc('isl_chat/s01_10').get());
+  await assertFails(db('uA').doc('isl_chat/s01_10').update({ t: '改掉' }));
+  await assertFails(db('uA').doc('isl_chat/s01_10').delete());
+});
+
+test('全體聊天：大家看得到、只能用自己名義寫、不能改刪；老師全部看得到', async () => {
+  const teacher = env.authenticatedContext('uT', { email: 'john03270414@gmail.com' }).firestore();
+  await env.withSecurityRulesDisabled((c) => c.firestore().doc('isl_gchat/s02_1').set({ sid: 's02', name: '小二', f: 's', t: '大家好', at: 1 }));
+  await assertSucceeds(db('uA').collection('isl_gchat').get());
+  await assertSucceeds(db('uA').doc('isl_gchat/s01_2').set({ sid: 's01', name: '小一', f: 's', t: '嗨', at: 2 }));
+  await assertFails(db('uA').doc('isl_gchat/s02_3').set({ sid: 's02', name: '小二', f: 's', t: '冒名', at: 3 }));
+  await assertFails(db('uA').doc('isl_gchat/teacher_4').set({ sid: 'teacher', name: '老師', f: 't', t: '假老師', at: 4 }));
+  await assertFails(db('uA').doc('isl_gchat/s02_1').update({ t: '改掉' }));
+  await assertFails(db('uA').doc('isl_gchat/s02_1').delete());
+  await assertSucceeds(teacher.collection('isl_chat').get());
+  await assertSucceeds(teacher.doc('isl_chat/s02_20').set({ sid: 's02', f: 't', t: '老師回覆', at: 20 }));
+  await assertSucceeds(teacher.doc('isl_gchat/teacher_21').set({ sid: 'teacher', name: '老師', f: 't', t: '公告', at: 21 }));
+});

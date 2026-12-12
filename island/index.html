@@ -482,7 +482,10 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) .bgm-bar,b
 .walk-notice .notice{margin-bottom:8px}
 .walk canvas.walk-map{top:calc(58px + env(safe-area-inset-top,0px))}
 .walk-mode{top:calc(172px + env(safe-area-inset-top,0px))}
-@media (max-width:700px){.walk-marquee{left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px))}
+.walk-view{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(214px + env(safe-area-inset-top,0px));z-index:7;background:#141414;color:#fff;border:2.5px solid #141414;border-radius:999px;box-shadow:3px 3px 0 rgba(20,20,20,.55);padding:6px 13px;font-weight:900;font-size:14px}
+.walk-cross{position:absolute;left:50%;top:50%;z-index:6;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,255,255,.9);border:2px solid rgba(20,20,20,.65);pointer-events:none}
+@media (max-width:700px){.walk-view{top:calc(236px + env(safe-area-inset-top,0px))}
+.walk-marquee{left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px))}
 .walk canvas.walk-map{top:calc(112px + env(safe-area-inset-top,0px));width:104px;height:74px}
 .walk-mode{top:calc(194px + env(safe-area-inset-top,0px))}
 .walk-hud{width:auto}.walk-hud.open{width:min(272px,calc(100vw - 24px))}
@@ -798,7 +801,16 @@ function gameItemsLoose(un,g){const a=gameItems(un,g);if(a.length)return a;retur
 const students=()=>(S.cfg&&S.cfg.students)||[];
 const TEST_SCHOOL='測試';  // 學校叫「測試」的學生＝老師的測試帳號：不進排行榜、首頁名單和統計，只在「即時狀況」出現
 const kids=()=>students().filter(s=>s.school!==TEST_SCHOOL);
-const stuById=id=>students().find(s=>s.id===id);
+/* 老師試玩角色：老師帳號開試玩後直接進新版島，不用點學生、不用學生密碼。
+   示範資料只活在這台裝置的記憶體：不寫任何真學生的點數/進度/私訊（saveStu/save 全擋）。 */
+const TRIAL_SID='__teacher_trial__';
+const isTrialSid=sid=>sid===TRIAL_SID;
+const meInfo=()=>(window.ARICE&&ARICE.me)||{};
+const teacherTrial=()=>!!window.ARPV&&meInfo().role==='teacher';
+function trialStudent(){const sch=(S.cfg&&S.cfg.schools)||{};let best='',bn=-1;
+  for(const name in sch){if(name===TEST_SCHOOL)continue;const n=Object.values(sch[name]||{}).filter(Boolean).length;if(n>bn){bn=n;best=name}}
+  return {id:TRIAL_SID,name:'老師試玩',school:best||'示範'}}
+const stuById=id=>isTrialSid(id)?trialStudent():students().find(s=>s.id===id);
 const schoolsList=()=>{const c=S.cfg||{};const o=c.schoolOrder||Object.keys(c.schools||{});students().forEach(s=>{if(s.school&&!o.includes(s.school))o.push(s.school)});return o};
 const pubOf=(sid,subj)=>{const s=stuById(sid);return s&&S.cfg.schools&&S.cfg.schools[s.school]?S.cfg.schools[s.school][subj]||'':''};
 /* 社會科預設開放（老師可在後台關掉＝存成 false）；其他科照舊要老師打開 */
@@ -815,24 +827,27 @@ const pill=st=>`<span class="pill ${ST[st][1]}">${ST[st][0]}</span>`;
 function barHTML(c,tot){if(!tot)return '<div class="bar"></div>';const w=k=>(c[k]/tot*100).toFixed(1)+'%';return `<div class="bar"><i style="width:${w('done')};background:var(--good)"></i><i style="width:${w('learn')};background:var(--warn)"></i><i style="width:${w('weak')};background:var(--bad)"></i></div>`}
 function dueList(sid,subj,pub){const m=stuDoc(sid).m||{};const now=Date.now();const out=[];for(const q in m){const r=m[q];if(r.w&&(r.ok||0)<2&&(r.due||0)<=now){const f=findQ(q);if(f&&(!subj||f.subj===subj)&&(!pub||f.pub===pub)&&f.pub!=='示範'&&isOpen(f.subj,f.pub,f.unit.id)&&pubOf(sid,f.subj)===f.pub)out.push({q,f,r})}}return out}
 const rankData=d=>({av:d.av||null,days:d.days||{},dok:d.dok||{},ws:d.ws||{},xm:d.xm||{}});
-function publishRank(id,d){return S.db.doc('rank/'+id).set(rankData(d))}
+function publishRank(id,d){if(isTrialSid(id))return Promise.resolve();return S.db.doc('rank/'+id).set(rankData(d))}
 
 /* ---------- db ---------- */
 const savers={};
-function save(path,data){if(!S.db)return;let sv=savers[path];if(!sv){sv=savers[path]={pending:null,busy:false};}sv.pending=data;if(!sv.busy)flush(path)}
+function save(path,data){if(!S.db||String(path).includes(TRIAL_SID))return; /* 老師試玩不寫雲端 */let sv=savers[path];if(!sv){sv=savers[path]={pending:null,busy:false};}sv.pending=data;if(!sv.busy)flush(path)}
 // shortcut: merge preserves separate question keys across devices; same-key simultaneous answers still need a transaction if they occur.
 async function flush(path){const sv=savers[path];sv.busy=true;while(sv.pending){const d=sv.pending;sv.pending=null;try{await S.db.doc(path).set(d,path.startsWith('stu/')?{merge:true}:undefined)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*800));if(!sv.pending)sv.pending=d}else{console.warn('save fail',path,e);toast(e&&e.code==='quota_exceeded'?'雲端空間滿了，請老師清理舊紀錄':'沒有存成功，請截圖給老師（'+((e&&e.code)||e)+'）');break}}}sv.busy=false}
-/* ---------- 💬 聊天（v4 老師先試擴大）：全體聊天室＋傳給老師＋在線名單 ----------
-   全體訊息 gchat/{sid}_{時間} 只顯示最近 7 天；傳給老師 chat/{sid}_{時間} 只顯示最近 15 天。
-   過期訊息只做到期過濾、不自動刪雲端資料，避免未備份就硬刪；老師確認後可另行清理。
+/* ---------- 💬 聊天：只留全體聊天室＋學生傳給老師，沒有學生互相私訊 ----------
+   全體 gchat/{sid}_{時間} 老師全部看得到、只顯示最近 7 天；
+   私訊 chat/{sid}_{時間} 只有該學生本人和老師看得到、只顯示最近 15 天。
+   隱私鎖法：學生畫面（不論學生登入或老師試玩選了學生）只訂閱/顯示目前這位學生的私訊，
+   在線名單不可點切換別人；老師要看全部私訊只能回老師後台（那時才訂閱全部）。
+   老師試玩角色不訂閱任何私訊。過期只做到期過濾、不自動刪雲端資料。
    在線：live/{sid} 的 ts（做題 pushLive＋進島 heartbeat 合併寫入，不覆蓋進度）。 */
 const chatOn=()=>true;
-const CH={msgs:[],gmsgs:[],live:{},sid:null,stu:false,open:false,seenNew:0,tab:'all',loaded:false};
+const CH={msgs:[],gmsgs:[],live:{},sid:null,stu:false,open:false,seenNew:0,tab:'all',loaded:false,subKey:null,unsub:null};
 const chatSeen=sid=>{try{return +localStorage.getItem('isl-chat-'+sid)||0}catch(e){return 0}};
 const gchatSeen=()=>{try{return +localStorage.getItem('isl-gchat-seen')||0}catch(e){return 0}};
 function chatMark(sid){const L=CH.msgs.filter(x=>x.sid===sid);if(!L.length)return;try{localStorage.setItem('isl-chat-'+sid,String(L[L.length-1].at))}catch(e){}}
-const chatUnread=sid=>{const me=CH.stu?'s':'t',t=chatSeen(sid);return CH.msgs.filter(x=>x.sid===sid&&x.f!==me&&x.at>t&&x.at>Date.now()-15*DAY).length};
-const gchatUnread=()=>{const t=gchatSeen(),meSid=CH.stu?CH.sid:'teacher';
+const chatUnread=(sid,me)=>{me=me||'t';const t=chatSeen(sid);return CH.msgs.filter(x=>x.sid===sid&&x.f!==me&&x.at>t&&x.at>Date.now()-15*DAY).length};
+const gchatUnread=()=>{const t=gchatSeen(),meSid=chatCtx().sid&&chatCtx().stu?chatCtx().sid:'teacher';
   return CH.gmsgs.filter(x=>x.sid!==meSid&&x.at>t&&x.at>Date.now()-7*DAY).length};
 /* 基本不當用語過濾（簡單版）：命中就遮成＊，不擋送出，老師在全體聊天看得到遮蔽後內容 */
 const CH_BAD=['幹你娘','幹拎娘','靠北','靠夭','白癡','白痴','智障','去死','王八蛋','fuck','shit','bitch'];
@@ -842,30 +857,48 @@ function chatClean(t){let out=t,hit=false;for(const w of CH_BAD){if(out.toLowerC
 function chatPresence(){const me=(window.ARICE&&ARICE.me)||{};if(!S.db||me.role!=='student'||!me.sid)return;
   const st=stuById(me.sid)||{};const beat=()=>{try{S.db.doc('live/'+me.sid).set({sid:me.sid,name:st.name||me.name||'',school:st.school||'',ts:Date.now(),online:true},{merge:true}).catch(()=>{})}catch(e){}};
   beat();if(CH.beat)clearInterval(CH.beat);CH.beat=setInterval(beat,45000)}
-function chatInit(){const me=(window.ARICE&&ARICE.me)||{};if(!S.db||!chatOn())return;
-  chatPresence();
-  const on=q=>{CH.msgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string'&&x.at>Date.now()-15*DAY).sort((a,b)=>a.at-b.at);
-    if(CH.stu&&chatUnread(CH.sid)){CH.open=true;CH.tab='teacher'}
-    if(!CH.stu&&CH.loaded&&!q.metadata.hasPendingWrites){const n=CH.msgs.filter(x=>x.f==='s'&&x.at>CH.seenNew&&x.at>Date.now()-6e5&&!(CH.open&&CH.tab==='teacher'&&x.sid===CH.sid)&&x.at>chatSeen(x.sid));if(n.length){const m=n[n.length-1],h='💬 '+chatName(m.sid)+' 傳了訊息';toast(h);msgPing(h,m.t,'arice-s')}}
-    if(!CH.stu)CH.loaded=true;
-    CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;chatDraw();if(S.view.n==='teacher'&&(S.tTab==='live'||S.tTab==='chat'))render()};
-  if(me.role==='student'&&me.sid){CH.stu=true;CH.sid=me.sid;S.db.collection('chat').where('sid','==',me.sid).onSnapshot(on,()=>{})}
-  else if(me.role==='teacher')S.db.collection('chat').where('at','>',Date.now()-15*DAY).onSnapshot(on,()=>{});
+function chatCtx(){const me=meInfo(),v=S.view||{};
+  if(me.role==='student'&&me.sid)return {mode:'student',sid:me.sid,stu:true};
+  if(['stu','subj','unit','play','cover','result','profile'].includes(v.n)&&v.sid)
+    return isTrialSid(v.sid)?{mode:'trial',sid:null,stu:false,trial:true}:{mode:'studentScreen',sid:v.sid,stu:false};
+  if(me.role==='teacher'&&v.n==='teacher')return {mode:'backend',sid:CH.sid&&!isTrialSid(CH.sid)?CH.sid:null,stu:false,backend:true};
+  if(me.role==='teacher')return {mode:'teacherHome',sid:null,stu:false};
+  return {mode:'none',sid:null,stu:false}}
+function chatSync(){if(!S.db||!chatOn())return;const ctx=chatCtx();
+  const key=ctx.backend?'all':ctx.sid?'own:'+ctx.sid:'none';
+  if(CH.subKey===key)return;CH.subKey=key;
+  if(CH.unsub){try{CH.unsub()}catch(e){}CH.unsub=null}
+  CH.msgs=[];CH.loaded=false; /* 換情境先清空，避免上一位學生的私訊閃現 */
+  if(key==='none'){chatDraw();return}
+  const q=ctx.backend?S.db.collection('chat').where('at','>',Date.now()-15*DAY)
+                     :S.db.collection('chat').where('sid','==',ctx.sid);
+  CH.unsub=q.onSnapshot(snap=>{const c=chatCtx();
+    CH.msgs=snap.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string'&&x.at>Date.now()-15*DAY
+      &&(c.backend||x.sid===c.sid)).sort((a,b)=>a.at-b.at);
+    if(c.mode==='student'&&chatUnread(c.sid,'s')){CH.open=true;CH.tab='teacher'}
+    if(c.backend&&CH.loaded&&!snap.metadata.hasPendingWrites){const n=CH.msgs.filter(x=>x.f==='s'&&x.at>CH.seenNew&&x.at>Date.now()-6e5&&!(CH.open&&CH.tab==='teacher'&&x.sid===CH.sid)&&x.at>chatSeen(x.sid));
+      if(n.length){const m=n[n.length-1],h='💬 '+chatName(m.sid)+' 傳了訊息';toast(h);msgPing(h,m.t,'arice-s')}}
+    if(c.backend)CH.loaded=true;
+    CH.seenNew=CH.msgs.length?CH.msgs[CH.msgs.length-1].at:0;
+    chatDraw();if(S.view.n==='teacher'&&(S.tTab==='live'||S.tTab==='chat'))render()},()=>{})}
+function chatInit(){if(!S.db||!chatOn())return;
+  chatPresence();chatSync();
   if(!window.ARPV)return; /* 全體聊天/在線名單先給老師試，學生舊版不變 */
   S.db.collection('gchat').where('at','>',Date.now()-7*DAY).onSnapshot(q=>{
     CH.gmsgs=q.docs.map(d=>d.data()).filter(x=>x&&x.sid&&typeof x.t==='string'&&x.at>Date.now()-7*DAY).sort((a,b)=>a.at-b.at);
     chatDraw()},()=>{});
   S.db.collection('live').onSnapshot(q=>{const o={};q.docs.forEach(d=>{o[d.id]=d.data()});
-    CH.live=o;if(!CH.stu)S.live=Object.assign({},S.live,o);chatDraw()},()=>{})}
+    CH.live=o;if(meInfo().role==='teacher')S.live=Object.assign({},S.live,o);chatDraw()},()=>{})}
 const chatName=sid=>sid==='teacher'?'老師':(((CH.live[sid]||S.live[sid]||S.stu[sid]||{}).name)||(stuById(sid)||{}).name||sid);
 function chatOnlineList(){const now=Date.now();
   return kids().map(st=>{const lv=CH.live[st.id]||S.live[st.id]||{};const ts=lv.ts||0;
     return {st,ts,on:now-ts<2*60e3,recent:now-ts<10*60e3,where:lv.subj?lv.subj+(lv.unit?'・'+lv.unit:''):''}})
     .sort((a,b)=>(b.on-a.on)||(b.ts-a.ts))}
-function chatDraw(){const sid=CH.sid;let w=document.getElementById('chatw');
+function chatDraw(){const ctx=chatCtx(),sid=ctx.sid;CH.stu=ctx.stu;if(ctx.backend){/* 後台保留選的學生 */}else CH.sid=sid;
+  let w=document.getElementById('chatw');
   const v4=!!window.ARPV;
-  if(!v4&&(!sid||(!CH.stu&&!CH.open))){if(w)w.remove();return}
-  if(v4&&!CH.stu&&!sid&&CH.tab==='teacher')CH.tab='all';
+  if(ctx.mode==='none'){if(w)w.remove();return}
+  if(!v4&&(!sid||(!ctx.stu&&!CH.open))){if(w)w.remove();return}
   if(!w){w=document.createElement('div');w.id='chatw';
     w.innerHTML=`<style>
 #chatw{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:150000;font-family:inherit}
@@ -901,56 +934,63 @@ body:has(.stu-v2) #chatw{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
     w.querySelector('.cw-x').onclick=()=>{CH.open=false;chatDraw()};
     w.querySelector('.cw-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;CH.tab=b.dataset.tab;chatDraw()};
     w.querySelector('.cw-list').onclick=e=>{const b=e.target.closest('[data-chat-sid]');if(!b)return;
-      if(!CH.stu){CH.sid=b.dataset.chatSid;CH.tab='teacher';CH.open=true;chatDraw()}};
+      /* 只有老師後台可以點學生回私訊；學生畫面/試玩的在線名單不可點切換別人 */
+      if(chatCtx().backend){CH.sid=b.dataset.chatSid;CH.tab='teacher';CH.open=true;chatDraw()}};
     w.querySelector('form').onsubmit=e=>{e.preventDefault();const i=w.querySelector('input');const raw=i.value.trim();if(!raw||!S.db)return;
       const {t,hit}=chatClean(raw);if(hit)toast('訊息裡有不適合的話，已經遮起來了');
       i.value='';const at=Date.now();CH.forceScroll=true;
       const fail=er=>{i.value=raw;toast('訊息沒送出去，再按一次送出（'+((er&&er.code)||er)+'）')};
-      if(window.ARPV&&CH.tab==='all'){const mySid=CH.stu?CH.sid:'teacher';
-        S.db.doc('gchat/'+mySid+'_'+at).set({sid:mySid,name:CH.stu?chatName(mySid):'老師',f:CH.stu?'s':'t',t,at}).catch(fail);return}
-      if(!CH.sid)return fail('還沒選學生');
-      S.db.doc('chat/'+CH.sid+'_'+at).set({sid:CH.sid,f:CH.stu?'s':'t',t,at}).then(()=>{if(CH.stu&&window.ARNOTIFY)ARNOTIFY.send('s')}).catch(fail)}};
+      const c=chatCtx();
+      if(window.ARPV&&CH.tab==='all'){const mySid=c.stu?c.sid:'teacher';
+        S.db.doc('gchat/'+mySid+'_'+at).set({sid:mySid,name:c.stu?chatName(mySid):'老師',f:c.stu?'s':'t',t,at}).catch(fail);return}
+      if(!c.sid)return fail(c.trial?'老師試玩不傳私訊，請回老師後台回訊息':'請回老師後台再回私訊');
+      S.db.doc('chat/'+c.sid+'_'+at).set({sid:c.sid,f:c.stu?'s':'t',t,at}).then(()=>{if(c.stu&&window.ARNOTIFY)ARNOTIFY.send('s')}).catch(fail)}};
   const tabs=w.querySelector('.cw-tabs'),note=w.querySelector('.cw-note'),form=w.querySelector('form');
   const online=chatOnlineList(),onN=online.filter(x=>x.on).length;
   if(v4){tabs.hidden=false;
     const gu=CH.open&&CH.tab==='all'?0:gchatUnread();
-    const tu=CH.stu?(CH.open&&CH.tab==='teacher'?0:chatUnread(sid)):kids().reduce((a,x)=>a+((CH.open&&CH.tab==='teacher'&&x.id===sid)?0:chatUnread(x.id)),0);
-    tabs.innerHTML=[['all','🌍 全體',gu],['teacher',CH.stu?'👩‍🏫 老師':'💬 私訊',tu],['online','🟢 在線 '+onN,0]]
+    const tu=ctx.backend?kids().reduce((a,x)=>a+((CH.open&&CH.tab==='teacher'&&x.id===sid)?0:chatUnread(x.id)),0):sid?(CH.open&&CH.tab==='teacher'?0:chatUnread(sid,ctx.stu?'s':'t')):0;
+    tabs.innerHTML=[['all','🌍 全體',gu],['teacher',ctx.stu?'👩‍🏫 老師':'💬 私訊',tu],['online','🟢 在線 '+onN,0]]
       .map(([k,label,n])=>`<button type="button" data-tab="${k}" class="${CH.tab===k?'on':''}">${label}${n?`<em class="cw-n">${n}</em>`:''}</button>`).join('');
     note.hidden=false;
-    note.textContent=CH.tab==='all'?'全體訊息保留 7 天，之後自動看不到。說話要友善喔！'
-      :CH.tab==='teacher'?(CH.stu?'傳給老師的訊息保留 15 天。':'學生傳給你的訊息保留 15 天，點「在線」裡的學生可以私訊。')
+    note.textContent=CH.tab==='all'?'全體訊息保留 7 天，老師全部看得到。說話要友善喔！'
+      :CH.tab==='teacher'?(ctx.stu?'傳給老師的訊息保留 15 天，只有你和老師看得到。'
+        :ctx.backend?'學生傳給你的訊息保留 15 天，只有本人和你看得到。點「在線」裡的學生可以回私訊。'
+        :ctx.trial?'老師試玩不看學生私訊；要看全部私訊請回老師後台。'
+        :'要看學生私訊請回老師後台；這裡只看全體聊天。')
       :'綠點＝現在在線（2 分鐘內），黃點＝剛剛來過。';
   }else{tabs.hidden=true;note.hidden=true;CH.tab='teacher'}
-  w.querySelector('.cw-hd b').textContent=!v4?(CH.stu?'💬 老師的訊息':'💬 '+chatName(sid))
-    :CH.tab==='all'?'🌍 全體聊天室':CH.tab==='online'?'🟢 誰在線上':(CH.stu?'💬 老師的訊息':'💬 '+chatName(sid));
-  const x=w.querySelector('.cw-x');x.textContent=CH.stu?'－':'✕';x.setAttribute('aria-label',CH.stu?'縮小':'關閉');
-  w.querySelector('input').placeholder=v4&&CH.tab==='all'?'跟大家說話…':CH.stu?'回覆老師…':'傳訊息給學生…';
+  w.querySelector('.cw-hd b').textContent=!v4?(ctx.stu?'💬 老師的訊息':'💬 '+chatName(sid))
+    :CH.tab==='all'?'🌍 全體聊天室':CH.tab==='online'?'🟢 誰在線上':(ctx.stu?'💬 老師的訊息':sid?'💬 '+chatName(sid):'💬 私訊');
+  const x=w.querySelector('.cw-x');x.textContent=ctx.stu?'－':'✕';x.setAttribute('aria-label',ctx.stu?'縮小':'關閉');
+  w.querySelector('input').placeholder=v4&&CH.tab==='all'?'跟大家說話…':ctx.stu?'傳訊息給老師…':'傳訊息給學生…';
   w.querySelector('.cw-box').setAttribute('aria-label',w.querySelector('.cw-hd b').textContent);
   w.querySelector('.cw-box').style.display=CH.open?'':'none';w.querySelector('.cw-fab').style.display=CH.open?'none':'';
-  form.style.display=(v4&&CH.tab==='online')?'none':'';
+  form.style.display=((v4&&CH.tab==='online')||(CH.tab==='teacher'&&!sid))?'none':'';
   const tm=at=>new Date(at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const list=w.querySelector('.cw-list');
   const keepScroll=list.scrollHeight-list.scrollTop-list.clientHeight>90&&!CH.forceScroll;
   const oldTop=list.scrollTop,oldH=list.scrollHeight;
   if(v4&&CH.tab==='online'){
     list.innerHTML=online.length?online.map(({st,on,recent,where})=>{const a=avatar(st.id);
-      return `<button type="button" class="cw-on" data-chat-sid="${esc(st.id)}"><span class="cw-dot ${on?'on':recent?'recent':''}"></span><span class="av" style="--av:${a.c}">${a.e}</span><span><b>${esc(st.name)}</b>${st.id===CH.sid&&CH.stu?'（我）':''}<br><small>${on?'現在在線':recent?'剛剛來過':'不在線'}${where?'・'+esc(where):''}${CH.stu?'':'・點我私訊'}</small></span></button>`}).join('')
+      const inner=`<span class="cw-dot ${on?'on':recent?'recent':''}"></span><span class="av" style="--av:${a.c}">${a.e}</span><span><b>${esc(st.name)}</b>${st.id===sid&&ctx.stu?'（我）':''}<br><small>${on?'現在在線':recent?'剛剛來過':'不在線'}${where?'・'+esc(where):''}${ctx.backend?'・點我私訊':''}</small></span>`;
+      return ctx.backend?`<button type="button" class="cw-on" data-chat-sid="${esc(st.id)}">${inner}</button>`:`<div class="cw-on">${inner}</div>`}).join('')
       :'<div class="small muted">還沒有同學上線。</div>';
   }else if(v4&&CH.tab==='all'){
-    const mySid=CH.stu?CH.sid:'teacher';
+    const mySid=ctx.stu?ctx.sid:'teacher';
     list.innerHTML=CH.gmsgs.length?CH.gmsgs.slice(-200).map(m=>`<div class="cw-m ${m.sid===mySid?'me':''}">${esc(m.t)}<small>${esc(m.name||chatName(m.sid))}・${tm(m.at)}</small></div>`).join('')
       :'<div class="small muted">還沒有人說話，你先跟大家打招呼吧！</div>';
     if(CH.open)try{localStorage.setItem('isl-gchat-seen',String(CH.gmsgs.length?CH.gmsgs[CH.gmsgs.length-1].at:Date.now()))}catch(e){}
   }else{
-    const me=CH.stu?'s':'t',L=CH.msgs.filter(m=>m.sid===sid);
-    list.innerHTML=L.length?L.slice(-200).map(m=>`<div class="cw-m ${m.f===me?'me':''}">${esc(m.t)}<small>${m.f==='t'?'老師':(CH.stu?'我':chatName(sid))}・${tm(m.at)}</small></div>`).join('')
-      :`<div class="small muted">${CH.stu?'還沒有訊息。有問題可以直接問老師喔！':'還沒有訊息，打字傳給他吧。'}</div>`;
+    const me=ctx.stu?'s':'t',L=sid?CH.msgs.filter(m=>m.sid===sid):[];
+    list.innerHTML=!sid?`<div class="small muted">${ctx.trial?'老師試玩不看學生私訊。要看全部私訊，請回老師後台。':'要看學生私訊，請回老師後台。'}</div>`
+      :L.length?L.slice(-200).map(m=>`<div class="cw-m ${m.f===me?'me':''}">${esc(m.t)}<small>${m.f==='t'?'老師':(ctx.stu?'我':chatName(sid))}・${tm(m.at)}</small></div>`).join('')
+      :`<div class="small muted">${ctx.stu?'還沒有訊息。有問題可以直接問老師喔！':'還沒有訊息，打字傳給他吧。'}</div>`;
     if(CH.open&&sid)chatMark(sid);
   }
   if(keepScroll)list.scrollTop=oldTop+(list.scrollHeight-oldH);else list.scrollTop=list.scrollHeight;
   CH.forceScroll=false;
-  const n=CH.open?0:(v4?gchatUnread()+(CH.stu?chatUnread(sid):kids().reduce((a,x)=>a+chatUnread(x.id),0)):chatUnread(sid));
+  const n=CH.open?0:(v4?gchatUnread()+(ctx.backend?kids().reduce((a,x)=>a+chatUnread(x.id),0):sid?chatUnread(sid,ctx.stu?'s':'t'):0):sid?chatUnread(sid,ctx.stu?'s':'t'):0);
   w.querySelector('.cw-fab').innerHTML='💬'+(n?`<em class="cw-n">${n}</em>`:'')}
 async function initDB(){
   let db=null;try{db=await window.claude?.use?.('db')}catch(e){db=null}
@@ -979,12 +1019,12 @@ async function initDB(){
     db.collection('live').onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S.live=o;if(S.view.n==='teacher'&&S.tTab==='live')render()},()=>{})}
 }
 /* 排行榜摘要：每答一題不更新（省一半寫入），一回做完、換頭像等才更新；中途關掉的話，下次打開時會自動補寫 */
-function saveStu(sid,noRank){if(S.db&&!S.stuReady){toast('還在讀取紀錄，這次沒有存到，請等一下再試');return}const d=S.stu[sid]||stuDoc(sid);d.t=Date.now();S.stu[sid]=d;save('stu/'+sid,d);if(!S.db)return;pubPt(sid);if(noRank){S.rankDirty=sid;return}S.rankDirty=null;publishRank(sid,d).catch(()=>{})}
+function saveStu(sid,noRank){if(isTrialSid(sid))return; /* 試玩只改本機記憶體（換頭像等），不存雲端 */ if(S.db&&!S.stuReady){toast('還在讀取紀錄，這次沒有存到，請等一下再試');return}const d=S.stu[sid]||stuDoc(sid);d.t=Date.now();S.stu[sid]=d;save('stu/'+sid,d);if(!S.db)return;pubPt(sid);if(noRank){S.rankDirty=sid;return}S.rankDirty=null;publishRank(sid,d).catch(()=>{})}
 /* 做到一半切 App、關平板：先把排行榜摘要補上，別人算學習之星時才不會少算 */
 document.addEventListener('visibilitychange',()=>{const sid=S.rankDirty;if(document.hidden&&sid&&S.db){S.rankDirty=null;publishRank(sid,S.stu[sid]||stuDoc(sid)).catch(()=>{})}});
 /* 今天的作答紀錄：讀到雲端那份之前不存（不然會蓋掉今天稍早的作答），讀到後把這段時間答的接在後面再存 */
 const logOK=new Set(),logLoad={};
-function loadLog(sid){const id=sid+'_'+ymd();if(!S.db||logOK.has(id))return;
+function loadLog(sid){if(isTrialSid(sid))return;const id=sid+'_'+ymd();if(!S.db||logOK.has(id))return;
   if(!logLoad[id])logLoad[id]=S.db.doc('log/'+id).get().then(s=>{const d=s.exists?JSON.parse(JSON.stringify(s.data())):{sid,d:ymd(),a:[]};const cur=S.logs[id];
     if(cur&&cur.a.length){d.a=d.a.concat(cur.a).slice(-600);save('log/'+id,d)}S.logs[id]=d;logOK.add(id)}).catch(()=>{}).finally(()=>{delete logLoad[id]})}
 
@@ -1013,11 +1053,16 @@ function resetPads(){if(SCR)SCR.clear();if(WP)WP.clear()}
 function render(){
   {const ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.ntc==='text'&&S.view.n==='teacher'&&S.tTab==='ntc')return;if(ae&&ae.dataset&&ae.dataset.par&&S.view.n==='teacher'&&S.tTab==='par'&&!S.parForce)return}
   {const M=window.ARICE&&ARICE.me;if(M&&M.role==='student'&&S.cfg&&M.sid){if(['home','spin','teacher','pin'].includes(S.view.n)||(S.view.sid&&S.view.sid!==M.sid)){S.view={n:'stu',sid:M.sid}}}}
+  /* 老師試玩直接進：老師帳號開了試玩，點進學習島就是新版島，不用點學生、不用學生密碼。
+     只自動進一次（session 旗標）；按「換人／回名單」後不再吸回去，老師後台按鈕可再直接進。 */
+  if(teacherTrial()&&S.view.n==='home'&&S.cfg){let auto=false;try{auto=sessionStorage.getItem('ar-trial-auto')!=='1';if(auto)sessionStorage.setItem('ar-trial-auto','1')}catch(e){auto=!S.trialAutoDone;S.trialAutoDone=true}
+    if(auto)S.view={n:'stu',sid:TRIAL_SID}}
   const v=S.view,el=$('#app');
   try{XBGM.sync(v.n)}catch(e){}
   $('#tlock').hidden=(v.n==='play'||v.n==='cover'||v.n==='teacher'||v.n==='pin');{const fb=$('#fsbtn');if(fb&&!FS_APP&&(FS_IOS||document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))fb.hidden=(v.n==='play'||v.n==='cover');}
   const f={home:vHome,spin:vSPin,stu:vStu,unit:vUnit,subj:vSubj,play:vPlay,cover:vCover,result:vResult,profile:vProfile,teacher:vTeacher,pin:vPin}[v.n]||vHome;
   el.innerHTML=f(v);
+  if(S.db)chatSync();
   if(window.ARPV&&v.n==='stu')initWalk(v.sid);else stopWalk();
   const inPlay=v.n==='play'&&!!S.sess;scratch();$('#scratchBtn').hidden=!inPlay;if(!inPlay){$('#scratch').hidden=true;document.body.classList.remove('scr-open')}else{const m=S.sess.subj==='數學';$('#scratchBtn').textContent=m?'✏️ 計算紙':'✏️ 草稿紙';$('#scratchTitle').textContent=m?'計算紙：在這裡算，算完再作答':'草稿紙'}
   const slot=$('#wpadSlot');if(slot){slot.appendChild(wpad().el);requestAnimationFrame(()=>WP.fit())}
@@ -1072,7 +1117,7 @@ function starsHTML(school,meId){ /* 全部五年級一起排，不分學校 */
 function wsSeen(sid){try{return localStorage.getItem('isl-ws-'+sid)||''}catch(e){return (S.wsMem||{})[sid]||''}}
 function wsMark(sid,wk){try{localStorage.setItem('isl-ws-'+sid,wk)}catch(e){}S.wsMem=S.wsMem||{};S.wsMem[sid]=wk}
 function wsCheck(sid){
-  if(!S.db||S.wsPop||(XMAS&&S.xmPop)||!S.stuReady||(S.loadOthers&&!S.othersOK))return;S.wsChecked=S.wsChecked||{};if(S.wsChecked[sid])return;
+  if(isTrialSid(sid)||!S.db||S.wsPop||(XMAS&&S.xmPop)||!S.stuReady||(S.loadOthers&&!S.othersOK))return;S.wsChecked=S.wsChecked||{};if(S.wsChecked[sid])return;
   const wk=prevWk();if(wk<WSTAR.from)return;S.wsChecked[sid]=1;
   const d=stuDoc(sid),ws=d.ws||{};if(ws[wk]!=null||wsSeen(sid)>=wk)return;
   const R=wkRank(wk),me=R.list.find(x=>x.s.id===sid),top=R.list.filter(x=>x.r<=3);if(!top.length)return;
@@ -1089,7 +1134,7 @@ function islPts(sid){const d=stuDoc(sid),x=d.xm||{},ws=d.ws||{},m={};let p=0;
   const add=(ym,v)=>{v=+v||0;if(!v)return;p+=v;m[ym]=Math.round(((m[ym]||0)+v)*10)/10};
   for(const k in (x.g||{}))add(String(k).slice(0,6),x.g[k]);for(const k in (x.s||{}))add(String(k).slice(0,6),x.s[k]);for(const k in ws)add(String(k).slice(0,6),ws[k]&&ws[k].p);
   return {p:Math.round(p*10)/10,m}}
-function pubPt(sid){if(!S.db||!S.ptReady||!sid||!S.stu[sid])return;const v=islPts(sid),o=S.pt[sid];
+function pubPt(sid){if(isTrialSid(sid)||!S.db||!S.ptReady||!sid||!S.stu[sid])return;const v=islPts(sid),o=S.pt[sid];
   if(!o&&!v.p)return;if(o&&o.p===v.p&&JSON.stringify(sortObj(o.m||{}))===JSON.stringify(sortObj(v.m)))return;
   S.pt[sid]={p:v.p,m:v.m};S.db.doc('pt/'+sid).set({p:v.p,m:v.m,at:Date.now()}).catch(()=>{S.pt[sid]=o})}
 function syncPts(){const me=window.ARICE&&ARICE.me;if(!me||!S.ptReady)return;
@@ -1111,7 +1156,7 @@ function wsPopHTML(){const p=S.wsPop;if(!p)return '';const md=['🥇','🥈','�
 /* 補算舊天數的答對題數：讀作答紀錄（每筆最多等 15 秒），只合併寫 dok；存檔不等雲端回覆，進度不會卡住；讀取失敗的人下次重新補算會再試 */
 const withTO=(p,ms)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj({code:'timeout'}),ms))]);
 function dokFill(sid){
-  if(!S.db||!S.stuReady)return Promise.resolve();S.dokDone=S.dokDone||{};if(S.dokDone[sid])return Promise.resolve();
+  if(isTrialSid(sid)||!S.db||!S.stuReady)return Promise.resolve();S.dokDone=S.dokDone||{};if(S.dokDone[sid])return Promise.resolve();
   const st=S.dokStat||{};const d0=stuDoc(sid),ds=d0.days||{},dk=d0.dok||{};const ks=wkDays(prevWk()).concat(wkDays(wkKey())).filter(k=>ds[k]&&dk[k]==null&&k<=ymd());S.dokDone[sid]=1;if(!ks.length)return Promise.resolve();
   let bad=0;
   return Promise.all(ks.map(k=>{const id=sid+'_'+k;const c=S.logs[id];return (c&&logOK.has(id)?Promise.resolve(c):withTO(S.db.doc('log/'+id).get(),15000).then(s=>s.exists?s.data():null)).then(lg=>[k,lg]).catch(e=>{bad=1;st.err=(e&&e.code)||String(e);return [k,null]})}))
@@ -1432,7 +1477,8 @@ function vHome(){
       <div class="panel tip"><b>島上規則</b><ul><li>每一課先練習，答對 85% 才能玩遊戲</li><li>同一題答對兩次才算學會（第二次要隔 20 分鐘以上）</li><li>答錯的題目隔天會回來複習</li></ul></div></aside>`;
     body=`<div class="home-grid"><section class="main">${noticeHTML(S.school)}<div class="sec-h"><h2>你是誰？</h2><span class="muted">先選學校，再點你的名字</span></div><div class="segs">${seg}</div><div class="names">${names}</div></section>${aside}</div>`;
   }
-  return hero+body;
+  const trialBtn=teacherTrial()?`<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><b>🧪 老師試玩</b><span class="muted">直接進新版 3D 島，不用點學生、不用學生密碼，試玩不記錄成績。</span><button class="btn" data-act="trialEnter">🏝️ 直接進新版島</button></div>`:'';
+  return hero+trialBtn+body;
 }
 function ring(p,c,size){const r=20,C=2*Math.PI*r;const pct=Math.round(p*100);return `<span class="ring" style="width:${size||54}px;height:${size||54}px"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="${r}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><circle cx="25" cy="25" r="${r}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 25 25)"/></svg><b>${pct}%</b></span>`}
 
@@ -1455,7 +1501,7 @@ function updPop(sid){const all=!!S.updOpen;if(!all&&(S.avPick||(XMAS&&S.xmPop)||
 function vStu(v){
   const sid=v.sid,st=stuById(sid);if(!st)return vHome();
   if(XMAS&&!S.xmPop)setTimeout(()=>xmStarCheck(sid),400);
-  setTimeout(()=>{dokFill(sid);wsCheck(sid)},600);
+  if(!isTrialSid(sid))setTimeout(()=>{dokFill(sid);wsCheck(sid)},600);
   const due=dueList(sid);const a=avatar(sid);const sk=streak(sid),mc=masteredCount(sid),wk=weekCount(sid);
   const tiles=SUBJS.map(subj=>{const ss=subjState(sid,subj);const z=SM[subj].z;
     if(ss.lock)return `<button class="isle locked z-${z}" data-act="lockedSubj" data-m="${esc(ss.lock)}"><span class="wm">${SM[subj].g}</span><div class="isle-top"><span class="glyph">${SM[subj].g}</span><span class="lockb">🔒</span></div><div class="isle-name"><h3>${subj}</h3><small>${ss.pub?esc(ss.pub)+'版':'版本未設定'}</small></div><div class="isle-foot">${esc(ss.lock)}</div></button>`;
@@ -1471,7 +1517,7 @@ function vStu(v){
   ${window.ARPV?'':noticeHTML(st.school)}${window.ARPV?'':XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
   ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，隔一段時間再答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
-  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${XMAS?xmPopHTML():''}${wsPopHTML()}${updPop(sid)}</div>`;
+  <div class="isles">${tiles}</div></div><aside class="side">${starsHTML(st.school,sid)}${lbHTML(sid)}</aside></div>${S.avPick?avPicker(sid):''}${isTrialSid(sid)?'':XMAS?xmPopHTML():''}${isTrialSid(sid)?'':wsPopHTML()}${isTrialSid(sid)&&!S.updOpen?'':updPop(sid)}</div>`;
 }
 
 /* ---------- 走動模式（老師先試原型）：斜俯視島嶼、人物走動找科目 ----------
@@ -1503,12 +1549,15 @@ function walkHTML(sid){const st=stuById(sid)||{name:'',school:''},a=avatar(sid);
     <div class="wh-body">
     <div class="wh-name"><small>${esc(st.school)}・${dateLabel()}</small></div>
     <div class="wh-stats"><span>⭐ ${ptsTxt} 點</span><span>🔥 連續 ${streak(sid)} 天</span><span>✅ 已學會 ${masteredCount(sid)}</span><span>📝 本週 ${weekCount(sid)} 題</span></div>
-    <div class="wh-act"><button type="button" data-act="avOpen">換頭像</button><button type="button" data-act="profile" data-id="${esc(sid)}">📒 個人學習檔案</button>${updList().length?`<button type="button" class="ghost" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}<button type="button" class="ghost" data-act="home">換人</button>${window.ARPV?'<button type="button" class="ghost" data-act="pvOff">關掉預覽</button>':''}</div>
-    <div class="wh-tip" id="walkTip">🚶 點地面走過去・左下搖桿／WASD・走到門口才打開科目</div>
+    <div class="wh-act"><button type="button" data-act="avOpen">換頭像</button><button type="button" data-act="profile" data-id="${esc(sid)}">📒 個人學習檔案</button>${updList().length?`<button type="button" class="ghost" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}${isTrialSid(sid)?'<button type="button" data-act="teacher">🔒 老師後台</button>':''}<button type="button" class="ghost" data-act="home">${isTrialSid(sid)?'回名單':'換人'}</button>${window.ARPV?'<button type="button" class="ghost" data-act="pvOff">關掉預覽</button>':''}</div>
+    ${isTrialSid(sid)?'<div class="wh-tip">🧪 老師試玩：進科目只是試玩，不會記到任何學生的點數和進度。</div>':''}
+    <div class="wh-tip" id="walkTip">👀 第一人稱：拖曳轉頭・左下搖桿／WASD 走・點地面也會走過去</div>
     </div>
   </div>
   <canvas class="walk-map" id="walkMap" width="296" height="208" aria-hidden="true"></canvas>
   <button class="walk-mode" id="walkMode" type="button">切換 2D</button>
+  <button class="walk-view" id="walkView" type="button">切換第三人稱</button>
+  <div class="walk-cross" id="walkCross" aria-hidden="true"></div>
   <div class="walk-joy" id="walkJoy" aria-hidden="true"><i></i></div>
   <button class="walk-enter" id="walkEnter" data-act="walkEnter" hidden></button></section>`}
 function drawWalkMap(){const cv=document.getElementById('walkMap');if(!cv)return;const x=cv.getContext('2d');if(!x)return;
@@ -1548,6 +1597,8 @@ function walkPath(sx,sy,tx,ty){const G=25,W=64,H=40,idx=(x,y)=>y*W+x;
   return [[tx,ty]]}
 function walkStep(w,dt){let vx=w.joy.x,vy=w.joy.y;
   if(w.keys.left)vx-=1;if(w.keys.right)vx+=1;if(w.keys.up)vy-=1;if(w.keys.down)vy+=1;
+  if(w.fp&&(vx||vy)){const fx=Math.sin(w.fpYaw||Math.PI),fy=Math.cos(w.fpYaw||Math.PI);
+    const rx=-fy,ry=fx,ix=vx,iy=vy;vx=rx*ix+fx*(-iy);vy=ry*ix+fy*(-iy)}
   if(!vx&&!vy&&w.tx!=null){if(!w.path||w.pathTx!==w.tx||w.pathTy!==w.ty){w.path=walkPath(w.x,w.y,w.tx,w.ty);w.pathTx=w.tx;w.pathTy=w.ty}
     while(w.path.length&&Math.hypot(w.path[0][0]-w.x,w.path[0][1]-w.y)<10)w.path.shift();
     const goal=w.path[0]||[w.tx,w.ty],dx=goal[0]-w.x,dy=goal[1]-w.y,d=Math.hypot(dx,dy);
@@ -1611,6 +1662,8 @@ function initWalk2D(sid){const cv=document.getElementById('walkCv');if(!cv)retur
   cv.hidden=false;const b3=document.getElementById('walk3d');if(b3)b3.hidden=true;
   const ld=document.getElementById('walkLoad');if(ld)ld.hidden=true;
   const hud=document.getElementById('walkTip');if(hud)hud.textContent='🚶 點地面走過去・左下搖桿／WASD・走到門口才打開科目';
+  WALK.fp=false;const vb=document.getElementById('walkView');if(vb)vb.hidden=true;
+  const cr=document.getElementById('walkCross');if(cr)cr.hidden=true;
   const mb=document.getElementById('walkMode');if(mb){mb.textContent='切換 3D';mb.onclick=()=>{WALK.mode='3d';initWalk(sid)}}
   if(WALK.sid!==sid){WALK.sid=sid;WALK.x=800;WALK.y=660;WALK.tx=WALK.ty=null}
   const toWorld=e=>{const r=cv.getBoundingClientRect(),k=(WALK.viewK||1)*(r.width/(cv.width||r.width));return{x:WALK.x+((e.clientX-r.left)-r.width/2)/k,y:WALK.y+((e.clientY-r.top)-r.height/2)/k}};
@@ -1632,7 +1685,7 @@ function initWalk2D(sid){const cv=document.getElementById('walkCv');if(!cv)retur
 /* ---------- 3D 走動模式（老師先試）：Three.js 低多邊形島嶼 ----------
    只在 window.ARPV 載入 Three.js（CDN）；載入失敗/WebGL 不支援自動回 2D 走動。
    移動/碰撞/進入流程共用 WALK 邏輯與既有 go('subj')，資料/登入/點數不動。 */
-const W3={on:false,loading:false,renderer:null,scene:null,camera:null,player:null,parts:null,clouds:[],sea:null,foam:[],yaw:0,pitch:.95,dist:15,camPos:null,faceA:Math.PI,disposed:false};
+const W3={on:false,loading:false,renderer:null,scene:null,camera:null,player:null,parts:null,clouds:[],sea:null,foam:[],view:'fp',yaw:Math.PI+.12,fpPitch:-.04,pitch:.95,dist:15,camPos:null,faceA:Math.PI,disposed:false};
 const w3x=x=>(x-800)/50, w3z=y=>(y-500)/50;
 function loadThree(){if(window.THREE&&W3.GLTFLoader)return Promise.resolve(window.THREE);
   if(W3.threeP)return W3.threeP;
@@ -1973,8 +2026,8 @@ function w3Scene(sid){W3.anim=[];const scene=new THREE.Scene();scene.background=
       const st=w3Mesh(new THREE.CylinderGeometry(.3,.34,.07,9),'#f7ecd0',hub[0]+dx*t,.75,hub[1]+dz*t,{noCast:true});st.scale.z=.72;scene.add(st)}}
   const plaza=w3Mesh(new THREE.CylinderGeometry(1.55,1.65,.1,28),'#f7ecd0',hub[0],.72,hub[1],{noCast:true});scene.add(plaza);
   /* 中央旗幟＋噴泉小池 */
-  scene.add(w3Mesh(new THREE.CylinderGeometry(.06,.08,3.4,8),'#8a5a33',hub[0],2.35,hub[1]-.9));
-  const flag=w3Mesh(new THREE.ConeGeometry(.55,1.35,3),'#ff8a3d',hub[0]+.62,3.72,hub[1]-.9,{rz:-Math.PI/2,s:[1,1,.18]});scene.add(flag);W3.flag=flag;
+  scene.add(w3Mesh(new THREE.CylinderGeometry(.06,.08,3.4,8),'#8a5a33',hub[0]-2.7,2.35,hub[1]-.9)); /* 旗桿偏左，不擋第一人稱出生視線 */
+  const flag=w3Mesh(new THREE.ConeGeometry(.55,1.35,3),'#ff8a3d',hub[0]-2.08,3.72,hub[1]-.9,{rz:-Math.PI/2,s:[1,1,.18]});scene.add(flag);W3.flag=flag;
   scene.add(w3Mesh(new THREE.CylinderGeometry(.85,.95,.34,20),'#cfd8d3',hub[0]+2.1,.85,hub[1]+.4));
   scene.add(w3Mesh(new THREE.CylinderGeometry(.68,.68,.1,20),w3Mat('#6fd3e7',{roughness:.2}),hub[0]+2.1,1.03,hub[1]+.4,{noCast:true}));
   const drops=[];for(let i=0;i<16;i++){const d=w3Mesh(new THREE.SphereGeometry(.055,7,5),w3Mat('#bfefff',{transparent:true,opacity:.9}),hub[0]+2.1,1.1,hub[1]+.4,{noCast:true});scene.add(d);drops.push(d)}
@@ -2024,11 +2077,25 @@ function initWalk3D(sid,box){let renderer;
   renderer.domElement.style.cssText='display:block;width:100%;height:100%;touch-action:none;cursor:pointer';
   box.appendChild(renderer.domElement);
   W3.scene=w3Scene(sid);
-  W3.camera=new THREE.PerspectiveCamera(42,16/10,.1,260);
+  W3.camera=new THREE.PerspectiveCamera(64,16/10,.08,260);
   W3.camPos=null;W3.faceA=Math.PI;
+  if(W3.yaw==null)W3.yaw=Math.PI;
+  /* 預設第一人稱：自己眼睛看島；按鈕可切第三人稱看人物 */
+  const syncView=()=>{WALK.fp=W3.view==='fp';WALK.fpYaw=W3.yaw;
+    if(W3.player)W3.player.visible=!WALK.fp;
+    const vb=document.getElementById('walkView');if(vb){vb.hidden=false;vb.textContent=WALK.fp?'切換第三人稱':'切換第一人稱'}
+    const cr=document.getElementById('walkCross');if(cr)cr.hidden=!WALK.fp;
+    const hud=document.getElementById('walkTip');
+    if(hud)hud.textContent=WALK.fp?'👀 第一人稱：拖曳轉頭・左下搖桿／WASD 走・點地面也會走過去':'🚶 第三人稱：拖曳轉視角・左下搖桿／WASD・點地面走過去';
+    if(W3.resize)W3.resize()};
+  W3.syncView=syncView;
+  const vb=document.getElementById('walkView');
+  if(vb)vb.onclick=()=>{W3.view=W3.view==='fp'?'tp':'fp';W3.camPos=null;syncView()};
   const resize=()=>{const w=box.clientWidth||innerWidth,h=box.clientHeight||innerHeight;
-    renderer.setSize(w,h,false);W3.camera.aspect=w/h;W3.camera.fov=w<h?54:42;if(w<h&&W3.dist<18)W3.dist=18.5;W3.camera.updateProjectionMatrix()};
-  resize();W3.resize=resize;
+    renderer.setSize(w,h,false);W3.camera.aspect=w/h;
+    W3.camera.fov=W3.view==='fp'?(w<h?68:62):(w<h?54:42);
+    if(w<h&&W3.dist<18)W3.dist=18.5;W3.camera.updateProjectionMatrix()};
+  W3.resize=resize;resize();syncView();
   if(W3.onResize)removeEventListener('resize',W3.onResize);
   W3.onResize=()=>{if(!W3.disposed&&document.getElementById('walk3d'))resize()};
   addEventListener('resize',W3.onResize);addEventListener('orientationchange',W3.onResize);
@@ -2038,11 +2105,13 @@ function initWalk3D(sid,box){let renderer;
   cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
   cv.onpointermove=e=>{if(!drag||!e.buttons)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.moved+=Math.abs(dx)+Math.abs(dy);
-    if(drag.moved>14){W3.yaw-=dx*.005;W3.pitch=Math.min(1.25,Math.max(.55,W3.pitch+dy*.004))}
+    if(drag.moved>8){W3.yaw-=dx*.0045;WALK.fpYaw=W3.yaw;
+      if(W3.view==='fp')W3.fpPitch=Math.min(.5,Math.max(-.55,W3.fpPitch-dy*.0035));
+      else W3.pitch=Math.min(1.25,Math.max(.55,W3.pitch+dy*.004))}
     drag.x=e.clientX;drag.y=e.clientY};
   cv.onpointerup=e=>{if(drag&&drag.moved<=14)w3Pick(e,cv);drag=null};
   cv.onpointercancel=()=>{drag=null};
-  cv.onwheel=e=>{e.preventDefault();W3.dist=Math.min(22,Math.max(10,W3.dist+e.deltaY*.02))};
+  cv.onwheel=e=>{e.preventDefault();if(W3.view!=='fp')W3.dist=Math.min(22,Math.max(10,W3.dist+e.deltaY*.02))};
   let last=performance.now(),px=WALK.x,py=WALK.y;
   const loop=t=>{if(W3.disposed||!document.getElementById('walk3d')){W3.raf=0;return}
     const dt=Math.min(.05,(t-last)/1000);last=t;walkStep(WALK,dt);updateWalkBtn(sid);drawWalkMap();
@@ -2058,11 +2127,22 @@ function initWalk3D(sid,box){let renderer;
     if(W3.mixer){W3.mixer.update(dt);const wTarget=WALK.moving?1:0;
       if(W3.actWalk)W3.actWalk.weight+=(wTarget-W3.actWalk.weight)*Math.min(1,dt*9);
       if(W3.actIdle)W3.actIdle.weight=1-(W3.actWalk?W3.actWalk.weight:0)}
-    /* 相機平滑跟隨 */
-    const off=new THREE.Vector3(Math.sin(W3.yaw)*Math.sin(W3.pitch),Math.cos(W3.pitch),Math.cos(W3.yaw)*Math.sin(W3.pitch)).multiplyScalar(W3.dist);
-    const want=new THREE.Vector3(wx,1.1,wz).add(off);
-    if(!W3.camPos)W3.camPos=want.clone();else W3.camPos.lerp(want,Math.min(1,dt*3.2));
-    W3.camera.position.copy(W3.camPos);W3.camera.lookAt(wx,1.35,wz);
+    if(W3.view==='fp'){
+      /* 點地面走：慢慢轉頭面向走的方向，不會突然甩頭暈 */
+      if(WALK.tx!=null&&WALK.moving&&Math.hypot(vx,vy)>.01){const target=Math.atan2(vx,vy);let d=target-W3.yaw;
+        while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;W3.yaw+=d*Math.min(1,dt*2.2);WALK.fpYaw=W3.yaw}
+      const headBob=WALK.moving?Math.sin(t/150)*.035:0;
+      const eye=new THREE.Vector3(wx,.72+1.52+headBob,wz);
+      W3.camera.position.copy(eye);W3.camPos=eye.clone();
+      const dir=new THREE.Vector3(Math.sin(W3.yaw)*Math.cos(W3.fpPitch),Math.sin(W3.fpPitch),Math.cos(W3.yaw)*Math.cos(W3.fpPitch));
+      W3.camera.lookAt(eye.clone().add(dir));
+    }else{
+      /* 第三人稱相機平滑跟隨 */
+      const off=new THREE.Vector3(Math.sin(W3.yaw)*Math.sin(W3.pitch),Math.cos(W3.pitch),Math.cos(W3.yaw)*Math.sin(W3.pitch)).multiplyScalar(W3.dist);
+      const want=new THREE.Vector3(wx,1.1,wz).add(off);
+      if(!W3.camPos)W3.camPos=want.clone();else W3.camPos.lerp(want,Math.min(1,dt*3.2));
+      W3.camera.position.copy(W3.camPos);W3.camera.lookAt(wx,1.35,wz);
+    }
     if(W3.sun){W3.sun.position.set(wx+14,22,wz+9);W3.sun.target.position.set(wx,0,wz)}
     /* 海浪、雲、旗 */
     if(W3.sea)W3.sea.position.y=-.32+Math.sin(t/1400)*.05;
@@ -2092,7 +2172,7 @@ function initWalk(sid){const cv=document.getElementById('walkCv'),box=document.g
   if(WALK.mode==='2d')return initWalk2D(sid);
   stopWalk();cv.hidden=true;box.hidden=false;box.innerHTML='';
   const ld=document.getElementById('walkLoad');if(ld)ld.hidden=false;
-  const hud=document.getElementById('walkTip');if(hud)hud.textContent='🚶 點地面走過去・拖曳轉視角・左下搖桿／WASD';
+  const hud=document.getElementById('walkTip');if(hud)hud.textContent='👀 第一人稱：拖曳轉頭・左下搖桿／WASD 走・點地面也會走過去';
   const mb=document.getElementById('walkMode');if(mb){mb.textContent='切換 2D';mb.onclick=()=>{WALK.mode='2d';initWalk(sid)}};
   const fail=()=>{if(!document.getElementById('walk3d'))return;WALK.mode='2d';initWalk2D(sid);
     const h=document.getElementById('walkTip');if(h)h.textContent='🚶 3D 載入失敗，先用 2D 走動'};
@@ -2163,7 +2243,7 @@ function soBlocks(un){
   <div class="ucard"><div class="tl play" id="soTL" data-n="${S.soPlay||0}">${tl.map((e,i)=>`<div class="ev" style="animation-delay:${.15+i*.45}s"><span class="dot">${esc(e.ic||'•')}</span><div><b class="y">${esc(e.y)}</b><b>${esc(e.t)}</b></div>${e.d?`<div class="d">${esc(e.d)}</div>`:''}</div>`).join('')}</div><div class="small muted">小訣竅：先記住順序，再記年代。玩「時間軸排序」遊戲可以練習。</div></div>`:'';
   return nb+tb}
 /* ---------- sessions ---------- */
-function newSession(o){if(!o.demo&&!o.trial&&S.db&&!S.stuReady){toast('還在讀取你的紀錄，請等一下再按');return}resetPads();const s=Object.assign({i:0,res:[],score:0,combo:0,lives:null,pos:0,stickers:0,phase:'q',qs:null,fb:null},o);s.qts=Date.now();s.qs=initQ(s.items[0].it);S.sess=s;if(s.items[0].it.type==='listen')s.autoSay=true;if(!s.demo&&!s.trial){S.tOK=false;loadLog(s.sid)}if(s.game){s.autoSay=false;go('cover')}else{go('play')}pushLive()}
+function newSession(o){if(isTrialSid(o.sid))o.trial=true;if(!o.demo&&!o.trial&&S.db&&!S.stuReady){toast('還在讀取你的紀錄，請等一下再按');return}resetPads();const s=Object.assign({i:0,res:[],score:0,combo:0,lives:null,pos:0,stickers:0,phase:'q',qs:null,fb:null},o);s.qts=Date.now();s.qs=initQ(s.items[0].it);S.sess=s;if(s.items[0].it.type==='listen')s.autoSay=true;if(!s.demo&&!s.trial){S.tOK=false;loadLog(s.sid)}if(s.game){s.autoSay=false;go('cover')}else{go('play')}pushLive()}
 function vCover(){
   const s=S.sess;if(!s)return vHome();const g=s.game,cv=COVER[g.k]||{h:g.ic,d:[],t:g.d};const z=SM[s.subj].z;
   const best=s.trial?0:((stuDoc(s.sid).best||{})[ukey(s.subj,s.pub,s.uid)+'|'+g.k]||0);
@@ -2403,7 +2483,7 @@ function vResult(){
   <div class="stars">${[0,1,2].map(i=>`<span style="animation-delay:${.15+i*.22}s">${i<s.stars?'★':'☆'}</span>`).join('')}</div>${XMAS&&!(s.game&&s.lives<=0)&&s.stars>=2?'<div class="xm-gift" aria-hidden="true">🎁</div><b style="color:#C62828">🎅 聖誕老人送你一份禮物！</b>':''}<h1>${ok} / ${n} 題答對</h1>${s.game?`<div class="muted">${s.score} 分${s.game.board?'・貼紙 '+s.stickers+' 張':''}</div>`:''}<p>${msg}</p>
   ${s.trial?'<span class="pill p-warn">老師試玩，不記錄成績</span>':''}</div>
   ${wrong.length?`<h2 style="margin:20px 0 10px">這次錯的題目</h2><div class="stack">${wrong.map(x=>{const it=x.w.it;return `<div class="card stack" style="gap:6px"><b>${esc(qLabel(it)||TYPE_NAME[it.type])}</b><div class="small" style="color:var(--good)">正確答案：${esc(rightText(it))}</div>${it.exp?`<div class="small">${esc(it.exp)}</div>`:''}</div>`}).join('')}</div>`:''}
-  <div class="row" style="margin-top:18px;justify-content:center">${s.trial?'<button class="btn" data-act="backTeacher">回老師後台</button>':`<button class="btn" data-act="again">再一次</button><button class="btn ghost" data-act="afterResult">回科目</button>`}</div></div>`;
+  <div class="row" style="margin-top:18px;justify-content:center">${s.trial&&!isTrialSid(s.sid)?'<button class="btn" data-act="backTeacher">回老師後台</button>':`<button class="btn" data-act="again">再一次</button><button class="btn ghost" data-act="afterResult">${isTrialSid(s.sid)?'回島上':'回科目'}</button>`}</div></div>`;
 }
 
 /* ---------- profile ---------- */
@@ -2482,7 +2562,7 @@ function vTeacher(){
   setTimeout(dokFillAll,300);
   const tabs=`<div class="tabs">${TT.filter(([k])=>k!=='week'||weekOn()).map(([k,n])=>{const u=k==='par'?parUnread():k==='chat'?kids().reduce((n,x)=>n+chatUnread(x.id),0):0;return `<button class="tab ${S.tTab===k?'on':''}" data-act="tTab" data-k="${k}">${n}${u?` <span class="pill p-bad">${u}</span>`:''}</button>`}).join('')}</div>`;
   const f={chat:tChat,live:tLive,week:tWeek,prog:tProg,weak:tWeak,ntc:tNtc,par:tPar,pts:tPts,set:tSet,try:tTry,stu:tStu}[S.tTab]||tLive;
-  return `<div class="topbar"><button class="back" data-act="lockT">🔒 鎖定並離開</button><div class="grow"><h1>老師後台</h1></div><button class="btn sm" data-act="pvOn">${window.ARPV?'🏝️ 去選學生玩新版島':'🧪 試玩新版本（3D島）'}</button></div>${S.dbState!=='ok'?'<div class="note" style="margin-bottom:12px">這台裝置沒有連到雲端資料，只能用「試玩」。</div>':''}${tabs}${f()}`;
+  return `<div class="topbar"><button class="back" data-act="lockT">🔒 鎖定並離開</button><div class="grow"><h1>老師後台</h1></div><button class="btn sm" data-act="pvOn">${window.ARPV?'🏝️ 直接進新版島試玩':'🧪 試玩新版本（3D島）'}</button></div>${S.dbState!=='ok'?'<div class="note" style="margin-bottom:12px">這台裝置沒有連到雲端資料，只能用「試玩」。</div>':''}${tabs}${f()}`;
 }
 function tChat(){
   const last=sid=>{const L=CH.msgs.filter(x=>x.sid===sid);return L[L.length-1]};
@@ -2671,7 +2751,8 @@ const A={
     try{navigator.clipboard.writeText(v).then(ok,fb)}catch(e){fb()}},
   ntfyTest:()=>{S.ntfyTest='send';render();window.ARNOTIFY.test().then(r=>{S.ntfyTest=r?'ok':'fail';render()})},
   ntfyLocal:()=>{window.ARNOTIFY.perm().then(p=>{toast(p==='granted'?'好了！學習島開著時，這台也會跳通知':p==='denied'?'被擋住了，要到瀏覽器設定打開通知':'這台裝置不支援');render()})},
-  home:()=>{S.sess=null;go('home')},
+  home:()=>{S.sess=null;try{sessionStorage.setItem('ar-trial-auto','1')}catch(e){}go('home')},
+  trialEnter:()=>{S.sess=null;go('stu',{sid:TRIAL_SID})},
   pickStu:e=>{S.tOK=false;S.sess=null;SFX.tap();e.classList.add('picked');const id=e.dataset.id;S.spBuf='';S.spMode=stuDoc(id).pin?'enter':'set';setTimeout(()=>go('spin',{sid:id}),200)},
   spKey:async e=>{const k=e.dataset.k;if(k==='清除'){S.spBuf='';return render()}if(k==='⌫'){S.spBuf=S.spBuf.slice(0,-1);return render()}if(S.spBuf.length>=4)return;SFX.tap();S.spBuf+=k;render();if(S.spBuf.length<4)return;
     const sid=S.view.sid;const h=await hash('stu:'+sid+':'+S.spBuf);S.spBuf='';const st=stuById(sid);
@@ -2747,9 +2828,9 @@ const A={
   evOpt:e=>{SFX.tap();S.sess.qs.opt=+e.dataset.i;render()},
   check:()=>{if(S.sess.phase==='q')answer()},
   next:()=>nextQ(),
-  quit:()=>{const s=S.sess;if(s.res.length&&!s.done)return finish();s.done=true;pushLive();if(s.trial){S.tTab='try';return go('teacher')}go(s.back.n,s.back)},
+  quit:()=>{const s=S.sess;if(s.res.length&&!s.done)return finish();s.done=true;pushLive();if(s.trial&&!isTrialSid(s.sid)){S.tTab='try';return go('teacher')}go(s.back.n,s.back)},
   again:()=>{const s=S.sess;const b=s.back;if(s.mode==='review')return A.startReview({dataset:{id:s.sid}});if(s.mode==='final'){S.view={n:'subj',sid:s.sid,subj:s.subj};return A.startFinal()}S.view={n:'unit',sid:s.sid,subj:s.subj,uid:s.uid};const fake={dataset:{u:s.uid,g:s.game?s.game.k:''}};s.game?A.startGame(fake):A.startPractice(fake)},
-  afterResult:()=>{const s=S.sess;go(s.back.n,s.back)},
+  afterResult:()=>{const s=S.sess;if(isTrialSid(s.sid))return go('stu',{sid:TRIAL_SID});go(s.back.n,s.back)},
   backTeacher:()=>{S.tTab='try';go('teacher')},
   teacher:()=>{if(S.tOK)return go('teacher');if(S.dbState==='ok'&&S.cfgState!=='ok'&&S.cfgState!=='empty')return toast('還在讀取老師設定，請等幾秒再按（一直不行就重新整理）');S.pinBuf='';S.pinMode=(S.cfg&&S.cfg.pin)?'enter':(S.dbState==='ok'?'set':'enter');if(S.dbState!=='ok'){S.tOK=true;S.tTab='try';return go('teacher')}go('pin')},
   pinKey:async e=>{const k=e.dataset.k;if(k==='清除'){S.pinBuf='';return render()}if(k==='確定'){if(S.pinBuf.length<4)return toast('至少 4 位數字');const h=await hash(S.pinBuf);
@@ -2758,7 +2839,7 @@ const A={
       if(S.cfg&&h===S.cfg.pin){S.tOK=true;S.pinBuf='';return go('teacher')}S.pinBuf='';toast('密碼不對');return render()}
     if(S.pinBuf.length<6)S.pinBuf+=k;render()},
   lockT:()=>{S.tOK=false;S.draft=null;go('home')},
-  pvOn:()=>{try{sessionStorage.setItem('ar-pv-teacher','1');sessionStorage.removeItem('ar-pv-off')}catch(e){} if(window.ARPV)return go('home'); if(window.ARPREVIEW)ARPREVIEW.set(true)},
+  pvOn:()=>{try{sessionStorage.setItem('ar-pv-teacher','1');sessionStorage.removeItem('ar-pv-off');sessionStorage.removeItem('ar-trial-auto')}catch(e){} if(window.ARPV)return go('stu',{sid:TRIAL_SID}); if(window.ARPREVIEW)ARPREVIEW.set(true)},
   tTab:e=>{S.tTab=e.dataset.k;render()},
   wkNav:e=>{S.wkOff=e.dataset.d==='0'?0:(S.wkOff||0)+(+e.dataset.d);render()},
   xmOpen:e=>{const sid=S.view.sid;const k=e.dataset.k;if(!sid||!k||S.xmPop)return;const d=stuDoc(sid);if(!((d.days||{})[k]>0))return;const x=xmData(sid);if(x.g[k]!=null)return;
@@ -2776,7 +2857,7 @@ const A={
   pcmSave:async()=>{const sid=S.parSel;if(!sid)return;const t=(S.pcmDraft||'').trim();try{await S.db.doc('pcm/'+sid).set({sid,text:t,at:Date.now()});S.parForce=1;render();S.parForce=0;toast(t?'評語存好了':'評語已清空')}catch(e){toast('沒有存成功：'+((e&&e.code)||e))}},
   parSend:async()=>{const sid=S.parSel;const t=(S.parMsg||'').trim();if(!sid||!t)return toast('請先寫回覆內容');const at=Date.now();
     try{await S.db.doc('pmsg/'+sid+'_'+at).set({sid,from:'t',text:t.slice(0,500),at});S.parMsg='';S.tread=Object.assign({},S.tread,{[sid]:at});S.db.doc('tread/main').set(S.tread).catch(()=>{});S.parForce=1;render();S.parForce=0;toast('回覆送出了')}catch(e){toast('沒有送出成功：'+((e&&e.code)||e))}},
-  chatOpen:e=>{CH.sid=e.dataset.id;CH.tab='teacher';CH.open=true;chatDraw();const i=document.querySelector('#chatw input');if(i)i.focus()},
+  chatOpen:e=>{if(S.view.n!=='teacher')return;CH.sid=e.dataset.id;CH.tab='teacher';CH.open=true;chatSync();chatDraw();const i=document.querySelector('#chatw input');if(i)i.focus()},
   clearLive:async()=>{if(!S.db)return;for(const id of Object.keys(S.live)){try{await S.db.doc('live/'+id).delete()}catch(e){}}toast('已清空')},
   addSchool:()=>{const d=ensureDraft();let n='新學校',i=1;while(d.schoolOrder.includes(n))n='新學校'+(++i);d.schoolOrder.push(n);d.schools[n]={};render()},
   delSchool:e=>{const d=ensureDraft();const s=d.schoolOrder[+e.dataset.i];if(d.students.some(x=>x.school===s))return toast('這間學校還有學生，先把學生移走或刪除');d.schoolOrder.splice(+e.dataset.i,1);delete d.schools[s];render()},
