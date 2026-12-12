@@ -60,21 +60,39 @@ service cloud.firestore {
     }
     match /secret/{sid} { allow read, write: if isTeacher(); }
 
+    // 聊天專屬規則（不走下面的通用規則，避免文件 id 前綴對了、內容 sid 卻是別人的私訊被讀走）：
+    // 私訊 isl_chat 只有本人和老師看得到；沒有學生互相私訊。學生只能用自己名義新增、不能改/刪。
+    match /isl_chat/{id} {
+      allow read: if isTeacher() || (isStudent() && resource.data.sid == mySid());
+      allow create: if (isTeacher() && request.resource.data.f == 't'
+          && request.resource.data.t is string && request.resource.data.t.size() <= 200)
+        || (isStudent() && id.matches(mySid() + '_.*') && chatOK('isl_chat'));
+      allow update, delete: if isTeacher();
+    }
+    // 全體聊天 isl_gchat：學生和老師都看得到（老師全部看得到）；學生只能用自己名義新增、不能改/刪。
+    match /isl_gchat/{id} {
+      allow read: if isTeacher() || isStudent();
+      allow create: if (isTeacher() && request.resource.data.sid == 'teacher'
+          && request.resource.data.f == 't' && request.resource.data.t is string
+          && request.resource.data.t.size() <= 200)
+        || (isStudent() && id.matches(mySid() + '_.*') && gchatOK('isl_gchat'));
+      allow update, delete: if isTeacher();
+    }
+
     // 學生：學習島的詳細紀錄（含密碼雜湊）只能讀自己的，同學要看的放在公開排行榜摘要 isl_rank；
     // 勇者衝鋒等其他遊戲資料（設定、排行榜、對戰）照常可讀。家長只能讀自己小孩的資料
     match /{coll}/{id} {
       allow read: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && isStudent() && (!(coll in ['isl_stu', 'isl_log', 'isl_chat', 'pts']) || ownId(id)))
-        || (coll == 'isl_chat' && isStudent() && resource.data.sid == mySid())
+        || (!special(coll) && !parentOnly(coll) && !(coll in ['isl_chat', 'isl_gchat']) && isStudent() && (!(coll in ['isl_stu', 'isl_log', 'pts']) || ownId(id)))
         || parentRead(coll, id);
       allow create: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && gchatOK(coll) && (ownId(id) || shared(coll) || newMine(coll)))
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && !(coll in ['isl_chat', 'isl_gchat']) && isStudent() && (ownId(id) || shared(coll) || newMine(coll)))
         || parentWrite(coll, id);
       allow update: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && chatOK(coll) && gchatOK(coll) && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && !(coll in ['isl_chat', 'isl_gchat']) && isStudent() && (ownId(id) || shared(coll) || (oldMine() && newMine(coll))))
         || (isParent() && coll == 'isl_pread' && id == mySid());
       allow delete: if isTeacher()
-        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && isStudent() && (ownId(id) || shared(coll) || oldMine()));
+        || (!special(coll) && !parentOnly(coll) && !teacherWrite(coll) && !(coll in ['isl_chat', 'isl_gchat']) && isStudent() && (ownId(id) || shared(coll) || oldMine()));
     }
   }
 }
