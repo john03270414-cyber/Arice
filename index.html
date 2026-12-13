@@ -32,7 +32,7 @@ a{color:var(--accent)}
 h1{font-size:clamp(28px,6vw,40px);margin:6px 0 6px;text-wrap:balance}
 .hi{display:flex;align-items:center;gap:14px}
 #meav[hidden]{display:none}
-#meav .av3d{display:block;width:94%;height:94%;background-repeat:no-repeat}
+#meav .av3d{display:block;width:100%;height:100%;border-radius:inherit;background-repeat:no-repeat}
 #meav{flex:none;width:76px;height:76px;border-radius:22px;background:#DCE6D2;display:grid;place-items:center;overflow:hidden}
 .lead{color:var(--dim);margin:0 0 22px;line-height:1.7;font-size:17px}
 .out{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--dim);font-size:15px}
@@ -96,7 +96,7 @@ summary{cursor:pointer;padding:14px 20px;color:var(--ink);font-weight:700;min-he
 <script src="lib/firebase-firestore-compat.js" defer></script>
 <script src="lib/config.js" defer></script>
 <script src="lib/shim.js?v=1797020000" data-app="home" data-prefix="" defer></script>
-<script src="lib/avatar.js?v=1797041000" defer></script>
+<script src="lib/avatar.js?v=1797140000" defer></script>
 <script>
 /* 從這一頁進遊戲時，遊戲裡會出現「🏠 首頁」可以回來 */
 try{sessionStorage.setItem('ar-hub','1')}catch(e){}

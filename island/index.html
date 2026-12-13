@@ -16,7 +16,7 @@
 <script src="../lib/preview.js?v=1797020000"></script>
 <script src="../lib/notify.js?v=1796410000"></script>
 <script src="../lib/shim.js?v=1797020000" data-app="island" data-prefix="isl_"></script>
-<script src="../lib/avatar.js?v=1797041000"></script>
+<script src="../lib/avatar.js?v=1797140000"></script>
 <script src="qart.js?v=1795260000"></script>
 <script src="updates.js?v=1796540000"></script>
 <style>html{background:#1B8FD0}body{margin:0}</style>
@@ -277,17 +277,6 @@ html.xmas .playhead .prog i{background:repeating-linear-gradient(-45deg,#D32F2F 
 .xm-gift{font-size:64px;animation:xgift 1.2s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes xgift{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce){.xm-smoke,.xm-aur,.xm-adv .d.td,.xm-burst{animation:none!important}.xm-burst{display:none}}
-.bgm-bar{position:fixed;right:calc(124px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));z-index:16;display:flex;gap:8px;align-items:center}
-.xm-bgm{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;background:var(--surface);color:var(--muted);border:0;box-shadow:var(--shadow);font:700 14px var(--font);cursor:pointer}
-.xm-bgm.on{background:#2A9550;color:#fff}
-html.xmas .xm-bgm{background:#C62828;color:#fff}
-html.xmas .xm-bgm.on{background:#1F7A4D}
-.xm-bgm.on .nt{display:inline-block;animation:xbob .6s ease-in-out infinite alternate}
-@keyframes xbob{from{transform:translateY(1px) rotate(-8deg)}to{transform:translateY(-2px) rotate(8deg)}}
-.xm-next{min-height:38px;padding:0 12px;border-radius:999px;background:var(--surface);color:var(--muted);border:0;box-shadow:var(--shadow);font:700 13px var(--font);cursor:pointer}
-.xm-next[hidden]{display:none}
-html.inplay .bgm-bar{display:none}
-@media (max-width:640px){.bgm-bar{right:calc(12px + env(safe-area-inset-right,0px))}}
 .xm-adv .d.rd{background:linear-gradient(150deg,#FFD447,#F2A93B);border:0;color:#7A3B00;font-size:24px;cursor:pointer;animation:xwob 1.1s ease-in-out infinite;box-shadow:0 0 0 3px #fff,0 0 14px 3px rgba(255,200,60,.8)}
 @keyframes xwob{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) scale(1.06)}40%{transform:rotate(8deg) scale(1.06)}60%{transform:rotate(-4deg)}}
 .xm-adv .d.op small{font-weight:800}
@@ -331,7 +320,7 @@ html.inplay .bgm-bar{display:none}
 .name:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(21,48,46,.35)}
 .name:active{transform:scale(.98)}
 .name.picked{animation:popin .35s}
-.av3d{display:block;width:94%;height:94%;background-repeat:no-repeat}.av{position:relative;flex:none;width:58px;height:58px;border-radius:18px;background:var(--av);display:grid;place-items:center;font-size:32px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.07)}
+.av3d{display:block;width:100%;height:100%;border-radius:inherit;background-repeat:no-repeat}.av{position:relative;flex:none;width:58px;height:58px;border-radius:18px;background:var(--av);display:grid;place-items:center;font-size:32px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.07)}
 .av.sm{width:38px;height:38px;border-radius:12px;font-size:21px}
 .av em{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:var(--good);color:#fff;font-style:normal;font-size:13px;display:grid;place-items:center;border:2px solid var(--surface)}
 .name:hover .av{animation:bob 1s ease-in-out infinite}
@@ -428,8 +417,9 @@ html.inplay .bgm-bar{display:none}
 body:has(.stu-v2) .tlock{display:none!important}
 .stu-v2{position:fixed;inset:0;z-index:4;border:0;border-radius:0;padding:0;box-shadow:none;background:#7ED3E8;overflow:hidden}
 .stu-v2 .me,.stu-v2 .stu-bubble,.stu-v2 .stu-grid,.stu-v2 .xm-town,.stu-v2 .xm-garland{display:none!important}
-#walkLb{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top,0px));bottom:12px;width:min(380px,calc(100vw - 24px));overflow:auto;z-index:80;border-radius:20px}
-@media (max-width:700px){#walkLb{left:12px;right:12px;width:auto}}
+#walkLb,#walkPf{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top,0px));bottom:12px;width:min(380px,calc(100vw - 24px));overflow:auto;z-index:80;border-radius:20px}
+#walkPf{width:min(560px,calc(100vw - 24px));padding:0 14px 14px;background:var(--bg);box-shadow:0 10px 40px rgba(0,0,0,.35)}#walkPf .walk-lb-x{padding-top:12px;background:var(--bg)}#walkPf .grid2{grid-template-columns:1fr}#walkPf h1{font-size:22px}
+@media (max-width:700px){#walkLb,#walkPf{left:12px;right:12px;width:auto}}
 #walkLb .side{position:static;display:grid;gap:12px}
 .walk-lb-x{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;margin-bottom:8px}
 .walk-lb-x button{background:#fff;border:2.5px solid #141414;border-radius:999px;box-shadow:3px 3px 0 #141414;padding:7px 16px;font-weight:900;font-size:15px;color:#141414}
@@ -441,7 +431,7 @@ body:has(.stu-v2) .tlock{display:none!important}
 .walk-load{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:19px;color:#175d78;background:linear-gradient(#aee6f5,#7ed3e8);overflow:hidden}
 .walk-load img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .walk-load span{position:relative;background:rgba(255,255,255,.88);padding:10px 20px;border-radius:99px;box-shadow:var(--sh)}
-body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) .bgm-bar,body:has(.stu-v2) #ar-pv,body:has(.stu-v2) .tlock{display:none!important}
+body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) #ar-pv,body:has(.stu-v2) .tlock{display:none!important}
 .stu-v2{z-index:30}
 /* v5 介面（2026/12/13 老師：除了五館全部重做，包含介面）：
    上面一排＝「我的島」按鈕＋公告；右上小地圖；下面＝搖桿、主要按鈕、聊天。
@@ -505,7 +495,7 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) .bgm-bar,b
 @media (max-width:380px){.wh-stats{grid-template-columns:1fr 1fr}}
 body:has(.walk-hud.open) #chatw{display:none} /* 選單打開時聊天鈕先收起來，不蓋住選單 */
 /* 手機上（個人檔案等頁）：「新版本預覽中」標籤和音樂鈕不要疊在一起（老師 12/13 iPhone 截圖） */
-@media (max-width:640px){body:has(#ar-pv) .bgm-bar{top:calc(62px + env(safe-area-inset-top,0px))}}
+
 @media (prefers-reduced-motion:reduce){.walk-marquee .mq-track,.wh-sheet{animation:none}}
 .lockb{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.35);display:grid;place-items:center;font-size:20px}
 .sbanner{position:relative;overflow:hidden;border-radius:26px;padding:20px 22px;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--sc-c) 70%,#fff),var(--sc-c) 60%,color-mix(in srgb,var(--sc-c) 75%,#000));display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--sc-c) 80%,#000)}
@@ -698,7 +688,6 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 <div id="scratch" class="scratch" hidden><div class="sbar"><b id="scratchTitle">計算紙</b><div class="row" style="gap:6px"><button type="button" data-pen="#1b2a2a" class="pen on" aria-label="黑筆"><i style="background:#1b2a2a"></i></button><button type="button" data-pen="#2C79C9" class="pen" aria-label="藍筆"><i style="background:#2C79C9"></i></button><button type="button" data-pen="#D2443F" class="pen" aria-label="紅筆"><i style="background:#D2443F"></i></button><button type="button" data-pen="erase" class="pen" aria-label="橡皮擦">🧽</button><button type="button" id="scratchClear" class="btn ghost sm">全部擦掉</button><button type="button" id="scratchClose" class="btn sm">收起</button></div></div><canvas id="scratchCv"></canvas></div>
 <button class="tlock" id="tlock" data-act="teacher">🔒 老師</button>
 <button class="fsbtn" id="fsbtn" type="button" aria-label="全螢幕">⛶ 全螢幕</button>
-<div class="bgm-bar"><button class="xm-next" id="xmNext" type="button" hidden aria-label="換下一首音樂">⏭ 換一首</button><button class="xm-bgm" id="xmBgm" type="button" aria-pressed="false"><span class="nt">🎵</span><span class="lb">背景音樂</span></button></div>
 
 <script src="bank.js"></script>
 <script src="bank_math.js?v=20261202a"></script>
@@ -1341,115 +1330,30 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
     if(el&&!inWin())location.reload();else if(!el&&inWin())show();else if(!XMAS&&!skip&&n>=SCHED.xmasFrom&&n<SCHED.xmasTo)location.reload()},1000)};
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
 })();
-/* ---------- 🎵 背景音樂：全部用 Web Audio 合成，不需要音樂檔 ----------
-   平常版：5 首原創曲輪流播（每首播 2 遍換下一首，也可以按「換一首」）
-   聖誕版（12/26 00:00 前）：Jingle Bells（1857，公共領域）；聖誕結束後自動切回上面 5 首 Muse 原創曲，不再播聖誕曲 */
+/* ---------- 🎵 背景音樂 ---------- */
 const XBGM=(()=>{
-  const R=null;
-  /* 每首歌：bars＝每小節的 [音(midi), 拍數]；bass＝每小節的低音根音 */
-  const SONGS=[
-    {name:'小島早晨',bpm:96,bpb:4,inst:'mari',bass:[48,45,41,43,48,45,38,43,41,43,40,45,41,43,48,48],bars:[
-      [[76,1],[79,1],[76,1],[72,1]],[[72,1],[69,.5],[72,.5],[76,2]],[[77,1],[76,1],[74,1],[72,1]],[[74,3],[R,1]],
-      [[76,1],[79,1],[84,1],[79,1]],[[81,1.5],[79,.5],[76,2]],[[74,1],[77,1],[76,1],[74,1]],[[79,3],[R,1]],
-      [[81,1],[79,1],[77,1],[81,1]],[[79,1],[77,1],[76,1],[74,1]],[[76,1],[79,1],[83,1],[79,1]],[[81,3],[R,1]],
-      [[77,1],[81,1],[79,1],[77,1]],[[76,1],[74,1],[71,1],[74,1]],[[72,2],[76,1],[79,1]],[[72,3],[R,1]]]},
-    {name:'海風圓舞曲',bpm:112,bpb:3,inst:'pluck',bass:[41,41,48,48,46,41,48,41,50,46,41,48,46,48,41,41],bars:[
-      [[72,2],[69,1]],[[65,1],[69,1],[72,1]],[[76,2],[74,1]],[[72,3]],
-      [[74,2],[70,1]],[[69,2],[72,1]],[[70,1],[69,1],[67,1]],[[65,3]],
-      [[69,1],[74,1],[77,1]],[[77,2],[74,1]],[[72,1],[69,1],[72,1]],[[76,3]],
-      [[77,1],[74,1],[70,1]],[[72,1],[76,1],[79,1]],[[77,2],[76,1]],[[77,2],[R,1]]]},
-    {name:'探險出發',bpm:116,bpb:4,inst:'mari',bass:[43,43,48,50,43,40,48,50,40,48,43,50,48,50,43,43],bars:[
-      [[67,.5],[71,.5],[74,1],[74,.5],[76,.5],[74,1]],[[71,1],[67,1],[R,1],[74,1]],[[76,1],[72,.5],[76,.5],[79,1],[76,1]],[[74,2],[78,1],[R,1]],
-      [[79,.5],[78,.5],[79,1],[74,1],[71,1]],[[76,1],[71,.5],[76,.5],[79,2]],[[76,1],[74,1],[72,1],[76,1]],[[74,3],[R,1]],
-      [[71,1],[76,1],[76,.5],[78,.5],[79,1]],[[76,1],[72,1],[R,.5],[72,.5],[76,1]],[[74,1],[79,1],[78,1],[76,1]],[[74,2],[69,1],[78,1]],
-      [[76,.5],[76,.5],[79,1],[76,1],[72,1]],[[74,1],[78,1],[81,1],[78,1]],[[79,1],[74,1],[71,1],[74,1]],[[67,2],[R,2]]]},
-    {name:'星空寫功課',bpm:76,bpb:4,inst:'box',bass:[45,41,48,43,45,41,43,48,41,43,40,45,41,43,48,48],bars:[
-      [[76,1.5],[72,.5],[69,2]],[[77,1.5],[76,.5],[72,2]],[[79,1],[76,1],[72,1],[76,1]],[[74,4]],
-      [[72,1],[76,1],[81,1.5],[79,.5]],[[77,2],[81,2]],[[79,1],[77,1],[74,1],[71,1]],[[72,4]],
-      [[69,1],[72,1],[77,2]],[[79,1.5],[77,.5],[74,2]],[[76,1],[79,1],[83,2]],[[81,4]],
-      [[77,1],[76,1],[74,1],[72,1]],[[74,1],[79,1],[77,1],[74,1]],[[76,2],[74,1],[72,1]],[[72,3],[R,1]]]},
-    {name:'椰子樹跳跳',bpm:104,bpb:4,inst:'pluck',bass:[50,50,43,45,50,47,43,45,43,45,42,47,43,45,50,50],bars:[
-      [[74,.75],[74,.25],[69,1],[66,.75],[69,.25],[74,1]],[[78,1.5],[76,.5],[74,2]],[[71,.75],[74,.25],[79,1],[78,1],[76,1]],[[76,3],[R,1]],
-      [[78,.75],[78,.25],[76,1],[74,.75],[76,.25],[78,1]],[[74,1],[71,1],[66,2]],[[67,.75],[71,.25],[74,1],[76,1],[78,1]],[[76,3],[R,1]],
-      [[79,1],[78,.5],[76,.5],[74,1],[71,1]],[[73,1],[76,1],[81,2]],[[78,.75],[76,.25],[73,1],[69,2]],[[71,3],[R,1]],
-      [[71,.75],[74,.25],[79,1],[78,.75],[79,.25],[81,1]],[[78,1],[76,1],[73,1],[76,1]],[[74,2],[78,1],[76,1]],[[74,3],[R,1]]]}
-  ];
-  const C=72,D=74,E=76,F=77,G=79,A=81,g=67,a=69,b=71;
-  const JB=[
-    [g,1],[E,1],[D,1],[C,1],[g,3],[g,.5],[g,.5], [g,1],[E,1],[D,1],[C,1],[a,4],
-    [a,1],[F,1],[E,1],[D,1],[b,4], [G,1],[G,1],[F,1],[D,1],[E,4],
-    [g,1],[E,1],[D,1],[C,1],[g,4], [g,1],[E,1],[D,1],[C,1],[a,3],[a,1],
-    [a,1],[F,1],[E,1],[D,1],[G,1],[G,1],[G,1],[G,1], [A,1],[G,1],[F,1],[D,1],[C,2],[G,2],
-    [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
-    [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
-    [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
-    [F,1],[F,1],[F,1],[F,.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4],[R,4]];
-  const XSONG={name:'Jingle Bells',bpm:150,bpb:4,inst:'bell',shk:true,mel:JB,bass:[48,48,48,53,53,43,43,48, 48,48,48,53,53,43,43,48, 48,48,48,48,53,48,50,43, 48,48,48,48,53,48,43,48,48]};
-  SONGS.forEach(t=>{t.mel=[].concat(...t.bars)});
-  /* 新版島上音樂：老師做的歌（12/13），聖誕結束後（老師試玩新版本時馬上）一首播完換下一首 */
-  const NEW=[{name:'Where the Grass Bends',file:'assets/bgm/grass-bends.mp3'},{name:'The Last Train Home',file:'assets/bgm/last-train-home.mp3'},{name:'Lessons in the Spire',file:'assets/bgm/lessons-spire.mp3'}];
-  let xmasMusic=XMAS&&Date.now()<SCHED.xmasTo&&!window.ARPV;let LIST=xmasMusic?[XSONG]:NEW;
-  let cur=0;try{cur=(+localStorage.getItem('island-bgm-song')||0)%LIST.length}catch(e){}
-  let T=LIST[cur],SPB=60/T.bpm,loops=0;
-  let el=null; /* mp3 播放器 */
-  let ctx=null,out=null,lpNode=null,on=false,timer=null,next=0,i=0,beatAcc=0,restartT=null;
-  try{on=localStorage.getItem('island-bgm')==='on'}catch(e){}
-  function ac(){try{if(!ctx){const K=window.AudioContext||window.webkitAudioContext;if(!K)return null;try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}ctx=new K();
-      out=ctx.createGain();out.gain.value=.0001;const lp=ctx.createBiquadFilter();lp.type='lowpass';lpNode=lp;lp.frequency.value=xmasMusic?4500:2400;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;out.connect(lp);lp.connect(comp);comp.connect(ctx.destination)}
-    if(ctx.state!=='running')ctx.resume();return ctx}catch(e){return null}}
-  const hz=m=>440*Math.pow(2,(m-69)/12);
-  function tone(type,f,t,peak,dec,stopAt){const o=ctx.createOscillator(),gn=ctx.createGain();o.type=type;o.frequency.value=f;o.connect(gn);gn.connect(out);
-    gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(peak,t+.01);gn.gain.exponentialRampToValueAtTime(.0001,t+dec);o.start(t);o.stop(t+(stopAt||dec)+.05)}
-  const INST={
-    /* 聖誕鈴鐺 */
-    bell(m,t,len){const d=Math.max(.35,len*1.3);tone('sine',hz(m),t,.32,d);tone('triangle',hz(m)*2,t,.08,d)},
-    /* 木琴 */
-    mari(m,t,len){const d=Math.max(.4,len*1.1);tone('sine',hz(m),t,.26,d);tone('sine',hz(m)*4,t,.035,d/3)},
-    /* 撥弦（像烏克麗麗） */
-    pluck(m,t,len){const d=Math.max(.3,len*.95);tone('triangle',hz(m),t,.2,d);tone('sine',hz(m)*2,t,.04,d/2)},
-    /* 音樂盒 */
-    box(m,t,len){const d=Math.max(.9,len*1.6);tone('sine',hz(m),t,.22,d);tone('sine',hz(m)*2,t,.05,d*.6);tone('sine',hz(m)*3,t,.015,d*.3)}
-  };
-  function low(m,t,len,v){tone('triangle',hz(m),t,v||.22,len)}
-  function shake(t,v){const n=Math.floor(ctx.sampleRate*.06),bf=ctx.createBuffer(1,n,ctx.sampleRate),d=bf.getChannelData(0);for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*(1-k/n);
-    const src=ctx.createBufferSource();src.buffer=bf;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=6500;const gn=ctx.createGain();gn.gain.value=v;src.connect(f);f.connect(gn);gn.connect(out);src.start(t)}
-  function setSong(k){cur=(k+LIST.length)%LIST.length;T=LIST[cur];SPB=60/T.bpm;i=0;beatAcc=0;loops=0;try{localStorage.setItem('island-bgm-song',String(cur))}catch(e){}ui()}
-  /* 聖誕結束（12/26 00:00）當下若頁面還開著，不用重新整理就切回原創曲輪播 */
-  function ensureList(){if(!xmasMusic||Date.now()<SCHED.xmasTo)return false;xmasMusic=false;LIST=NEW;
-    const wasPlaying=!!timer;if(timer){clearInterval(timer);timer=null}
-    try{cur=(+localStorage.getItem('island-bgm-song')||0)%LIST.length}catch(e){cur=0}
-    T=LIST[cur];SPB=60/T.bpm||1;i=0;beatAcc=0;loops=0;if(lpNode)lpNode.frequency.value=2400;ui();
-    if(on&&wasPlaying&&!['play','result'].includes((S.view||{}).n))start();return true}
-  function sched(){if(ensureList())return;if(!ctx)return;while(next<ctx.currentTime+.6){
-      const [m,len]=T.mel[i];const dur=len*SPB;if(m!=null)INST[T.inst](m,next,dur);
-      const B=T.bpb;
-      for(let q=Math.ceil(beatAcc*2)/2;q<beatAcc+len-1e-6;q+=.5){const tq=next+(q-beatAcc)*SPB,root=T.bass[Math.floor(q/B)%T.bass.length],pos=q%B;
-        if(pos===0)low(root,tq,SPB*(B===3?1.4:1.8));
-        else if(B===4&&pos===2)low(root+7,tq,SPB*1.2);
-        else if(B===3&&(pos===1||pos===2))low(root+12,tq,SPB*.6,.09);
-        if(T.shk)shake(tq,q%1===0?.07:.035)}
-      beatAcc+=len;next+=dur;i++;
-      if(i>=T.mel.length){i=0;beatAcc=0;loops++;if(loops>=2&&LIST.length>1){setSong(cur+1);next+=SPB}}}}
-  function start(){ensureList();if(!on)return;
-    if(T.file){if(!el){el=new Audio();el.preload='auto';el.volume=.45;el.onended=()=>{setSong(cur+1);if(on)start()}}
-      if(el.dataset.f!==T.file){el.dataset.f=T.file;el.src=T.file}el.loop=LIST.length===1;const p=el.play();if(p&&p.catch)p.catch(()=>{});return}
-    const c=ac();if(!c)return;if(timer)return;next=c.currentTime+.1;out.gain.cancelScheduledValues(c.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),c.currentTime);out.gain.exponentialRampToValueAtTime(xmasMusic?.32:.28,c.currentTime+.8);timer=setInterval(sched,150);sched()}
-  function stop(){if(restartT){clearTimeout(restartT);restartT=null}if(el)el.pause();if(!timer)return;clearInterval(timer);timer=null;if(ctx&&out){out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(Math.max(out.gain.value,.0001),ctx.currentTime);out.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.4)}i=0;beatAcc=0}
-  function ui(){const b=document.getElementById('xmBgm');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');const nm=xmasMusic?'聖誕音樂':'背景音樂';b.querySelector('.lb').textContent=on?(LIST.length>1?T.name:'音樂開著'):nm;b.setAttribute('aria-label',(on?'關掉':'打開')+nm);
-    const n=document.getElementById('xmNext');if(n)n.hidden=!(on&&LIST.length>1);
+  /* 背景音樂：老師做的歌一首播完換下一首。學生在聖誕版（12/26 00:00 前）只播 Jingle Bells（1857 公共領域，用舊合成程式錄成 mp3）；老師試玩直接聽新歌 */
+  const XM=XMAS&&Date.now()<SCHED.xmasTo&&!window.ARPV;
+  const LIST=XM?[{name:'Jingle Bells',file:'assets/bgm/jingle-bells.mp3'}]:[{name:'Where the Grass Bends',file:'assets/bgm/grass-bends.mp3'},{name:'The Last Train Home',file:'assets/bgm/last-train-home.mp3'},{name:'Lessons in the Spire',file:'assets/bgm/lessons-spire.mp3'},{name:'你的笑像烈酒',file:'assets/bgm/smile-like-liquor.mp3'}];
+  let cur=0,on=false,el=null;
+  try{cur=(+localStorage.getItem('island-bgm-song')||0)%LIST.length;on=localStorage.getItem('island-bgm')!=='off'}catch(e){on=true}
+  const busy=()=>['play','result'].includes((S.view||{}).n);
+  function setSong(k){cur=(k+LIST.length)%LIST.length;try{localStorage.setItem('island-bgm-song',String(cur))}catch(e){}ui()}
+  function start(){if(!on||busy())return;
+    if(!el){el=new Audio();el.preload='auto';el.volume=.45;el.onended=()=>{setSong(cur+1);start()}}
+    const f=LIST[cur].file;if(el.dataset.f!==f){el.dataset.f=f;el.src=f}el.loop=LIST.length===1;const p=el.play();if(p&&p.catch)p.catch(()=>{})}
+  function stop(){if(el)el.pause()}
+  function ui(){
     const wb=document.getElementById('walkBgm');if(wb){wb.classList.toggle('on',on);wb.setAttribute('aria-pressed',on?'true':'false');wb.textContent=on?'🎵 音樂開':'🔇 音樂關';wb.setAttribute('aria-label',on?'關掉背景音樂':'打開背景音樂')}}
   function toggle(){on=!on;try{localStorage.setItem('island-bgm',on?'on':'off')}catch(e){}ui();if(on)start();else stop()}
-  /* 換下一首：先淡出，等已排好的音放完再開始 */
-  function skip(){setSong(cur+1);if(!on)return;stop();restartT=setTimeout(()=>{restartT=null;if(on&&!['play','result'].includes((S.view||{}).n))start()},650)}
   /* 做題、看結果時暫停，回到地圖再播 */
-  function sync(view){const busy=view==='play'||view==='result';document.documentElement.classList.toggle('inplay',view==='play');if(busy)stop();else if(on)start()}
-  {const b0=()=>{const b=document.getElementById('xmBgm');if(b){b.addEventListener('click',e=>{e.stopPropagation();toggle()})}const n=document.getElementById('xmNext');if(n)n.addEventListener('click',e=>{e.stopPropagation();skip()});ui()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',b0);else b0();
-    /* 瀏覽器規定要點一下才能出聲。iPad／手機：pointerdown 不算「點」（要 pointerup、touchend），
-       而且切 App、鎖螢幕、來電之後 iOS 會把聲音暫停，要再點一下才能恢復，所以每次點都檢查，不是只有第一次 */
-    const kick=()=>{if(!on||['play','result'].includes((S.view||{}).n))return;if(!timer)start();else if(ctx&&ctx.state!=='running')try{ctx.resume()}catch(e){}};
+  function sync(view){document.documentElement.classList.toggle('inplay',view==='play');if(view==='play'||view==='result')stop();else start()}
+  {
+    /* 瀏覽器規定要點一下才能出聲；iOS 切 App、鎖螢幕後會暫停，所以每次點都檢查（pointerdown 在 iPad 不算點） */
+    const kick=()=>{if(on&&el&&el.paused||on&&!el)start()};
     ['pointerup','touchend','keydown'].forEach(ev=>document.addEventListener(ev,kick,true));
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(on&&!['play','result'].includes((S.view||{}).n))start()})}
-  return {sync,toggle,skip,get on(){return on},get song(){return T.name},get songs(){return LIST.map(t=>t.name)},get xmasMusic(){return xmasMusic},_SONGS:SONGS};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else start()})}
+  return {sync,toggle,get on(){return on},get song(){return LIST[cur].name},get songs(){return LIST.map(t=>t.name)}};
 })();
 function xmasScene(s){
   const R=(a,b)=>{s=s.split(a).join(b)};
@@ -1577,7 +1481,7 @@ function vStu(v){
     <div class="me-stats"><div><b>🔥 ${sk}</b><span>連續天數</span></div><div><b>✅ ${mc}</b><span>已學會題數</span></div><div><b>📝 ${wk}</b><span>本週做題</span></div></div>
     <div class="me-act"><button class="btn light" data-act="profile" data-id="${esc(sid)}">📒 我的學習檔案</button>${updList().length?`<button class="btn light" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}<button class="btn ghostw" data-act="home">換人</button></div>
   </section>
-  ${islFullOn()?'<div class="stu-bubble"><span class="face" aria-hidden="true">🏝️</span><span class="say">在島上走走，走到想練的科目門口，點「進入」才會打開喔！</span></div>'+walkHTML(sid)+'<div id="walkLb" hidden><div class="walk-lb-x"><button type="button" data-act="walkLbClose">✕ 關閉</button></div><aside class="side">'+starsHTML(st.school,sid)+lbHTML(sid)+'</aside></div>':''}
+  ${islFullOn()?'<div class="stu-bubble"><span class="face" aria-hidden="true">🏝️</span><span class="say">在島上走走，走到想練的科目門口，點「進入」才會打開喔！</span></div>'+walkHTML(sid)+'<div id="walkPf" hidden></div><div id="walkLb" hidden><div class="walk-lb-x"><button type="button" data-act="walkLbClose">✕ 關閉</button></div><aside class="side">'+starsHTML(st.school,sid)+lbHTML(sid)+'</aside></div>':''}
   ${islFullOn()?'':noticeHTML(st.school)}${islFullOn()?'':XMAS?`<div class="xm-garland" aria-hidden="true"></div><div class="sec-h"><h2>🎄 聖誕小鎮地圖</h2><span class="muted">點一個小鎮出發，還沒開放的會先鎖起來</span></div><div class="xm-town">${xmTownSVG(sid)}</div>`+xmAdvent(sid):''}<div class="stu-grid"><div>
   ${due.length?`<section class="quest"><span class="chest">🧰</span><div class="q-t"><b>今日任務：救回 ${due.length} 題錯題</b><span>之前答錯的題目換個方式再出現，隔一段時間再答對兩次就學會了。</span></div><button class="btn" data-act="startReview" data-id="${esc(sid)}">開始任務</button></section>`:`<section class="quest calm"><span class="chest">🌤️</span><div class="q-t"><b>今天沒有待複習的錯題</b><span>選一座島，從練習開始吧！</span></div></section>`}
   <div class="sec-h"><h2>${XMAS?'各科進度':'我的島嶼地圖'}</h2><span class="muted">還沒開放的島會先鎖起來</span></div>
@@ -1625,6 +1529,7 @@ function walkHTML(sid){const st=stuById(sid)||{name:'',school:''},a=avatar(sid);
         <button type="button" id="walkBgm" aria-pressed="false">🔇 音樂關</button>
         <button type="button" data-act="avOpen">🎭 換頭像</button>
         <button type="button" id="walkMode">🗺️ 省電 2D</button>
+        <button type="button" id="walkKid" hidden>👦 男生</button>
       </div>
       <div class="wh-act">${updList().length?`<button type="button" data-act="updHist">🆕 更新內容${updNew(sid).length&&!(S.updShown||{})[sid]?'<i class="updot" aria-label="有新的"></i>':''}</button>`:''}${trial?'<button type="button" data-act="teacher">🔒 老師後台</button>':''}<button type="button" data-act="home">${trial?'回名單':'換人'}</button>${window.ARPV?'<button type="button" data-act="pvOff">關掉預覽</button>':''}</div>
       ${trial?'<div class="wh-tip">🧪 老師試玩：進科目只是試玩，不會記到任何學生的點數和進度。</div>':''}
@@ -1720,11 +1625,11 @@ function walkDraw(cv,sid,t){const x=cv.getContext('2d');if(!x)return;
   const bob=WALK.moving?Math.abs(Math.sin(t/130))*7:0;
   x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(WALK.x,WALK.y+28,26,8,0,0,7);x.fill();
   /* 人物就是學生選的完整角色全身（透明去背、無白邊），走路跳動＋左右搖擺 */
-  const avCv=avatarFullCanvas(sid);
+  const kid=walkKidImg(sid);
   x.save();x.translate(WALK.x,WALK.y+28-bob);x.rotate(WALK.moving?Math.sin(t/130)*.07:Math.sin(t/620)*.02);
-  x.drawImage(avCv,-38,-96,76,96);x.restore();
+  if(kid)x.drawImage(kid,-kid.width/kid.height*52,-104,kid.width/kid.height*104,104);else x.drawImage(avatarFullCanvas(sid),-38,-96,76,96);x.restore();
   x.strokeStyle='#141414';x.lineWidth=3;
-  const st=stuById(sid);if(st){x.font='900 15px sans-serif';const w=x.measureText(st.name).width+18;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(WALK.x-w/2,WALK.y-96-bob,w,24,12);x.fill();x.stroke();x.fillStyle='#141414';x.fillText(st.name,WALK.x,WALK.y-83-bob)}x.restore()}
+  const st=stuById(sid);if(st){x.font='900 15px sans-serif';const w=x.measureText(st.name).width+18;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(WALK.x-w/2,WALK.y-108-bob,w,24,12);x.fill();x.stroke();x.fillStyle='#141414';x.fillText(st.name,WALK.x,WALK.y-95-bob)}x.restore()}
 function updateWalkBtn(sid){const btn=document.getElementById('walkEnter'),b=WALK.near||WALK.nearest;if(!btn)return;
   if(b&&WALK.near){const lock=b.subj&&walkLock(sid,b.subj);btn.hidden=false;btn.dataset.go='';
     btn.textContent=lock?`🔒 ${b.name}還沒開放`:`🚪 進入${b.name}`;
@@ -1749,7 +1654,7 @@ function initWalk2D(sid){const cv=document.getElementById('walkCv');if(!cv)retur
   const hud=document.getElementById('walkTip');if(hud)hud.textContent='🚶 點地面走過去・左下搖桿／WASD・走到門口才打開科目';
   WALK.camRel=false;const vb=document.getElementById('walkView');if(vb)vb.hidden=true;
   const cr=document.getElementById('walkCross');if(cr)cr.hidden=true;
-  const mb=document.getElementById('walkMode');if(mb){mb.textContent='🏝️ 回到 3D';mb.onclick=()=>{WALK.mode='3d';walkHudSet(false);initWalk(sid)}}
+  const mb=document.getElementById('walkMode');if(mb){mb.textContent='🏝️ 回到 3D';mb.onclick=()=>{WALK.mode='3d';walkHudSet(false);initWalk(sid)}}walkKidBtn(sid);{const j=document.getElementById('walkJoy');if(j){j.querySelector('.l').textContent='◀';j.querySelector('.r').textContent='▶'}}
   if(WALK.sid!==sid){WALK.sid=sid;WALK.x=1200;WALK.y=1010;WALK.tx=WALK.ty=null}
   const toWorld=e=>{const r=cv.getBoundingClientRect(),k=(WALK.viewK||1)*(r.width/(cv.width||r.width));return{x:WALK.x+((e.clientX-r.left)-r.width/2)/k,y:WALK.y+((e.clientY-r.top)-r.height/2)/k}};
   cv.onpointerdown=e=>{const p=toWorld(e);const b=WALK_B.find(b=>Math.abs(p.x-b.x)<115&&p.y>b.y-125&&p.y<b.y+95);
@@ -1930,6 +1835,13 @@ function avDewhite(cv){try{const x=cv.getContext('2d'),W=cv.width,H=cv.height,im
     if(px>0)stack.push(p-1);if(px<W-1)stack.push(p+1);if(py>0)stack.push(p-W);if(py<H-1)stack.push(p+W)}
   x.putImageData(im,0,0)}catch(e){}}
 let AV_FULL={key:'',cv:null};
+/* 2D 人物：男生/女生記在這台平板（學生資料沒有性別），預設男生 */
+const KID_IMG={};
+function walkKid(sid){try{return localStorage.getItem('island-char-'+sid)==='g'?'g':'b'}catch(e){return 'b'}}
+function walkKidImg(sid){const k=walkKid(sid);if(!KID_IMG[k]){KID_IMG[k]='loading';gemURL('kid-'+k).then(u=>{const im=new Image();im.onload=()=>KID_IMG[k]=im;im.src=u}).catch(()=>{})}
+  return KID_IMG[k]==='loading'?null:KID_IMG[k]}
+function walkKidBtn(sid){const b=document.getElementById('walkKid');if(!b)return;b.hidden=false;b.textContent=walkKid(sid)==='g'?'👧 女生':'👦 男生';
+  b.onclick=()=>{try{localStorage.setItem('island-char-'+sid,walkKid(sid)==='g'?'b':'g')}catch(e){}walkKidBtn(sid)}}
 function avatarFullCanvas(sid,onReady){
   const v=(S.stu[sid]||{}).av||defaultAv(sid);
   if(AV_FULL.cv&&AV_FULL.key===v)return AV_FULL.cv;
@@ -2397,9 +2309,8 @@ function w3Pick(e,cv){const r=cv.getBoundingClientRect();
     WALK.tx=gx;WALK.ty=gy}}
 function initWalk(sid){const cv=document.getElementById('walkCv'),box=document.getElementById('walk3d');
   if(!cv||!box)return;
-  /* 島上背景音樂：沿用既有 XBGM（Web Audio 合成原創曲/Jingle Bells 公共領域，不另播一首）。
+  /* 島上背景音樂：沿用 XBGM（老師做的歌）。
      沒選過就預設開，瀏覽器規定第一次點畫面才出聲（XBGM 的 kick 會在 pointerup 啟動）；選擇記在裝置上。 */
-  try{if(localStorage.getItem('island-bgm')==null&&!XBGM.on)XBGM.toggle()}catch(e){}
   const bb=document.getElementById('walkBgm');if(bb){bb.onclick=e=>{e.stopPropagation();XBGM.toggle()};bb.classList.toggle('on',XBGM.on);bb.setAttribute('aria-pressed',XBGM.on?'true':'false');bb.textContent=XBGM.on?'🎵 音樂開':'🔇 音樂關'}
   if(WALK.sid!==sid){WALK.sid=sid;WALK.x=1200;WALK.y=1010;WALK.tx=WALK.ty=null}
   if(WALK.mode==='2d')return initWalk2D(sid);
@@ -3053,10 +2964,12 @@ const A={
   openSubj:e=>{SFX.tap();go('subj',{sid:S.view.sid,subj:e.dataset.s})},
   walkEnter:e=>{const sid=S.view.sid;if(e.dataset.go){const b=WALK_B.find(x=>x.name===e.dataset.go);walkGoTo(b);return}if(e.dataset.m)return toast(e.dataset.m==='題目準備中'?'這科的題目還在準備，做好就會打開':e.dataset.m==='老師還沒開放'?'老師還沒開放這一科':'老師還沒設定你學校的版本');
     if(e.dataset.s){SFX.tap();return go('subj',{sid,subj:e.dataset.s})}
-    if(e.dataset.f==='profile')return go('profile',{sid});
+    if(e.dataset.f==='profile')return A.walkProfile({dataset:{id:sid}});
     if(e.dataset.f==='lb'){const w=document.getElementById('walkLb');if(w){w.hidden=false;return}return toast('學習之星在下面喔')}},
   walkLbOpen:()=>{walkHudSet(false);const w=document.getElementById('walkLb');if(w)w.hidden=false},
-  walkProfile:e=>{walkHudSet(false);A.profile(e)},
+  walkProfile:e=>{walkHudSet(false);const w=document.getElementById('walkPf');if(!w)return A.profile(e);
+    w.innerHTML='<div class="walk-lb-x"><button type="button" data-act="walkPfClose">✕ 關閉</button></div>'+vProfile({sid:e.dataset.id}).replace('<button class="back" data-act="backStu">← 回去</button>','');w.scrollTop=0;w.hidden=false},
+  walkPfClose:()=>{const w=document.getElementById('walkPf');if(w)w.hidden=true},
   walkLbClose:()=>{const w=document.getElementById('walkLb');if(w)w.hidden=true},
   walkHud:()=>walkHudSet(!S.walkHudOpen),
   walkNotice:()=>{const n=document.getElementById('walkNotice');if(n)n.hidden=!n.hidden},
