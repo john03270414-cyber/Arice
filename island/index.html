@@ -493,7 +493,7 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) #ar-pv,bod
   .walk-enter{bottom:calc(136px + env(safe-area-inset-bottom,0px));min-height:54px;padding:0 24px;font-size:18px}}
 @keyframes whUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (max-width:380px){.wh-stats{grid-template-columns:1fr 1fr}}
-body:has(.walk-hud.open) #chatw{display:none} /* 選單打開時聊天鈕先收起來，不蓋住選單 */
+body:has(.walk-hud.open) #chatw,body:has(#walkPf:not([hidden])) #chatw{display:none} /* 選單打開時聊天鈕先收起來，不蓋住選單 */
 /* 手機上（個人檔案等頁）：「新版本預覽中」標籤和音樂鈕不要疊在一起（老師 12/13 iPhone 截圖） */
 
 @media (prefers-reduced-motion:reduce){.walk-marquee .mq-track,.wh-sheet{animation:none}}
