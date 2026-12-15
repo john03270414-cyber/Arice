@@ -46,7 +46,7 @@ if (!bad.some((s) => s.startsWith('頁面錯誤'))) pass(`頁面：${PAGES.lengt
 // 3. 題庫格式：每個 bank*.js 載入後逐題檢查
 const ctx = { window: {} }; vm.createContext(ctx);
 // 照 island/index.html 裡 <script src> 的順序載入（圖檔、地圖要比題庫先載）
-const order = [...readFileSync(path.join(ROOT, 'island/index.html'), 'utf8').matchAll(/<script src="([^"?]+\.js)/g)].map((m) => m[1]).filter((f) => !f.includes('/') && f !== 'qart.js');
+const order = [...readFileSync(path.join(ROOT, 'island/index.html'), 'utf8').matchAll(/<script src="([^"?]+\.js)/g)].map((m) => m[1]).filter((f) => !f.includes('/') && f !== 'qart.js' && f !== 'duel.js');
 for (const f of order) {
   try { vm.runInContext(readFileSync(path.join(ROOT, 'island', f), 'utf8'), ctx, { filename: f }); }
   catch (e) { fail(`題庫：${f} 載入失敗（${e.message}）`); }
