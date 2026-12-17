@@ -734,7 +734,7 @@ const GAMES={
   英語:[
     /* 12/26 新的互動遊戲（en_play.js）：nw＝上線前只有老師試玩看得到；free＝不用先練習過關；nm＝不寫進學會幾題；nl＝沒有愛心 */
     {k:'chat',n:'對話聊天室',ic:'💬',d:'朋友傳訊息來，用字卡排出英文回答',types:['chat'],nw:1,free:1},{k:'sort',n:'發音分類籃',ic:'🧺',d:'聽單字的發音，放進正確的籃子',types:['sort'],nw:1,free:1},
-    {k:'sv',n:'主詞動詞抓抓樂',ic:'🎣',d:'用網子抓出句子的主詞和動詞',types:['sv'],nw:1,free:1},{k:'pop',n:'單字拼拼看',ic:'🎈',d:'聽發音，戳破字母氣球拼出單字',types:['spell'],nw:1,free:1},{k:'rec',n:'錄音小主播',ic:'🎤',d:'錄下自己唸的單字，和標準發音比一比',types:['spell'],nw:1,free:1,nm:1,nl:1},{k:'flip',n:'翻牌記憶',ic:'🃏',d:'翻出英文和中文配成一對',types:['spell'],nw:1,free:1,nm:1},
+    {k:'sv',n:'主詞動詞抓抓樂',ic:'🎣',d:'用網子抓出句子的主詞和動詞',types:['sv'],nw:1,free:1},{k:'type',n:'看圖打單字',ic:'⌨️',d:'看圖片和中文，自己打出英文單字',types:['spell'],nw:1,free:1},{k:'pop',n:'單字拼拼看',ic:'🎈',d:'聽發音，戳破字母氣球拼出單字',types:['spell'],nw:1,free:1},{k:'rec',n:'錄音小主播',ic:'🎤',d:'錄下自己唸的單字，和標準發音比一比',types:['spell'],nw:1,free:1,nm:1,nl:1},{k:'flip',n:'翻牌記憶',ic:'🃏',d:'翻出英文和中文配成一對',types:['spell'],nw:1,free:1,nm:1},
     {k:'listen',n:'聽音選字',ic:'👂',d:'聽發音選出單字',types:['listen']},{k:'spell',n:'拼字積木',ic:'🔤',d:'用字母組合拼出單字',types:['spell']},{k:'sent',n:'句型重組',ic:'💬',d:'把單字排成句子',types:['tiles']}]
 };
 const en2On=()=>!!window.EN2_ON;
@@ -2422,7 +2422,7 @@ function vUnit(v){
   <div class="legend"><span><b style="background:var(--good)"></b>已學會 ${s.c.done}</span><span><b style="background:var(--warn)"></b>還在練 ${s.c.learn}</span><span><b style="background:var(--bad)"></b>錯很多 ${s.c.weak}</span><span>尚未做 ${s.c.new}</span></div>
   <button class="btn big" data-act="startPractice" data-u="${esc(uid)}">開始練習</button>${(subj==='社會'||subj==='自然')?soCatBtns(un,uid):''}</div>
   ${subj==='國語'?charBlock(sid,subj,pub,[un]):''}${(subj==='社會'||subj==='自然')?soBlocks(un):''}${s3dOn()&&subj==='數學'&&/柱|錐|正方體|長方體/.test(un.name)?`<a class="ucard" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit" href="solid.html?s=${/錐|柱/.test(un.name)?'prism':'box'}"><span style="font-size:40px" aria-hidden="true">🧊</span><div style="flex:1"><h2 style="margin:0">3D 立體模型</h2><div class="muted small">轉一轉、數一數：面、邊、頂點各有幾個？</div></div><span aria-hidden="true">›</span></a>`:''}
-  <div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">${passed?'遊戲已開放，挑戰 3 顆星！':gamesOf(subj,un).some(g=>g.free&&gameItemsLoose(un,g).length>=3)?'💬🧺🎣🎈🎤🃏 隨時可以玩；其他遊戲練習答對 85% 就會解鎖':'練習答對 85%（10 題對 9 題）就會解鎖'}</span></div>
+  <div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">${passed?'遊戲已開放，挑戰 3 顆星！':gamesOf(subj,un).some(g=>g.free&&gameItemsLoose(un,g).length>=3)?'💬🧺🎣⌨️🎈🎤🃏 隨時可以玩；其他遊戲練習答對 85% 就會解鎖':'練習答對 85%（10 題對 9 題）就會解鎖'}</span></div>
   <div class="gtiles">${gb||'<p class="muted">這個單元沒有遊戲題。</p>'}</div></div>`;
 }
 

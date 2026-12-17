@@ -120,7 +120,26 @@ const css=`
 .ecm.mine .ecb.draft .hint{align-self:center}
 .ecb .ecw{border:0;background:var(--surface);border-radius:10px;padding:4px 10px;font-size:19px;box-shadow:0 2px 0 var(--line)}
 .ectyp{display:inline-flex;gap:4px}.ectyp i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:popnx .9s infinite}.ectyp i:nth-child(2){animation-delay:.15s}.ectyp i:nth-child(3){animation-delay:.3s}
-@media (prefers-reduced-motion:reduce){.svw,.sbin.tgt,.ecb,.bal,.svpond::before,.svpond::after,.svpond .bub,.popslots .sl.nx{animation:none!important}.fcard .in{transition:none}}
+
+.typpic{display:grid;justify-items:center;gap:4px;text-align:center}
+.typpic .pic{font-size:84px;line-height:1.1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.12));animation:svcaught .45s cubic-bezier(.3,1.6,.5,1) both}
+.typpic .zh{font-size:28px;font-weight:700}
+.typslots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.typslots .sl{width:44px;height:56px;border-radius:10px;border-bottom:4px solid var(--line);background:var(--sunk);display:grid;place-items:center;font-size:30px;font-weight:700;font-family:"Andika","Arial Rounded MT Bold",var(--font)}
+.typslots .sl.f{background:var(--surface);border-bottom-color:var(--sc-c,var(--en))}
+.typslots .sl.nx{border-bottom-color:var(--sc-c,var(--en));animation:popnx 1s ease-in-out infinite}
+.typslots .sl.hint{color:#B07A00}
+.typslots .sl.ok{border-bottom-color:var(--good);background:var(--good-bg)}
+.typslots .sl.bad{border-bottom-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.typslots .gap{width:18px}
+.kb{display:grid;gap:7px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kb .r{display:flex;justify-content:center;gap:6px}
+.kb button{flex:1;max-width:58px;min-height:52px;border-radius:10px;background:var(--surface);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:22px;font-weight:700;font-family:"Andika","Arial Rounded MT Bold",var(--font)}
+.kb button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.kb button.wide{max-width:110px;flex:1.6;font-size:17px}
+.typbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+@media (max-width:520px){.kb button{min-height:46px;font-size:19px}.kb .r{gap:4px}.typslots{gap:4px;flex-wrap:nowrap}.typslots .sl{flex:0 1 36px;min-width:0;width:auto;height:48px;font-size:min(25px,6vw)}.typslots .gap{flex:0 0 10px}.popslots{gap:4px;flex-wrap:nowrap}.popslots .sl{flex:0 1 36px;min-width:0;width:auto;height:48px;font-size:min(25px,6vw)}.popslots .gap{flex:0 0 10px}}
+@media (prefers-reduced-motion:reduce){.typpic .pic,.typslots .sl.nx,.svw,.sbin.tgt,.ecb,.bal,.svpond::before,.svpond::after,.svpond .bub,.popslots .sl.nx{animation:none!important}.fcard .in{transition:none}}
 `;
 const st=document.createElement('style');st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
@@ -269,13 +288,43 @@ function chatBody(it,q,locked){const by=k=>q.pool.find(p=>String(p.k)===String(k
   ${locked?'':`<div class="pool" style="justify-content:center">${q.pool.map(p=>`<button class="chip ${q.lane.map(String).includes(String(p.k))?'used':''}" data-act="ordIn" data-k="${p.k}">${E(p.t)}</button>`).join('')}</div><button class="btn" data-act="check" ${q.lane.length?'':'disabled'}>送出 ➤</button>`}`}
 function chatJudge(it,q){const a=q.lane.map(k=>q.pool.find(p=>String(p.k)===String(k)).t);const goods=[it.tiles].concat(it.accept||[]);const ok=goods.some(g=>g.join('\u0001')===a.join('\u0001'));return {ok,ans:chatJoin(a),right:chatJoin(it.tiles)}}
 
+
+/* ---------- ⌨️ 看圖打單字：給圖片和中文，用大鍵盤（或實體鍵盤）打出整個英文字；大小寫不扣分，但會提醒 ---------- */
+const PIC={bank:'🏦',park:'🏞️',museum:'🏛️',library:'📚',hospital:'🏥',boat:'⛵',bookstore:'📖',"post office":'🏤',supermarket:'🛒',
+  tiger:'🐯',zebra:'🦓',monkey:'🐒',turtle:'🐢',cube:'🎲',fruit:'🍎',elephant:'🐘',koala:'🐨',lion:'🦁',horse:'🐴',
+  star:'⭐',bell:'🔔',gift:'🎁',stocking:'🧦',candy:'🍬',"Christmas tree":'🎄',"Santa Claus":'🎅',
+  weather:'🌦️',cloudy:'☁️',windy:'🌬️',rainy:'🌧️',city:'🏙️',cold:'🥶',music:'🎵',science:'🔬',class:'🏫',
+  luck:'🍀',eat:'😋',red:'🔴',dinner:'🍲',tangerine:'🍊'};
+const typNeed=it=>[...it.word].filter(c=>c!==' ');
+function initType(){return {t:[],hints:[],done:false}}
+function typeBody(it,q,locked){const need=typNeed(it);let n=0;
+  const slots=[...it.word].map(c=>{if(c===' ')return '<i class="gap"></i>';const j=n++;const got=q.t[j];let cls=got!=null?'f':'';
+    if(locked)cls=got!=null&&got.toLowerCase()===need[j].toLowerCase()?'ok':'bad';else if(q.hints.includes(j))cls+=' hint';else if(j===q.t.length)cls='nx';
+    return `<span class="sl ${cls}">${E(locked?need[j]:(got||''))}</span>`}).join('');
+  const pic=PIC[it.word];
+  const kb=locked?'':`<div class="kb" aria-label="鍵盤">${['qwertyuiop','asdfghjkl','zxcvbnm'].map((r,ri)=>`<div class="r">${[...r].map(c=>`<button data-act="enpKey" data-k="${c}">${c}</button>`).join('')}${ri===2?'<button class="wide" data-act="enpKey" data-k="⌫" aria-label="刪掉一個字母">⌫</button>':''}</div>`).join('')}</div>`;
+  const full=q.t.length>=need.length;
+  return `<div class="typpic">${pic?`<span class="pic" aria-hidden="true">${pic}</span>`:''}<span class="zh">${E(it.zh)}</span></div>
+  <div class="typslots" aria-label="已打 ${q.t.length} 個字母，共 ${need.length} 個">${slots}</div>
+  ${locked?'':`${kb}<div class="typbar"><span class="row"><button class="btn ghost sm" data-act="sayWord">🔊 聽發音</button><button class="btn ghost sm" data-act="enpTHint" ${full?'disabled':''}>💡 給我下一個字母</button></span><button class="btn" data-act="check" ${full?'':'disabled'}>${full?'打好了，檢查！':'還差 '+(need.length-q.t.length)+' 個字母'}</button></div>`}`}
+function typeJudge(it,q){const need=typNeed(it);const a=q.t.join('');const ok=a.toLowerCase()===need.join('').toLowerCase();const cap=ok&&a!==need.join('');
+  const parts=[];if(q.hints.length)parts.push('用了 '+q.hints.length+' 次提示');if(cap)parts.push('記得大寫：'+it.word);
+  let j=0;const shown=[...it.word].map(c=>c===' '?' ':(q.t[j++]||'')).join('').trim();
+  return {ok,ans:shown||'（沒打）',right:it.word,note:ok?parts.join('；'):'紅色是打錯的字母，對照一下正確拼法。'}}
+function typeKey(k){const s=sess();if(!s||s.phase!=='q'||!s.game||s.game.k!=='type'||!s.qs||s.qs.t==null)return false;const q=s.qs,it=cur(),need=typNeed(it);
+  if(k==='⌫'){if(q.t.length){q.t.pop();const h=q.hints.indexOf(q.t.length);if(h>=0)q.hints.splice(h,1)}SFX.tap();render();return true}
+  if(!/^[a-zA-Z]$/.test(k)||q.t.length>=need.length)return false;const j=q.t.length;q.t.push(need[j]===need[j].toUpperCase()&&need[j]!==need[j].toLowerCase()&&k.toLowerCase()===need[j].toLowerCase()?need[j]:k);SFX.tap();render();return true}
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;if(!S||!S.view||S.view.n!=='play')return;
+  const k=e.key==='Backspace'?'⌫':e.key;if(k==='Enter'){const s=sess();if(s&&s.game&&s.game.k==='type'&&s.phase==='q'&&s.qs.t&&s.qs.t.length>=typNeed(cur()).length){e.preventDefault();answer()}return}
+  if(typeKey(k))e.preventDefault()});
+
 /* ---------- 給 index.html 呼叫 ---------- */
 window.ENP={
   use(o){({S,esc,render,say,sayEl,answer,shuffle,wrap,SFX}=o)},
   flipDeck,
-  init(it,g){if(it.type==='sv')return initSv();if(it.type==='sort')return initSort(it);if(it.type==='chat')return initChat(it);if(it.type==='flip')return initFlip(it);if(g&&it.type==='spell'){if(g.k==='pop')return initPop(it);if(g.k==='rec')return initRec()}return null},
-  body(it,q,locked,g){if(!q)return null;if(it.type==='sort'&&q.map)return sortBody(it,q,locked);if(it.type==='chat'&&q.lane)return chatBody(it,q,locked);if(it.type==='sv'&&q.sel)return svBody(it,q,locked);if(it.type==='flip'&&q.cards)return flipBody(it,q,locked);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popBody(it,q,locked);if(g.k==='rec'&&q.st)return recBody(it,q,locked)}return null},
-  judge(it,q,g){if(!q)return null;if(it.type==='sort'&&q.map)return sortJudge(it,q);if(it.type==='chat'&&q.lane)return chatJudge(it,q);if(it.type==='sv'&&q.sel)return svJudge(it,q);if(it.type==='flip'&&q.cards)return flipJudge(it,q);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popJudge(it,q);if(g.k==='rec'&&q.st)return recJudge(it,q)}return null},
+  init(it,g){if(it.type==='sv')return initSv();if(it.type==='sort')return initSort(it);if(it.type==='chat')return initChat(it);if(it.type==='flip')return initFlip(it);if(g&&it.type==='spell'){if(g.k==='pop')return initPop(it);if(g.k==='rec')return initRec();if(g.k==='type')return initType()}return null},
+  body(it,q,locked,g){if(!q)return null;if(it.type==='sort'&&q.map)return sortBody(it,q,locked);if(it.type==='chat'&&q.lane)return chatBody(it,q,locked);if(it.type==='sv'&&q.sel)return svBody(it,q,locked);if(it.type==='flip'&&q.cards)return flipBody(it,q,locked);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popBody(it,q,locked);if(g.k==='rec'&&q.st)return recBody(it,q,locked);if(g.k==='type'&&q.hints)return typeBody(it,q,locked)}return null},
+  judge(it,q,g){if(!q)return null;if(it.type==='sort'&&q.map)return sortJudge(it,q);if(it.type==='chat'&&q.lane)return chatJudge(it,q);if(it.type==='sv'&&q.sel)return svJudge(it,q);if(it.type==='flip'&&q.cards)return flipJudge(it,q);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popJudge(it,q);if(g.k==='rec'&&q.st)return recJudge(it,q);if(g.k==='type'&&q.hints)return typeJudge(it,q)}return null},
   chatText(it){return chatJoin(it.tiles)},
   fbExtra(it){if(it.type==='chat')return '<button class="btn ghost sm" data-act="enpSayChat" style="justify-self:start">🔊 聽正確的回答</button>';return it.type==='sv'?'<button class="btn ghost sm" data-act="enpSaySv" style="justify-self:start">🔊 聽這個句子</button>':''},
   right(it){if(it.type==='sort')return sortRight(it);if(it.type==='chat')return chatJoin(it.tiles);if(it.type==='sv')return '主詞 '+it.parts[it.s]+'／動詞 '+it.parts[it.v];if(it.type==='flip')return it.pairs.map(p=>p.w+'＝'+p.zh).join('、');return null},
@@ -284,6 +333,7 @@ window.ENP={
     sort:{h:'🧺',d:['oa','ow','o_e','ue','ui','u_e','🔊'],t:'單字掉滿地！聽聽看它怎麼唸，放進正確的發音籃子。'},
     chat:{h:'💬',d:['Hi!','?','👋','💬','OK!'],t:'朋友傳訊息給你了！用字卡排出正確的英文回答他。'},
     sv:{h:'🎣',d:['I','is','are','am','likes','has','🐟'],t:'句子掉進池塘了！用藍網抓「主詞」（誰），紅網抓「動詞」（做什麼／是）。'},
+    type:{h:'⌨️',d:['🐯','🦁','A','B','C','📚','⭐'],t:'看圖片和中文，自己把英文單字打出來！'},
     pop:{h:'🎈',d:['a','b','c','e','o','🎈','🎈'],t:'字母氣球飛上天！聽發音，按照順序戳破氣球拼出單字。'},
     rec:{h:'🎤',d:['🔊','🙋','🎵','⭐','ABC'],t:'今天你是小主播！錄下自己唸的單字，和標準發音比一比。'},
     flip:{h:'🃏',d:['?','?','ABC','中','🃏'],t:'牌都蓋起來了！翻出英文和中文配成一對，記住位置越快越好。'}
@@ -297,6 +347,8 @@ window.ENP={
     enpSayChat:()=>{const it=cur();if(it)say(chatJoin(it.tiles))},
     enpSw:e=>{const s=sess(),q=s.qs,it=cur();if(s.phase!=='q')return;const i=+e.dataset.i;if(e.dataset.b==='1'&&q.sel!=null&&q.sel!==i){q.map[q.sel]=q.map[i];q.sel=null;SFX.tap();render();return}say(it.words[i][0]);if(e.dataset.b==='1'){delete q.map[i];q.sel=null}else q.sel=q.sel===i?null:i;render()},
     enpBin:e=>{const s=sess(),q=s.qs;if(s.phase!=='q'||q.sel==null)return;q.map[q.sel]=+e.dataset.b;q.sel=null;SFX.tap();render()},
+    enpKey:e=>{typeKey(e.dataset.k)},
+    enpTHint:()=>{const s=sess(),q=s.qs,it=cur();if(s.phase!=='q')return;const need=typNeed(it);if(q.t.length>=need.length)return;q.hints.push(q.t.length);q.t.push(need[q.t.length]);SFX.tap();render()},
     enpSaySv:()=>{const it=cur();if(it)say(svText(it))},
     enpPop:e=>{const s=sess(),q=s.qs,it=cur();if(s.phase!=='q'||q.done)return;const b=q.bal.find(x=>x.k===+e.dataset.k);if(!b||b.used)return;
       const need=popNeed(it)[q.got];
