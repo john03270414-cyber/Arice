@@ -94,7 +94,33 @@ const css=`
 .fcard.got .fb2{border-color:var(--good);background:var(--good-bg)}
 .fcard.got{animation:svcaught .4s cubic-bezier(.3,1.6,.5,1)}
 .flipbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:16px}
-@media (prefers-reduced-motion:reduce){.svw,.bal,.svpond::before,.svpond::after,.svpond .bub,.popslots .sl.nx{animation:none!important}.fcard .in{transition:none}}
+
+.sortbins{display:grid;grid-template-columns:repeat(var(--bc),1fr);gap:10px}
+.sbin{min-height:132px;border-radius:16px;border:2.5px dashed var(--bcol);background:var(--bbg);padding:8px;display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center}
+.sbin .bl{font-weight:700;font-size:16px;color:var(--bcol);line-height:1.25}
+.sbin .bl i{font-style:normal;font-size:24px;display:block}
+.sbin.tgt{border-style:solid;box-shadow:0 0 0 4px var(--bbg);animation:popnx 1s ease-in-out infinite}
+.sbin .in{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.sword{min-height:48px;padding:6px 14px;border-radius:12px;background:var(--surface);border:2.5px solid var(--line);font-size:21px;font-weight:600;box-shadow:0 3px 0 var(--line);font-family:"Andika","Arial Rounded MT Bold",var(--font)}
+.sword.sel{border-color:var(--sc-c,var(--en));box-shadow:0 3px 0 var(--sc-c,var(--en));transform:translateY(-3px)}
+.sword.ok{border-color:var(--good);background:var(--good-bg);box-shadow:none}
+.sword.bad{border-color:var(--bad);background:var(--bad-bg);box-shadow:none}
+.sword small{display:block;font-size:12px;font-weight:600;color:var(--bad)}
+.sortpool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:56px;padding:6px}
+.ecbox{border-radius:20px;background:var(--sunk);border:2px solid var(--line);padding:14px;display:grid;gap:12px}
+.echead{display:flex;align-items:center;gap:10px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ecav{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--surface);box-shadow:var(--shadow)}
+.ecm{display:flex;gap:8px;align-items:flex-end}
+.ecm.mine{justify-content:flex-end}
+.ecb{max-width:82%;padding:10px 14px;border-radius:18px;font-size:21px;line-height:1.35;animation:svcaught .35s cubic-bezier(.3,1.6,.5,1) both}
+.ecm.other .ecb{background:var(--surface);border-bottom-left-radius:6px;box-shadow:var(--shadow);text-align:left}
+.ecm.other .ecb small{display:block;font-size:14px;color:var(--muted)}
+.ecm.mine .ecb{background:var(--sc-c,var(--en));color:#fff;border-bottom-right-radius:6px}
+.ecm.mine .ecb.draft{background:transparent;color:var(--ink);border:2.5px dashed var(--sc-c,var(--en));min-width:140px;min-height:50px;display:flex;flex-wrap:wrap;gap:6px;animation:none}
+.ecm.mine .ecb.draft .hint{align-self:center}
+.ecb .ecw{border:0;background:var(--surface);border-radius:10px;padding:4px 10px;font-size:19px;box-shadow:0 2px 0 var(--line)}
+.ectyp{display:inline-flex;gap:4px}.ectyp i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:popnx .9s infinite}.ectyp i:nth-child(2){animation-delay:.15s}.ectyp i:nth-child(3){animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){.svw,.sbin.tgt,.ecb,.bal,.svpond::before,.svpond::after,.svpond .bub,.popslots .sl.nx{animation:none!important}.fcard .in{transition:none}}
 `;
 const st=document.createElement('style');st.textContent=css;(document.head||document.documentElement).appendChild(st);
 
@@ -212,17 +238,51 @@ function flipBody(it,q,locked){const n=it.pairs.length;const cols=n*2<=8?4:n*2<=
   return `<div class="flipbar"><b>翻出「英文」和「中文」配成一對</b><span>翻了 ${q.moves} 次・目標 ${flipGoal(it)} 次內・配好 ${q.got.length} / ${n}</span></div><div class="flipgrid" style="--fc:${cols}">${cards}</div>`}
 function flipJudge(it,q){const g=flipGoal(it),ok=q.moves<=g;return {ok,ans:'翻了 '+q.moves+' 次',right:'目標 '+g+' 次內',note:ok?'':'全部配好了！只是翻的次數多了一點，記住每張牌的位置就能更快。'}}
 
+
+/* ---------- 🧺 發音分類籃 ---------- */
+const BIN=[['#2F74D8','rgba(47,116,216,.08)','🧺'],['#D9622B','rgba(217,98,43,.08)','🧺'],['#1D9A57','rgba(29,154,87,.08)','🧺'],['#7656BE','rgba(118,86,190,.09)','🧺']];
+function initSort(it){return {pool:shuffle(it.words.map((w,i)=>i)),map:{},sel:null}}
+function sortBody(it,q,locked){const nb=it.cats.length;
+  const card=(i,inBin)=>{const w=it.words[i];let c='';let sub='';
+    if(locked){const ok=q.map[i]===w[1];c=ok?'ok':'bad';if(!ok)sub=`<small>→ ${E(it.cats[w[1]])}</small>`}else if(q.sel===i)c='sel';
+    return `<button class="sword ${c}" ${locked?'disabled':''} data-act="enpSw" data-i="${i}" data-b="${inBin?1:0}">${E(w[0])}${sub}</button>`};
+  const bins=it.cats.map((c,b)=>{const [col,bg]=BIN[b%4];const inside=Object.keys(q.map).filter(i=>q.map[i]===b).map(Number);
+    return `<div class="sbin ${!locked&&q.sel!=null?'tgt':''}" style="--bcol:${col};--bbg:${bg}" ${locked?'':`data-act="enpBin" data-b="${b}" role="button" tabindex="0"`} aria-label="${E(c)}籃子"><span class="bl"><i>🧺</i>${E(c)}</span><span class="in">${inside.map(i=>card(i,1)).join('')}</span></div>`}).join('');
+  const left=q.pool.filter(i=>q.map[i]==null);
+  return `<div class="spread"><b style="font-size:19px">${E(it.title)}</b><span class="small muted">點單字聽發音，再點籃子放進去</span></div>
+  <div class="sortbins" style="--bc:${nb>3?2:nb}">${bins}</div>
+  ${locked?'':`<div class="sortpool">${left.length?left.map(i=>card(i,0)).join(''):'<span class="hint">全部放好了！放錯可以點籃子裡的字拿出來</span>'}</div><button class="btn" data-act="check" ${left.length?'disabled':''}>${left.length?'還有 '+left.length+' 個字沒放':'放好了，檢查！'}</button>`}`}
+function sortJudge(it,q){const bad=it.words.map((w,i)=>i).filter(i=>q.map[i]!==it.words[i][1]);
+  return {ok:!bad.length,ans:bad.length?'放錯：'+bad.map(i=>it.words[i][0]).join('、'):'全部放對',right:it.cats.map((c,b)=>c+'：'+it.words.filter(w=>w[1]===b).map(w=>w[0]).join(' ')).join('；'),note:bad.length?'紅框的字放錯了，下面小字是它該去的籃子。點一下字可以再聽一次。':''}}
+const sortRight=it=>it.cats.map((c,b)=>c+'：'+it.words.filter(w=>w[1]===b).map(w=>w[0]).join(' ')).join('；');
+
+/* ---------- 💬 對話聊天室 ---------- */
+const AV={Amy:'👧',Ben:'👦',Tina:'👧',Tom:'🧒',Mom:'👩',Dad:'👨',Grandma:'👵'};
+const chatJoin=a=>a.join(' ').replace(/ ([?.!,])/g,'$1');
+function initChat(it){return {pool:shuffle(it.tiles.map((t,i)=>({t,k:i})).concat((it.extra||[]).map((t,i)=>({t,k:'x'+i})))),lane:[]}}
+function chatBody(it,q,locked){const by=k=>q.pool.find(p=>String(p.k)===String(k));const words=q.lane.map(k=>by(k).t);
+  const mine=locked?`<div class="ecb">${E(chatJoin(S.sess.fb&&S.sess.fb.ok?words:it.tiles))}</div>`:`<div class="ecb draft">${q.lane.length?q.lane.map((k,i)=>`<button class="ecw" data-act="ordOut" data-i="${i}">${E(by(k).t)}</button>`).join(''):'<span class="hint">用下面的字卡回答 <span class="ectyp"><i></i><i></i><i></i></span></span>'}</div>`;
+  return `<div class="ecbox"><div class="echead"><span class="ecav">${AV[it.who]||'🙂'}</span><span>${E(it.who)}</span><span class="grow"></span><button class="btn ghost sm" data-act="say">🔊 再聽一次</button></div>
+  <div class="ecm other"><span class="ecav" aria-hidden="true">${AV[it.who]||'🙂'}</span><button class="ecb" data-act="say">${E(it.a)}<small>${E(it.azh)}</small></button></div>
+  <div class="ecm mine">${mine}</div></div>
+  <div class="small muted" style="text-align:center">想說：${E(it.zh)}</div>
+  ${locked?'':`<div class="pool" style="justify-content:center">${q.pool.map(p=>`<button class="chip ${q.lane.map(String).includes(String(p.k))?'used':''}" data-act="ordIn" data-k="${p.k}">${E(p.t)}</button>`).join('')}</div><button class="btn" data-act="check" ${q.lane.length?'':'disabled'}>送出 ➤</button>`}`}
+function chatJudge(it,q){const a=q.lane.map(k=>q.pool.find(p=>String(p.k)===String(k)).t);const goods=[it.tiles].concat(it.accept||[]);const ok=goods.some(g=>g.join('\u0001')===a.join('\u0001'));return {ok,ans:chatJoin(a),right:chatJoin(it.tiles)}}
+
 /* ---------- 給 index.html 呼叫 ---------- */
 window.ENP={
   use(o){({S,esc,render,say,sayEl,answer,shuffle,wrap,SFX}=o)},
   flipDeck,
-  init(it,g){if(it.type==='sv')return initSv();if(it.type==='flip')return initFlip(it);if(g&&it.type==='spell'){if(g.k==='pop')return initPop(it);if(g.k==='rec')return initRec()}return null},
-  body(it,q,locked,g){if(!q)return null;if(it.type==='sv'&&q.sel)return svBody(it,q,locked);if(it.type==='flip'&&q.cards)return flipBody(it,q,locked);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popBody(it,q,locked);if(g.k==='rec'&&q.st)return recBody(it,q,locked)}return null},
-  judge(it,q,g){if(!q)return null;if(it.type==='sv'&&q.sel)return svJudge(it,q);if(it.type==='flip'&&q.cards)return flipJudge(it,q);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popJudge(it,q);if(g.k==='rec'&&q.st)return recJudge(it,q)}return null},
-  fbExtra(it){return it.type==='sv'?'<button class="btn ghost sm" data-act="enpSaySv" style="justify-self:start">🔊 聽這個句子</button>':''},
-  right(it){if(it.type==='sv')return '主詞 '+it.parts[it.s]+'／動詞 '+it.parts[it.v];if(it.type==='flip')return it.pairs.map(p=>p.w+'＝'+p.zh).join('、');return null},
+  init(it,g){if(it.type==='sv')return initSv();if(it.type==='sort')return initSort(it);if(it.type==='chat')return initChat(it);if(it.type==='flip')return initFlip(it);if(g&&it.type==='spell'){if(g.k==='pop')return initPop(it);if(g.k==='rec')return initRec()}return null},
+  body(it,q,locked,g){if(!q)return null;if(it.type==='sort'&&q.map)return sortBody(it,q,locked);if(it.type==='chat'&&q.lane)return chatBody(it,q,locked);if(it.type==='sv'&&q.sel)return svBody(it,q,locked);if(it.type==='flip'&&q.cards)return flipBody(it,q,locked);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popBody(it,q,locked);if(g.k==='rec'&&q.st)return recBody(it,q,locked)}return null},
+  judge(it,q,g){if(!q)return null;if(it.type==='sort'&&q.map)return sortJudge(it,q);if(it.type==='chat'&&q.lane)return chatJudge(it,q);if(it.type==='sv'&&q.sel)return svJudge(it,q);if(it.type==='flip'&&q.cards)return flipJudge(it,q);if(it.type==='spell'&&g){if(g.k==='pop'&&q.bal)return popJudge(it,q);if(g.k==='rec'&&q.st)return recJudge(it,q)}return null},
+  chatText(it){return chatJoin(it.tiles)},
+  fbExtra(it){if(it.type==='chat')return '<button class="btn ghost sm" data-act="enpSayChat" style="justify-self:start">🔊 聽正確的回答</button>';return it.type==='sv'?'<button class="btn ghost sm" data-act="enpSaySv" style="justify-self:start">🔊 聽這個句子</button>':''},
+  right(it){if(it.type==='sort')return sortRight(it);if(it.type==='chat')return chatJoin(it.tiles);if(it.type==='sv')return '主詞 '+it.parts[it.s]+'／動詞 '+it.parts[it.v];if(it.type==='flip')return it.pairs.map(p=>p.w+'＝'+p.zh).join('、');return null},
   stop(){recAbort();try{sayEl().pause()}catch(e){}},
   cover:{
+    sort:{h:'🧺',d:['oa','ow','o_e','ue','ui','u_e','🔊'],t:'單字掉滿地！聽聽看它怎麼唸，放進正確的發音籃子。'},
+    chat:{h:'💬',d:['Hi!','?','👋','💬','OK!'],t:'朋友傳訊息給你了！用字卡排出正確的英文回答他。'},
     sv:{h:'🎣',d:['I','is','are','am','likes','has','🐟'],t:'句子掉進池塘了！用藍網抓「主詞」（誰），紅網抓「動詞」（做什麼／是）。'},
     pop:{h:'🎈',d:['a','b','c','e','o','🎈','🎈'],t:'字母氣球飛上天！聽發音，按照順序戳破氣球拼出單字。'},
     rec:{h:'🎤',d:['🔊','🙋','🎵','⭐','ABC'],t:'今天你是小主播！錄下自己唸的單字，和標準發音比一比。'},
@@ -234,6 +294,9 @@ window.ENP={
       if(q.sel.s===i){q.sel.s=null;q.net='s'}else if(q.sel.v===i){q.sel.v=null;q.net='v'}
       else{q.sel[q.net]=i;if(q.net==='s'&&q.sel.v===i)q.sel.v=null;if(q.net==='s'&&q.sel.v==null)q.net='v';else if(q.net==='v'&&q.sel.s==null)q.net='s'}
       render()},
+    enpSayChat:()=>{const it=cur();if(it)say(chatJoin(it.tiles))},
+    enpSw:e=>{const s=sess(),q=s.qs,it=cur();if(s.phase!=='q')return;const i=+e.dataset.i;if(e.dataset.b==='1'&&q.sel!=null&&q.sel!==i){q.map[q.sel]=q.map[i];q.sel=null;SFX.tap();render();return}say(it.words[i][0]);if(e.dataset.b==='1'){delete q.map[i];q.sel=null}else q.sel=q.sel===i?null:i;render()},
+    enpBin:e=>{const s=sess(),q=s.qs;if(s.phase!=='q'||q.sel==null)return;q.map[q.sel]=+e.dataset.b;q.sel=null;SFX.tap();render()},
     enpSaySv:()=>{const it=cur();if(it)say(svText(it))},
     enpPop:e=>{const s=sess(),q=s.qs,it=cur();if(s.phase!=='q'||q.done)return;const b=q.bal.find(x=>x.k===+e.dataset.k);if(!b||b.used)return;
       const need=popNeed(it)[q.got];

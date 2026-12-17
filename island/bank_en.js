@@ -307,9 +307,80 @@ const SV_JC=[
  SV('s9','The lion dance|is|fun.',0,1,'舞獅很好玩。','主詞 the lion dance → is。'),
  SV('s10','Kids|get|red envelopes.',0,1,'小孩拿到紅包。','Kids 很多人 → get。')
 ];
-const SVX=(L,a)=>EN2?L.concat(a):L;
+
+/* 🧺 發音分類籃（12/26 上線）：依課本 Phonics。翰林 U3＝長音 o（o_e/oa/ow，例字 note rose boat goat low row），U4＝長音 u（u_e/ue/ui，例字 cute fuse Luke flute blue glue juice suit），
+   另外放短音字對照；何嘉仁 L3＝c 的兩種唸法、L4＝g 的兩種唸法（只用規則字，gift/girl/get 這種例外字不放） */
+const SO=(id,title,cats,words,exp)=>({id,type:'sort',q:'發音分類：'+title,title,cats,words,exp,skill:'字母拼讀'});
+const LO='長音 o',SOo='短音 o',LU='長音 u',SU='短音 u';
+const SORT_HL3=[
+ SO('p1','長音 o 還是短音 o？',[LO,SOo],[['note',0],['rose',0],['boat',0],['low',0],['not',1],['hot',1],['dog',1],['box',1]],'長音 o 唸字母 O 的名字 /o/；短音 o 像 hot 的 /ɑ/。'),
+ SO('p2','長音 o 有三種拼法',['o_e','oa','ow'],[['note',0],['rose',0],['home',0],['boat',1],['goat',1],['coat',1],['low',2],['row',2],['snow',2]],'o_e、oa、ow 都唸長音 /o/。'),
+ SO('p3','四個籃子挑戰',['o_e','oa','ow',SOo],[['hope',0],['bone',0],['soap',1],['road',1],['slow',2],['grow',2],['hop',3],['pot',3]],'hope 有 e 唸長音；hop 沒有 e 唸短音。'),
+ SO('p4','長音、短音大混合',['o_e','oa','ow',SOo],[['nose',0],['rose',0],['boat',1],['coat',1],['show',2],['low',2],['top',3],['fox',3]],'字尾有不發音的 e，前面的 o 就唸長音。')
+];
+const SORT_HL4=[
+ SO('p1','長音 u 還是短音 u？',[LU,SU],[['cute',0],['flute',0],['blue',0],['juice',0],['cut',1],['bus',1],['sun',1],['cup',1]],'長音 u 唸 /ju/ 或 /u/；短音 u 像 cup 的 /ʌ/。cute 和 cut 只差一個 e！'),
+ SO('p2','長音 u 有三種拼法',['u_e','ue','ui'],[['cute',0],['fuse',0],['flute',0],['blue',1],['glue',1],['true',1],['juice',2],['suit',2],['fruit',2]],'u_e、ue、ui 都唸長音 u。'),
+ SO('p3','四個籃子挑戰',['u_e','ue','ui',SU],[['Luke',0],['cube',0],['glue',1],['clue',1],['suit',2],['fruit',2],['bus',3],['hug',3]],'cube 有 e 唸長音；bus、hug 沒有 e 唸短音。'),
+ SO('p4','長音、短音大混合',['u_e','ue','ui',SU],[['tube',0],['mule',0],['blue',1],['true',1],['juice',2],['suit',2],['mud',3],['run',3]],'字尾有不發音的 e，前面的 u 就唸長音。')
+];
+const CK='c 唸 /k/',CS='c 唸 /s/（ce ci cy）',GG='g 唸 /g/',GJ='g 唸 /dʒ/（ge gi gy）';
+const SORT_JL3=[
+ SO('p1','c 的兩種聲音',[CK,CS],[['cat',0],['cake',0],['cold',0],['cup',0],['city',1],['cell',1],['ice',1],['rice',1]],'c 後面是 e、i、y 唸 /s/；後面是 a、o、u 唸 /k/。'),
+ SO('p2','再分一次',[CK,CS],[['candy',0],['cool',0],['cut',0],['cloudy',0],['cent',1],['face',1],['mice',1],['pencil',1]],'face、mice 的 c 後面是 e → /s/；pencil 的 c 後面是 i → /s/。'),
+ SO('p3','c 大挑戰',[CK,CS],[['cap',0],['coat',0],['cute',0],['cook',0],['center',1],['dance',1],['juice',1],['city',1]],'看 c 後面那個字母：e、i、y → /s/。')
+];
+const SORT_JL4=[
+ SO('p1','g 的兩種聲音',[GG,GJ],[['game',0],['gate',0],['gum',0],['go',0],['gym',1],['gem',1],['giant',1],['page',1]],'g 後面是 e、i、y 常唸 /dʒ/；後面是 a、o、u 唸 /g/。'),
+ SO('p2','再分一次',[GG,GJ],[['goat',0],['gas',0],['good',0],['gold',0],['cage',1],['giraffe',1],['orange',1],['huge',1]],'cage、orange、huge 的 g 後面是 e → /dʒ/。'),
+ SO('p3','g 大挑戰',[GG,GJ],[['bag',0],['dog',0],['big',0],['leg',0],['large',1],['age',1],['stage',1],['gym',1]],'g 在字尾（bag、dog）唸 /g/；ge 唸 /dʒ/。')
+];
+/* 💬 對話聊天室（12/26 上線）：課本句型的一問一答，對方先說，小朋友用字卡排出回答 */
+const CH=(id,who,a,azh,tiles,extra,zh,exp,accept)=>({id,type:'chat',who,a,say:a,azh,tiles,extra,zh,exp,accept,q:'對話：'+a,skill:'對話句型'});
+const CHAT_HL3=[
+ CH('t1','Amy','Where are you going?','你要去哪裡？',["I'm",'going','to','the','library','.'],['at','is'],'我要去圖書館。','問 Where are you going? 用 I\'m going to the ___. 回答。'),
+ CH('t2','Ben','Where are you going?','你要去哪裡？',["I'm",'going','to','the','post office','.'],['in','go'],'我要去郵局。','going to the + 地點。'),
+ CH('t3','Mom',"Where's the park?",'公園在哪裡？',["It's",'on','Blue','Street','.'],['in','at'],'它在藍街上。','在某條街上用 on。'),
+ CH('t4','Tom',"Where's the museum?",'博物館在哪裡？',["It's",'on','Green','Street','.'],['in','go'],'它在綠街上。','在某條街上用 on。'),
+ CH('t5','Amy','Are you going to the bank?','你要去銀行嗎？',['Yes',',','I','am','.'],['is','do'],'是的，我是。','Are you ...? 用 Yes, I am. 回答。'),
+ CH('t6','Ben','Is the hospital on Red Street?','醫院在紅街上嗎？',['Yes',',','it','is','.'],['are','am'],'是的，它是。','Is it ...? 用 Yes, it is. 回答。'),
+ CH('t7','Tina','Where is she going?','她要去哪裡？',["She's",'going','to','the','bookstore','.'],["I'm",'are'],'她要去書店。','問 she，就用 She\'s going to ___. 回答。'),
+ CH('t8','Dad',"Let's take a picture.",'我們來拍照吧。',['Say','cheese','!'],['apples'],'說「起司」！','拍照時說 Say cheese!')
+];
+const CHAT_HL4=[
+ CH('t1','Ben','How many lions are there?','有幾隻獅子？',['There','are','nine','lions','.'],['is','lion'],'有九隻獅子。','很多隻用 There are，lions 要加 s。'),
+ CH('t2','Amy','How many koalas are there?','有幾隻無尾熊？',["There's",'one','koala','.'],['are','koalas'],'有一隻無尾熊。',"一隻用 There's（= There is）。"),
+ CH('t3','Tina','Does she like horses?','她喜歡馬嗎？',['Yes',',','she','does','.'],['do','is'],'是的，她喜歡。','Does 問句用 does 回答。'),
+ CH('t4','Tom','Does he like tigers?','他喜歡老虎嗎？',['No',',','he',"doesn't",'.','He','likes','zebras','.'],["don't",'like'],'不，他不喜歡。他喜歡斑馬。','he 後面的 like 要加 s：likes。'),
+ CH('t5','Mom','Do you like monkeys?','你喜歡猴子嗎？',['Yes',',','I','do','.'],['does','am'],'是的，我喜歡。','Do you ...? 用 Yes, I do. 回答。'),
+ CH('t6','Ben','What do you see?','你看到什麼？',['I','see','three','bears','.'],['bear','sees'],'我看到三隻熊。','三隻要用複數 bears。'),
+ CH('t7','Amy',"Run! It's a bear!",'快跑！是熊！',['Calm','down','.'],['up'],'冷靜一點。','Calm down. 冷靜一點。'),
+ CH('t8','Dad','How many turtles are there?','有幾隻烏龜？',['There','are','two','turtles','.'],['is','turtle'],'有兩隻烏龜。','兩隻用 There are。')
+];
+const CHAT_HF=[
+ CH('t1','Amy','Merry Christmas!','聖誕快樂！',['Merry','Christmas','!'],['Happy'],'聖誕快樂！','別人說 Merry Christmas! 也回 Merry Christmas!'),
+ CH('t2','Grandma','Here is a gift for you.','這是給你的禮物。',['Thank','you','for','your','gift','.'],['to'],'謝謝你的禮物。','Thank you for ___. 謝謝你的 ___。'),
+ CH('t3','Ben',"Where's the star?",'星星在哪裡？',["It's",'on','the','top','.'],['in'],'它在最上面。','在最上面：on the top。'),
+ CH('t4','Mom',"Let's decorate the tree.",'我們來裝飾聖誕樹吧。',['OK','!',"Let's",'hang','a','bell','here','.'],['bells'],'好！我們把鈴鐺掛在這裡吧。','a 後面用單數 bell。')
+];
+const CHAT_JL3=[
+ CH('t1','Amy',"How's the weather?",'天氣怎麼樣？',["It's",'sunny','and','hot','.'],['is'],'天氣晴朗又炎熱。',"回答天氣用 It's ___."),
+ CH('t2','Ben',"How's the weather in Taipei?",'台北天氣怎麼樣？',["It's",'cloudy','.'],['cloud'],'是陰天。','cloudy 是形容詞「多雲的」。'),
+ CH('t3','Tina','Is it rainy today?','今天下雨嗎？',['Yes',',','it','is','.'],['am','are'],'是的。','Is it ...? 用 Yes, it is. 回答。'),
+ CH('t4','Mom','Is it cold today?','今天冷嗎？',['No',',','it',"isn't",'.',"It's",'warm','.'],["aren't"],'不冷，很溫暖。',"No, it isn't. 後面再說真正的天氣。"),
+ CH('t5','Dad',"How's the weather today?",'今天天氣怎麼樣？',["It's",'cold','and','windy','.'],['wind'],'又冷又颳風。','windy 是「颳風的」；wind 是「風」。'),
+ CH('t6','Ben',"Let's go to the beach!",'我們去海邊吧！',['I',"can't",'wait','!'],['go'],'我等不及了！',"I can't wait! 我等不及了（很期待）。")
+];
+const CHAT_JL4=[
+ CH('t1','Amy','What subject do you like?','你喜歡什麼科目？',['I','like','PE','.'],['likes'],'我喜歡體育。','I 後面 like 不加 s。'),
+ CH('t2','Ben','What subject do you like?','你喜歡什麼科目？',['I','like','science','.'],['likes'],'我喜歡自然。','I like ___. 回答喜歡的科目。'),
+ CH('t3','Mom','Do you have math class today?','你今天有數學課嗎？',['Yes',',','I','do','.'],['does','have'],'有，我有。','Do you ...? 用 Yes, I do. 回答。'),
+ CH('t4','Tina','Do you like art class?','你喜歡美術課嗎？',['No',',','I',"don't",'.','I','like','music','class','.'],["doesn't",'likes'],'不，我不喜歡。我喜歡音樂課。',"No, I don't. 後面再說喜歡的科目。"),
+ CH('t5','Tom','Does Andy have music class on Monday?','Andy 星期一有音樂課嗎？',['Yes',',','he','does','.'],['do','has'],'有，他有。','Does 問句用 does 回答。')
+];
+const SVX=(L,...a)=>EN2?L.concat(...a):L;
 const U=(id,name,badge,items)=>({id,name,badge,items});
 B.英語=B.英語||{};
-B.英語.翰林={units:[U('U3','第3課 Unit 3 去哪裡（地點）',null,SVX(HL3,SV_HL3)),U('U4','第4課 Unit 4 看動物',null,SVX(HL4,SV_HL4)),U('F1','Festivals 聖誕節','🎄',SVX(HF,SV_HF)),U('G1','文法加強 主詞＋be 動詞（am / is / are）','✏️',SVX(HG,SV_HG))]};
-B.英語.何嘉仁={units:[U('L3','第3課 Lesson 3 Weather',null,SVX(JL3,SV_JL3)),U('L4','第4課 Lesson 4 I Like Science',null,SVX(JL4,SV_JL4)),U('C1','Culture 中國新年','🧧',SVX(JC,SV_JC))]};
+B.英語.翰林={units:[U('U3','第3課 Unit 3 去哪裡（地點）',null,SVX(HL3,SV_HL3,SORT_HL3,CHAT_HL3)),U('U4','第4課 Unit 4 看動物',null,SVX(HL4,SV_HL4,SORT_HL4,CHAT_HL4)),U('F1','Festivals 聖誕節','🎄',SVX(HF,SV_HF,CHAT_HF)),U('G1','文法加強 主詞＋be 動詞（am / is / are）','✏️',SVX(HG,SV_HG))]};
+B.英語.何嘉仁={units:[U('L3','第3課 Lesson 3 Weather',null,SVX(JL3,SV_JL3,SORT_JL3,CHAT_JL3)),U('L4','第4課 Lesson 4 I Like Science',null,SVX(JL4,SV_JL4,SORT_JL4,CHAT_JL4)),U('C1','Culture 中國新年','🧧',SVX(JC,SV_JC))]};
 })();
