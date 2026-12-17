@@ -212,8 +212,104 @@ const JC=[
  M('f18','You can see red decorations everywhere ______ Chinese New Year.',['during','under','up','color'],'during 在……期間。','閱讀'),
  M('f19','「春聯」的英文是哪一個？',['spring couplets','spring rolls','spring days','spring flowers'],'spring couplets 春聯；spring rolls 是春捲。','中國新年')
 ];
+
+/* 主詞動詞抓抓樂（12/26 10:00 上線；老師「試玩新版本」先看得到）：句子切成卡片，s＝主詞那張、v＝動詞那張。
+   原則：只放直述句和 be 動詞問句，不放縮寫（It's 拆成 It is），避免小朋友抓不到。 */
+const EN2=Date.now()>=Date.UTC(2026,11,26,2)||!!window.ARPV;window.EN2_ON=EN2;
+const SV=(id,line,s,v,zh,exp)=>{const parts=line.split('|');return {id,type:'sv',parts,s,v,zh,exp,skill:'主詞＋動詞',q:'抓出主詞和動詞：'+parts.join(' ')}};
+const SV_HL3=[
+ SV('s1','I|am going|to|the library.',0,1,'我要去圖書館。','主詞 I（我）→ be 動詞用 am；am going 一起當動詞「要去」。'),
+ SV('s2','My sister|is going|to|the park.',0,1,'我姊姊要去公園。','My sister 是一個人 → is going。'),
+ SV('s3','We|are going|to|the museum.',0,1,'我們要去博物館。','We 是兩個人以上 → are going。'),
+ SV('s4','Tom|is going|to|the bank.',0,1,'Tom 要去銀行。','Tom 是一個人 → is going。'),
+ SV('s5','The park|is|on|Green Street.',0,1,'公園在綠街上。','主詞是 the park（一個地方）→ is。'),
+ SV('s6','The post office|is|on|Blue Street.',0,1,'郵局在藍街上。','主詞是 the post office → is。'),
+ SV('s7','They|are going|to|the supermarket.',0,1,'他們要去超市。','They → are going。'),
+ SV('s8','Mom|is going|to|the hospital.',0,1,'媽媽要去醫院。','Mom 是一個人 → is going。'),
+ SV('s9','Ben and Amy|are going|to|the bookstore.',0,1,'Ben 和 Amy 要去書店。','Ben and Amy 是兩個人 → are going。'),
+ SV('s10','The library|is|on|Red Street.',0,1,'圖書館在紅街上。','主詞是 the library → is。'),
+ SV('s11','Where|is|the park?',2,1,'公園在哪裡？','問句的動詞 is 跑到主詞 the park 前面了。'),
+ SV('s12','Is|the bank|on|Green Street?',1,0,'銀行在綠街上嗎？','問句：動詞 Is 放最前面，主詞是 the bank。')
+];
+const SV_HL4=[
+ SV('s1','I|see|three bears.',0,1,'我看到三隻熊。','主詞 I；動詞 see（看到）。'),
+ SV('s2','They|are|tigers.',0,1,'牠們是老虎。','They → are。'),
+ SV('s3','The elephant|is|big.',0,1,'這隻大象很大。','一隻大象 → is。'),
+ SV('s4','Tina|likes|zebras.',0,1,'Tina 喜歡斑馬。','Tina 是一個人 → like 要加 s：likes。'),
+ SV('s5','The monkeys|are|cute.',0,1,'這些猴子很可愛。','monkeys 有 s，很多隻 → are。'),
+ SV('s6','We|see|two koalas.',0,1,'我們看到兩隻無尾熊。','主詞 We；動詞 see。'),
+ SV('s7','My brother|likes|lions.',0,1,'我哥哥喜歡獅子。','My brother 是一個人 → likes。'),
+ SV('s8','The turtle|is|small.',0,1,'這隻烏龜很小。','一隻烏龜 → is。'),
+ SV('s9','I|like|horses.',0,1,'我喜歡馬。','主詞 I → like 不加 s。'),
+ SV('s10','She|likes|elephants.',0,1,'她喜歡大象。','She → likes（加 s）。'),
+ SV('s11','The zebras|are|black and white.',0,1,'斑馬是黑白色的。','zebras 很多隻 → are。'),
+ SV('s12','Are|the lions|big?',1,0,'這些獅子很大嗎？','問句：動詞 Are 放最前面，主詞是 the lions。')
+];
+const SV_HF=[
+ SV('s1','Santa Claus|is|here!',0,1,'聖誕老公公來了！','Santa Claus 是一個人 → is。'),
+ SV('s2','The star|is|on the top.',0,1,'星星在最上面。','一顆星星 → is。'),
+ SV('s3','We|hang|a bell|here.',0,1,'我們把鈴鐺掛在這裡。','主詞 We；動詞 hang（掛）。'),
+ SV('s4','The gifts|are|ready.',0,1,'禮物準備好了。','gifts 很多個 → are。'),
+ SV('s5','I|like|candy canes.',0,1,'我喜歡拐杖糖。','主詞 I；動詞 like。'),
+ SV('s6','My mom|puts|the star|on the top.',0,1,'媽媽把星星放在最上面。','My mom 是一個人 → put 加 s：puts。'),
+ SV('s7','They|decorate|the Christmas tree.',0,1,'他們裝飾聖誕樹。','主詞 They；動詞 decorate（裝飾）。'),
+ SV('s8','The stocking|is|red.',0,1,'這隻聖誕襪是紅色的。','一隻襪子 → is。'),
+ SV('s9','Tom|likes|the gifts.',0,1,'Tom 喜歡這些禮物。','Tom 是一個人 → likes。'),
+ SV('s10','The bells|are|gold.',0,1,'鈴鐺是金色的。','bells 很多個 → are。')
+];
+const SV_HG=[
+ SV('s1','She|is|my sister.',0,1,'她是我的姊姊。','口訣：他她它用 is。'),
+ SV('s2','It|is|a zebra.',0,1,'牠是一隻斑馬。','It → is。'),
+ SV('s3','They|are|tigers.',0,1,'牠們是老虎。','口訣：兩個以上通通 are。'),
+ SV('s4','You|are|my friend.',0,1,'你是我的朋友。','口訣：你用 are。'),
+ SV('s5','I|am|a student.',0,1,'我是學生。','口訣：我用 am。'),
+ SV('s6','My brother|is going|to|the hospital.',0,1,'我哥哥要去醫院。','My brother 一個人 → is going。'),
+ SV('s7','Amy and Ben|are going|to|the library.',0,1,'Amy 和 Ben 要去圖書館。','兩個人 → are going。'),
+ SV('s8','The monkeys|are|cute.',0,1,'這些猴子很可愛。','monkeys 很多隻 → are。'),
+ SV('s9','The elephant|is|big.',0,1,'這隻大象很大。','一隻 → is。'),
+ SV('s10','Are|the koalas|cute?',1,0,'這些無尾熊可愛嗎？','問句：Are 在最前面，主詞是 the koalas。'),
+ SV('s11','Is|it|a lion?',1,0,'牠是獅子嗎？','問句：Is 在最前面，主詞是 it。'),
+ SV('s12','Where|is|the bookstore?',2,1,'書店在哪裡？','問句：動詞 is 在主詞 the bookstore 前面。')
+];
+const SV_JL3=[
+ SV('s1','It|is|sunny|today.',0,1,'今天天氣晴朗。','說天氣用 It 當主詞 → It is。'),
+ SV('s2','It|is|cold and windy.',0,1,'天氣又冷又颳風。','It → is。'),
+ SV('s3','The weather|is|cool|today.',0,1,'今天天氣很涼爽。','主詞 the weather → is。'),
+ SV('s4','We|go|to|the beach.',0,1,'我們去海邊。','主詞 We；動詞 go。'),
+ SV('s5','I|like|rainy days.',0,1,'我喜歡下雨天。','主詞 I；動詞 like。'),
+ SV('s6','It|is|cloudy|in Taipei.',0,1,'台北是陰天。','It → is。'),
+ SV('s7','My dad|likes|sunny days.',0,1,'我爸爸喜歡晴天。','My dad 一個人 → likes。'),
+ SV('s8','They|are|at|the beach.',0,1,'他們在海邊。','They → are。'),
+ SV('s9','The city|is|hot|in summer.',0,1,'這個城市夏天很熱。','主詞 the city → is。'),
+ SV('s10','Is|it|rainy|today?',1,0,'今天下雨嗎？','問句：Is 在最前面，主詞是 it。')
+];
+const SV_JL4=[
+ SV('s1','I|like|PE.',0,1,'我喜歡體育。','主詞 I → like 不加 s。'),
+ SV('s2','Andy|has|music class|on Monday.',0,1,'Andy 星期一有音樂課。','Andy 一個人 → has（不是 have）。'),
+ SV('s3','We|have|math class|today.',0,1,'我們今天有數學課。','We → have。'),
+ SV('s4','Mary|likes|science.',0,1,'Mary 喜歡自然。','Mary 一個人 → likes。'),
+ SV('s5','You|have|English class|today.',0,1,'你今天有英文課。','You → have。'),
+ SV('s6','My brother|likes|art class.',0,1,'我哥哥喜歡美術課。','My brother → likes。'),
+ SV('s7','They|have|Chinese class|on Friday.',0,1,'他們星期五有國語課。','They → have。'),
+ SV('s8','We|are|late!',0,1,'我們遲到了！','We → are。'),
+ SV('s9','She|has|PE|today.',0,1,'她今天有體育課。','She → has。'),
+ SV('s10','The class|is|fun.',0,1,'這堂課很好玩。','主詞 the class → is。')
+];
+const SV_JC=[
+ SV('s1','Red|is|the color of good luck.',0,1,'紅色是好運的顏色。','主詞 Red → is。'),
+ SV('s2','Families|have|a big dinner|together.',0,1,'家人一起吃團圓飯。','Families 很多家 → have。'),
+ SV('s3','They|put up|spring couplets.',0,1,'他們貼春聯。','put up 一起當動詞「張貼」。'),
+ SV('s4','Parents|give|children|lucky money.',0,1,'父母給孩子壓歲錢。','Parents 很多人 → give 不加 s。'),
+ SV('s5','Grandma|gives|me|a red envelope.',0,1,'奶奶給我一個紅包。','Grandma 一個人 → gives。'),
+ SV('s6','We|eat|rice cake.',0,1,'我們吃年糕。','主詞 We；動詞 eat。'),
+ SV('s7','My dad|likes|the lion dance.',0,1,'我爸爸喜歡舞獅。','My dad → likes。'),
+ SV('s8','I|eat|tangerines.',0,1,'我吃橘子。','主詞 I；動詞 eat。'),
+ SV('s9','The lion dance|is|fun.',0,1,'舞獅很好玩。','主詞 the lion dance → is。'),
+ SV('s10','Kids|get|red envelopes.',0,1,'小孩拿到紅包。','Kids 很多人 → get。')
+];
+const SVX=(L,a)=>EN2?L.concat(a):L;
 const U=(id,name,badge,items)=>({id,name,badge,items});
 B.英語=B.英語||{};
-B.英語.翰林={units:[U('U3','第3課 Unit 3 去哪裡（地點）',null,HL3),U('U4','第4課 Unit 4 看動物',null,HL4),U('F1','Festivals 聖誕節','🎄',HF),U('G1','文法加強 主詞＋be 動詞（am / is / are）','✏️',HG)]};
-B.英語.何嘉仁={units:[U('L3','第3課 Lesson 3 Weather',null,JL3),U('L4','第4課 Lesson 4 I Like Science',null,JL4),U('C1','Culture 中國新年','🧧',JC)]};
+B.英語.翰林={units:[U('U3','第3課 Unit 3 去哪裡（地點）',null,SVX(HL3,SV_HL3)),U('U4','第4課 Unit 4 看動物',null,SVX(HL4,SV_HL4)),U('F1','Festivals 聖誕節','🎄',SVX(HF,SV_HF)),U('G1','文法加強 主詞＋be 動詞（am / is / are）','✏️',SVX(HG,SV_HG))]};
+B.英語.何嘉仁={units:[U('L3','第3課 Lesson 3 Weather',null,SVX(JL3,SV_JL3)),U('L4','第4課 Lesson 4 I Like Science',null,SVX(JL4,SV_JL4)),U('C1','Culture 中國新年','🧧',SVX(JC,SV_JC))]};
 })();
