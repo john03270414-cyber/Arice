@@ -131,7 +131,7 @@ function drawLogin(){
 <!-- 題庫：和 island/index.html 同一份清單、同一個版本號（學習島加了題庫或改了版本號，這裡要一起改） -->
 <script src="island/bank.js"></script>
 <script src="island/bank_math.js?v=20261202a"></script>
-<script src="island/bank_en.js?v=20261208"></script>
+<script src="island/bank_en.js?v=20261218"></script>
 <script src="island/bank_zh.js?v=1795720000"></script>
 <script src="island/so_maps.js"></script>
 <script src="island/bank_so_hanlin.js?v=20261213b"></script>
@@ -164,7 +164,7 @@ const students=()=>(P.cfg&&P.cfg.students)||[];
 const stuById=id=>students().find(s=>s.id===id);
 const pubOf=(sid,subj)=>{const s=stuById(sid);return s&&P.cfg.schools&&P.cfg.schools[s.school]?P.cfg.schools[s.school][subj]||'':''};
 function qLabel(it){return it.q||it.zh&&('拼出「'+it.zh+'」')||(it.say?'聽音：'+it.say:'')||''}
-function rightText(it){try{switch(it.type){case 'num':return it.ans.t==='frac'?it.ans.n+'/'+it.ans.d:it.ans.v+(it.ans.u||'');case 'multi':return it.ans.map(i=>it.items[i]).join('、');case 'write':return it.char+(it.word?'（'+it.word+'）':'');case 'mc':case 'listen':return it.opts[it.a];case 'order':return it.steps.join(' → ');case 'tiles':return /[A-Za-z]/.test(it.tiles.join(''))?it.tiles.join(' '):it.tiles.join('');case 'spell':return it.word;case 'match':return it.pairs.map(p=>p[0]+'→'+p[1]).join('；');case 'label':return it.spots.map(p=>p.a).join('、');case 'classify':return it.items.map(x=>x[0]+'：'+it.cats[x[1]]).join('；');case 'evidence':return it.opts[it.a]+'（第 '+it.ev.map(i=>i+1).join('、')+' 句）';case 'errstep':return '第 '+(it.a+1)+' 步';}}catch(e){}return ''}
+function rightText(it){try{switch(it.type){case 'sv':return '主詞 '+it.parts[it.s]+'／動詞 '+it.parts[it.v];case 'chat':return it.tiles.join(' ').replace(/ ([?.!,])/g,'$1');case 'sort':return it.cats.map((c,b)=>c+'：'+it.words.filter(w=>w[1]===b).map(w=>w[0]).join(' ')).join('；');case 'num':return it.ans.t==='frac'?it.ans.n+'/'+it.ans.d:it.ans.v+(it.ans.u||'');case 'multi':return it.ans.map(i=>it.items[i]).join('、');case 'write':return it.char+(it.word?'（'+it.word+'）':'');case 'mc':case 'listen':return it.opts[it.a];case 'order':return it.steps.join(' → ');case 'tiles':return /[A-Za-z]/.test(it.tiles.join(''))?it.tiles.join(' '):it.tiles.join('');case 'spell':return it.word;case 'match':return it.pairs.map(p=>p[0]+'→'+p[1]).join('；');case 'label':return it.spots.map(p=>p.a).join('、');case 'classify':return it.items.map(x=>x[0]+'：'+it.cats[x[1]]).join('；');case 'evidence':return it.opts[it.a]+'（第 '+it.ev.map(i=>i+1).join('、')+' 句）';case 'errstep':return '第 '+(it.a+1)+' 步';}}catch(e){}return ''}
 /* ---- 日期區間 ---- */
 function presetRange(k){const t=new Date();t.setHours(0,0,0,0);const today=t.getTime();const dow=(t.getDay()+6)%7;
   if(k==='week')return [today-dow*DAY,today];
