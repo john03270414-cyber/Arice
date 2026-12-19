@@ -215,7 +215,7 @@ const JC=[
 
 /* 主詞動詞抓抓樂（12/26 10:00 上線；老師「試玩新版本」先看得到）：句子切成卡片，s＝主詞那張、v＝動詞那張。
    原則：只放直述句和 be 動詞問句，不放縮寫（It's 拆成 It is），避免小朋友抓不到。 */
-const EN2=Date.now()>=Date.UTC(2026,11,26,2)||!!window.ARPV;window.EN2_ON=EN2;
+const EN2=true;window.EN2_ON=EN2; /* 老師 12/19：不等 12/26，直接上線 */
 const SV=(id,line,s,v,zh,exp)=>{const parts=line.split('|');return {id,type:'sv',parts,s,v,zh,exp,skill:'主詞＋動詞',q:'抓出主詞和動詞：'+parts.join(' ')}};
 const SV_HL3=[
  SV('s1','I|am going|to|the library.',0,1,'我要去圖書館。','主詞 I（我）→ be 動詞用 am；am going 一起當動詞「要去」。'),
