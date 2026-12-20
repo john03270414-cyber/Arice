@@ -10,7 +10,18 @@ service cloud.firestore {
     function isStudent() { return isMember() && member().data.get('role', 'student') != 'parent'; }
     function mySid() { return member().data.sid; }
     function ownId(id) { return id == mySid() || id.matches(mySid() + '_.*'); }
-    function special(coll) { return coll in ['login', 'members', 'secret']; }
+    // camp_ 是寒假遊戲空間（camp/），走下面自己的規則，學生、家長不走通用規則
+    function special(coll) { return coll in ['login', 'members', 'secret'] || coll.matches('camp_.*'); }
+    // 遊戲空間的玩家資料：不用登入就能寫，所以欄位、長度、數值都要限制
+    function campPlayer(id, d) {
+      return id.matches('[a-z0-9]{1,12}_[a-z0-9]{6,16}') && d.t == id.split('_')[0]
+        && d.keys().hasOnly(['t', 'sess', 'name', 'sc', 'ok', 'n', 'ans', 'at'])
+        && d.sess is int && d.at is int
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
+        && d.get('sc', 0) is int && d.get('sc', 0) >= 0 && d.get('sc', 0) <= 50000
+        && d.get('ok', 0) is int && d.get('ok', 0) >= 0 && d.get('n', 0) is int && d.get('n', 0) >= d.get('ok', 0) && d.get('n', 0) <= 3000
+        && d.get('ans', {}) is map && d.get('ans', {}).size() <= 30;
+    }
     // 家長和老師之間的資料（留言、評語、已讀）：學生看不到
     function parentOnly(coll) { return coll in ['isl_pmsg', 'isl_pcm', 'isl_pread', 'isl_tread']; }
     // 進度點數表：只有老師能寫；學生只讀得到自己的點數（pts）和大卷清單（pts_cfg）
@@ -59,6 +70,15 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pwSet', 'pwAt']);
     }
     match /secret/{sid} { allow read, write: if isTeacher(); }
+
+    // 寒假遊戲空間：學生不用帳號，掃 QR code 輸入名字就能玩。房間（題目進度、分隊）只有老師能開能改；
+    // 玩家資料誰都能讀寫，但格式受限、不能刪。裡面只有學生自己打的名字和分數
+    match /camp_rooms/{t} { allow read: if true; allow write: if isTeacher(); }
+    match /camp_players/{id} {
+      allow read: if true;
+      allow create, update: if campPlayer(id, request.resource.data);
+      allow delete: if isTeacher();
+    }
 
     // 聊天專屬規則（不走下面的通用規則，避免文件 id 前綴對了、內容 sid 卻是別人的私訊被讀走）：
     // 私訊 isl_chat 只有本人和老師看得到；沒有學生互相私訊。學生只能用自己名義新增、不能改/刪。

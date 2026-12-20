@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arice 遊戲空間</title>
+<link rel="icon" type="image/png" href="../island/icon-192.png">
+<script src="../lib/firebase-app-compat.js"></script>
+<script src="../lib/firebase-auth-compat.js"></script>
+<script src="../lib/firebase-firestore-compat.js"></script>
+<script src="../lib/config.js?v=1794384737"></script>
+<script src="../lib/qrcode.js?v=1"></script>
+<style>
+:root{--bg:#F4F1EA;--card:#fff;--ink:#2B2622;--mut:#7A6F66;--line:#E4DDD2;--r:#E2513F;--b:#2F7CB3;--ok:#2E9E5B;--bad:#D9443A;--y:#F0B341}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;font-size:18px;line-height:1.5;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom,0px))}
+h1{font-size:24px;margin:4px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0}
+.mut{color:var(--mut);font-size:15px}.big{font-size:22px;font-weight:700}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:#E9E3D8;color:var(--ink);font-weight:700;display:inline-flex;align-items:center;text-decoration:none}
+button.go,.btn.go{background:var(--ink);color:#fff}button:disabled{opacity:.45}
+input{font:inherit;font-size:22px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);margin:8px 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tm{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;color:#fff;font-weight:700}
+.tm.r{background:var(--r)}.tm.b{background:var(--b)}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.score>div{border-radius:16px;color:#fff;padding:12px;text-align:center}.score .r{background:var(--r)}.score .b{background:var(--b)}
+.score b{display:block;font-size:34px;line-height:1.1}
+.q{font-size:22px;font-weight:700;margin:8px 0 14px}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ops button{min-height:84px;color:#fff;text-align:left;padding:10px 14px;font-size:19px;line-height:1.35;gap:10px}
+.ops button i{font-style:normal;font-size:24px}
+.o0{background:#D9443A}.o1{background:#2F7CB3}.o2{background:#B97C0A}.o3{background:#2E9E5B}
+.ops button.dim{opacity:.3}.ops button.pick{outline:5px solid var(--ink);outline-offset:-5px}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--y)}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names button{min-height:40px;padding:0 12px;color:#fff;font-size:16px}
+.names .r{background:var(--r)}.names .b{background:var(--b)}
+table{width:100%;border-collapse:collapse;font-size:16px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rope{position:relative;height:90px;margin:10px 0}
+.rope .ln{position:absolute;left:0;right:0;top:44px;height:6px;background:#9C7B4F;border-radius:3px}
+.rope .mid{position:absolute;left:50%;top:20px;bottom:20px;width:3px;background:var(--ink);opacity:.25}
+.rope .knot{position:absolute;top:28px;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--y);border:4px solid var(--ink);transition:left .5s}
+.rope .end{position:absolute;top:22px;font-size:34px}.rope .end.r{left:0}.rope .end.b{right:0}
+.fb{font-size:26px;font-weight:800;text-align:center;padding:12px;border-radius:16px;color:#fff;margin:8px 0}
+.fb.ok{background:var(--ok)}.fb.no{background:var(--bad)}
+.qr{width:200px;height:200px;background:#fff;padding:6px;border-radius:12px;flex:none}
+</style>
+</head>
+<body>
+<main id="app"><div class="card mut">讀取中…</div></main>
+<script>
+/* Arice 遊戲空間（寒假講義每篇最後的 QR code，跟學習島分開）：
+   學生不用帳號，輸入名字就能玩；這台裝置在 Arice 首頁用老師帳號登入過，打開就是主持畫面（加 ?play=1 可以當玩家試玩）。
+   房間 camp_rooms/{主題}，玩家 camp_players/{主題}_{裝置代號}；老師每開一場就換 sess，舊玩家自動不算。
+   shortcut: 同一主題同時只能有一班在玩，要分班同時玩再加房號。 */
+const BANKS={
+  zh1:{t:'國語 1　草船借箭',qs:[
+    ['周瑜要諸葛亮造十萬枝箭，真正的目的是什麼？',['想找藉口除掉諸葛亮','想考驗諸葛亮','希望早日打敗曹操','想學造箭的方法']],
+    ['諸葛亮答應幾天內交出十萬枝箭？',['三天','十天','七天','一個月']],
+    ['周瑜原本問諸葛亮幾天造得好？',['十天','三天','五天','二十天']],
+    ['諸葛亮向誰借了二十條船？',['魯肅','周瑜','孫權','曹操']],
+    ['每條船上配了多少名士兵？',['三十名','十名','一百名','五百名']],
+    ['船的兩邊綁上了什麼？',['草把子','木頭盾牌','竹子','旗子']],
+    ['諸葛亮在第幾天才行動？',['第三天四更','第一天早上','第二天中午','第三天傍晚']],
+    ['那天夜裡江上出現了什麼天氣？',['大霧','大雨','大雪','颱風'],],
+    ['諸葛亮為什麼叫士兵擂鼓吶喊？',['讓曹操以為有大軍來襲','替士兵壯膽','通知周瑜來幫忙','嚇跑江裡的魚']],
+    ['曹操為什麼不敢派兵出來？',['怕大霧裡有埋伏','士兵都睡著了','船都壞掉了','諸葛亮是他的朋友']],
+    ['諸葛亮把船「掉過頭來」是為了什麼？',['讓另一面的草把子也插上箭','準備逃走','躲開曹軍的箭','向曹軍投降']],
+    ['返航時士兵們齊聲大喊什麼？',['謝謝曹丞相送箭','我們贏了','周都督萬歲','快追上來']],
+    ['最後總共借到大約多少枝箭？',['十萬多枝','一萬枝','五千枝','一百萬枝']],
+    ['周瑜最後說了什麼？',['我真比不上他','諸葛亮在說大話','快把他抓起來','這是我的功勞']],
+    ['周瑜的個性在文中被說成：',['心胸不夠寬大','膽小怕事','懶惰','誠實']],
+    ['從故事看，曹操的個性是：',['多疑','勇敢','粗心','大方']],
+    ['魯肅幫諸葛亮保密，可以看出魯肅：',['守信用、肯幫忙','愛說謊','怕麻煩','想害諸葛亮']],
+    ['「推辭」的意思是：',['拒絕別人交付的工作','推開門','慢慢說話','答應別人']],
+    ['「從容」的意思是：',['不慌不忙、很鎮定','很害怕','很生氣','很匆忙']],
+    ['「拖延」的意思是：',['故意把時間往後延','拉東西','跑很快','提早完成']],
+    ['「摸不著頭腦」的意思是：',['弄不清楚是怎麼回事','頭很痛','找不到帽子','想得很清楚']],
+    ['「神機妙算」是形容：',['計謀高明，能準確預料','很會算數學','很會造機器','運氣很好']],
+    ['「從容」的相反詞是：',['慌張','鎮定','安靜','高興']],
+    ['「推辭」的相近詞是：',['拒絕','答應','推動','辭典']],
+    ['「周瑜（　）諸葛亮的才智，想找機會害他。」該填：',['嫉妒','羨慕','佩服','感謝']],
+    ['「諸葛亮說會起霧，第三天（　）起了大霧。」該填：',['果然','居然','竟然','忽然']],
+    ['「曹操怕霧中有（　），不敢派兵出戰。」該填：',['埋伏','埋怨','埋頭','埋葬']],
+    ['諸葛亮的計畫能成功，下面哪一個「不是」原因？',['曹操事先答應送箭','算準會起大霧','料到曹操多疑','魯肅守信用']],
+  ]}
+};
+/* 每題第一個選項是答案；選項順序由題號固定打亂（每支手機看到一樣的順序） */
+const P=new URLSearchParams(location.search),T=BANKS[P.get('t')]?P.get('t'):'',B=BANKS[T];
+const QUIZ_N=10,QUIZ_SEC=20,ROPE_SEC=180,ROPE_WIN=5,LOCK_MS=2000;
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function opts(qi){const o=B.qs[qi][1].map((t,k)=>({t,ok:k===0}));let s=qi*7919+13;for(let i=o.length-1;i>0;i--){s=(s*48271)%2147483647;const j=s%(i+1);[o[i],o[j]]=[o[j],o[i]]}return o}
+const SH=['▲','◆','●','■'],TN={r:'紅隊',b:'藍隊'};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let pid=store.get('camp-pid');if(!/^[a-z0-9]{10}$/.test(pid||'')){pid=Array.from({length:10},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random()*36|0]).join('');store.set('camp-pid',pid)}
+
+firebase.initializeApp(window.ARICE_FIREBASE);
+if(window.CAMP_TEST)window.CAMP_TEST(firebase); /* 本機測試用模擬器 */
+const fs=firebase.firestore();try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
+const R=()=>fs.doc('camp_rooms/'+T),PD=()=>fs.doc('camp_players/'+T+'_'+pid);
+let room=null,host=false,started=false;
+firebase.auth().onAuthStateChanged(u=>{if(started)return;started=true;
+  host=!!u&&(u.email||'').toLowerCase()===String(window.ARICE_TEACHER).toLowerCase()&&P.get('play')!=='1';
+  if(!T)return topics();
+  R().onSnapshot(s=>{room=s.exists?s.data():null;if(host)watchPlayers();host?hostView():playView()},()=>{app.innerHTML='<div class="card">連不上，請確認網路後重新整理。</div>'});
+  setInterval(()=>{host?hostTick():playTick()},250)});
+
+function topics(){app.innerHTML=`<h1>Arice 遊戲空間</h1>${host?`<p class="mut">選一個主題開始（學生掃講義上的 QR code 會直接進到那個主題）。</p>
+  ${Object.entries(BANKS).map(([k,b])=>`<div class="card row" style="justify-content:space-between"><b>${esc(b.t)}</b><a class="btn go" href="?t=${k}">進入</a></div>`).join('')}`
+  :`<div class="card big">請掃講義上的 QR code 加入遊戲 📱</div><p class="mut">老師：請先在 Arice 首頁用老師帳號登入，再回來這一頁。</p>`}`}
+
+/* ================= 玩家 ================= */
+let joined=0,me={sc:0,ok:0,n:0,ans:{}},shownKey='',shownAt=0,rope=null,lastPts=0,renamed=false;
+const myName=()=>store.get('camp-name')||'';
+function myTeam(){return room&&room.teams&&room.teams[pid]}
+function save(d){return PD().set(Object.assign({t:T,sess:room.sess,name:myName(),at:Date.now()},d),{merge:true}).catch(()=>{})}
+function askName(){app.innerHTML=`<h1>${esc(B.t)}</h1><div class="card"><div class="big">你的名字是？</div><input id="nm" maxlength="12" value="${esc(myName())}" placeholder="例如：王小明" autocomplete="off"><button class="go" id="ok">加入遊戲</button></div>`;
+  const i=$('nm');i.focus();const go=()=>{const v=i.value.trim().slice(0,12);if(!v)return i.focus();store.set('camp-name',v);renamed=false;joined=0;playView()};
+  $('ok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()}}
+function playView(){
+  if(!myName()||renamed)return askName();
+  if(!room||!room.sess){app.innerHTML=`<h1>${esc(B.t)}</h1><div class="card big">老師還沒開始，等一下喔！</div>`;return}
+  if(joined!==room.sess){const s=room.sess;joined=s;me={sc:0,ok:0,n:0,ans:{}};
+    PD().get().then(d=>{const x=d.exists&&d.data();if(x&&x.sess===s){me={sc:x.sc||0,ok:x.ok||0,n:x.n||0,ans:x.ans||{}};playView()}else save({sc:0,ok:0,n:0,ans:{}})}).catch(()=>save({sc:0,ok:0,n:0,ans:{}}))}
+  const tm=myTeam(),head=`<div class="row" style="justify-content:space-between"><b>${esc(myName())}</b>${tm?`<span class="tm ${tm}">${TN[tm]}</span>`:'<span class="mut">分隊中…</span>'}</div>`;
+  const st=room.st;
+  if(st==='lobby'){app.innerHTML=`<h1>${esc(B.t)}</h1>${head}<div class="card big">${room.mode==='rope'?'🪢 拔河':'⚡ 搶答'}：等老師按開始…</div><button id="rn">換名字</button>`;$('rn').onclick=()=>{renamed=true;askName()};return}
+  if(st==='end'){const s=room.sc||{r:0,b:0},win=s.r===s.b?'':s.r>s.b?'r':'b';
+    app.innerHTML=`<h1>比賽結束</h1>${head}<div class="fb" style="background:${win?`var(--${win})`:'var(--mut)'}">🏆 ${win?TN[win]+'贏了！':'平手！'}</div>
+      <div class="card big">${room.mode==='rope'?`你答對 ${me.ok} 題（共答 ${me.n} 題）`:`你的分數：${me.sc}`}</div>`;return}
+  room.mode==='quiz'?quizPlay(head):ropePlay(head);
+}
+function quizPlay(head){
+  const i=room.qi,qi=room.order[i],key=room.sess+'-'+i;if(shownKey!==key){shownKey=key;shownAt=Date.now()}
+  const o=opts(qi),a=me.ans[i];
+  if(room.st==='q'){
+    app.innerHTML=`${head}<p class="mut">第 ${i+1} / ${room.order.length} 題</p><div class="bar"><i id="tbar"></i></div><div class="q">${esc(B.qs[qi][0])}</div>
+      <div class="ops">${o.map((x,k)=>`<button class="o${k} ${!a?'':a.k===k?'pick':'dim'}" data-k="${k}" ${a?'disabled':''}><i>${SH[k]}</i>${esc(x.t)}</button>`).join('')}</div>
+      ${a?'<p class="big" style="text-align:center">已作答，等其他人…</p>':''}`;
+    app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(me.ans[i]||room.st!=='q')return;const k=+b.dataset.k,ok=o[k].ok,ms=Date.now()-shownAt;
+      lastPts=ok?500+Math.round(500*Math.max(0,1-ms/(QUIZ_SEC*1000))):0;me.sc+=lastPts;me.ans[i]={k,ok,ms};save({sc:me.sc,ans:{[i]:me.ans[i]}});playView()});
+    playTick();return}
+  const okK=o.findIndex(x=>x.ok),s=room.sc||{r:0,b:0};
+  app.innerHTML=`${head}<div class="fb ${a&&a.ok?'ok':'no'}">${a&&a.ok?'答對了！+'+(lastPts||'')+'':a?'答錯了':'沒有作答'}</div>
+    <div class="q">${esc(B.qs[qi][0])}</div><div class="card">答案：<b>${SH[okK]} ${esc(o[okK].t)}</b></div>
+    <div class="score"><div class="r">紅隊<b>${s.r}</b></div><div class="b">藍隊<b>${s.b}</b></div></div>`;
+}
+function ropePlay(head){
+  if(!rope||rope.sess!==room.sess){rope={sess:room.sess,deck:[],q:null,lock:0,fb:null};nextRope()}
+  const key=[rope.q,rope.fb,me.ok,myTeam()].join('|');
+  if(app.dataset.rk===key&&$('knot')){$('knot').style.left=knotAt(room.rope||0)+'%';return} /* 只有繩子動：不重畫按鈕，免得吃掉點擊 */
+  app.dataset.rk=key;const o=opts(rope.q),locked=Date.now()<rope.lock;
+  app.innerHTML=`${head}${ropeBar(room.rope||0)}<p class="mut" style="text-align:center">答對一題，繩子就往你的隊伍拉！　剩 <b id="left"></b> 秒</p>
+    ${rope.fb?`<div class="fb ${rope.fb}">${rope.fb==='ok'?'拉！💪':'答錯了，等 2 秒…'}</div>`:''}
+    <div class="q">${esc(B.qs[rope.q][0])}</div><div class="ops">${o.map((x,k)=>`<button class="o${k}" data-k="${k}" ${locked?'disabled':''}><i>${SH[k]}</i>${esc(x.t)}</button>`).join('')}</div>
+    <p class="mut" style="text-align:center">你答對 ${me.ok} 題</p>`;
+  playTick();
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(Date.now()<rope.lock||room.st!=='go')return;const ok=o[+b.dataset.k].ok;me.n++;
+    if(ok){me.ok++;rope.fb='ok';nextRope()}else{rope.fb='no';rope.lock=Date.now()+LOCK_MS;setTimeout(()=>{rope.fb=null;nextRope();playView()},LOCK_MS)}
+    save({ok:me.ok,n:me.n});playView()});
+}
+function nextRope(){if(!rope.deck.length)rope.deck=shuf(B.qs.map((_,i)=>i)).filter(i=>i!==rope.q);rope.q=rope.deck.pop()}
+const knotAt=v=>50-Math.max(-1,Math.min(1,v/ROPE_WIN))*45;
+const ropeBar=v=>`<div class="rope"><div class="ln"></div><div class="mid"></div><span class="end r">🟥</span><span class="end b">🟦</span><div class="knot" id="knot" style="left:${knotAt(v)}%"></div></div>`;
+function playTick(){if(!room)return;const l=$('left');
+  if(room.st==='q'&&room.mode==='quiz'){const b=$('tbar');if(b)b.style.width=Math.max(0,100-(Date.now()-shownAt)/(QUIZ_SEC*10))+'%'}
+  if(room.st==='go'&&l)l.textContent=Math.max(0,Math.ceil((room.endAt-Date.now())/1000))}
+
+/* ================= 主持（老師） ================= */
+let players=[],unP=null,pSess=0,homeMode=false,busy='';
+function watchPlayers(){const s=room&&room.sess;if(s===pSess)return;pSess=s;if(unP)unP();players=[];if(!s)return;
+  unP=fs.collection('camp_players').where('t','==',T).where('sess','==',s).onSnapshot(q=>{players=q.docs.map(d=>Object.assign({pid:d.id.slice(T.length+1)},d.data()));hostView()})}
+const upd=d=>R().set(d,{merge:true});
+const teamOf=p=>room.teams&&room.teams[p.pid];
+function assign(){const t=Object.assign({},room.teams||{});let ch=false;
+  players.forEach(p=>{if(!t[p.pid]){const n=c=>Object.values(t).filter(x=>x===c).length;t[p.pid]=n('r')<=n('b')?'r':'b';ch=true}});
+  if(ch)upd({teams:t})}
+function teamSc(){const s={r:0,b:0};players.forEach(p=>{const t=teamOf(p);if(t)s[t]+=p.sc||0});return s}
+function ropeVal(){const a={r:[0,0],b:[0,0]};players.forEach(p=>{const t=teamOf(p);if(t){a[t][0]+=p.ok||0;a[t][1]++}});
+  return Math.round(((a.r[1]?a.r[0]/a.r[1]:0)-(a.b[1]?a.b[0]/a.b[1]:0))*10)/10}
+function newGame(mode){homeMode=false;busy='';R().set({sess:Date.now(),mode,st:'lobby',teams:{},qi:0,order:shuf(B.qs.map((_,i)=>i)).slice(0,QUIZ_N),sc:{r:0,b:0},rope:0,qAt:0,endAt:0})}
+function hostView(){
+  if(homeMode||!room||!room.sess)return hostHome();
+  const ps=players,st=room.st;
+  if(st==='lobby'){assign();const url=location.origin+location.pathname+'?t='+T;let qr='';try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag({cellSize:1,margin:2,scalable:true})}catch(e){}
+    app.innerHTML=`<h1>${esc(B.t)}　${room.mode==='rope'?'🪢 拔河':'⚡ 搶答'}</h1>
+      <div class="card row"><div class="qr">${qr}</div><div><div class="big">學生掃 QR code、輸入名字加入</div><p class="mut">已經加入 <b>${ps.length}</b> 人。點名字可以換隊。</p></div></div>
+      <div class="card names">${ps.map(p=>`<button class="${teamOf(p)||''}" data-sw="${esc(p.pid)}">${esc(p.name)}</button>`).join('')||'<span class="mut">還沒有人</span>'}</div>
+      <div class="row"><button class="go" id="start" ${ps.length?'':'disabled'}>開始！</button><button id="home">換玩法</button></div>`;
+    app.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const t=Object.assign({},room.teams);t[b.dataset.sw]=t[b.dataset.sw]==='r'?'b':'r';upd({teams:t})});
+    $('start').onclick=()=>room.mode==='rope'?upd({st:'go',endAt:Date.now()+ROPE_SEC*1000,rope:0}):upd({st:'q',qi:0,qAt:Date.now()});
+    $('home').onclick=()=>{homeMode=true;hostHome()};return}
+  if(st==='end')return hostEnd();
+  if(room.mode==='rope'){const a={r:0,b:0};ps.forEach(p=>{const t=teamOf(p);if(t)a[t]+=p.ok||0});
+    app.innerHTML=`<h1>🪢 拔河　剩 <span id="left"></span> 秒</h1>${ropeBar(ropeVal())}
+      <div class="score"><div class="r">紅隊答對<b>${a.r}</b></div><div class="b">藍隊答對<b>${a.b}</b></div></div>${liveTable()}<div class="row"><button id="stop">提早結束</button></div>`;
+    $('stop').onclick=endRope;hostTick();return}
+  const i=room.qi,qi=room.order[i],o=opts(qi),okK=o.findIndex(x=>x.ok),A=p=>p.ans&&p.ans[i],ans=ps.filter(A),right=ans.filter(p=>A(p).ok);
+  const cnt=[0,1,2,3].map(k=>ans.filter(p=>A(p).k===k).length),rev=st==='rev',s=room.sc||{r:0,b:0};
+  app.innerHTML=`<p class="mut">第 ${i+1} / ${room.order.length} 題　${rev?'':'剩 <b id="left"></b> 秒'}</p>
+    <div class="q">${esc(B.qs[qi][0])}</div>
+    <div class="ops">${o.map((x,k)=>`<button class="o${k} ${rev&&k!==okK?'dim':''}" disabled><i>${SH[k]}</i>${esc(x.t)}${rev?`　（${cnt[k]} 人）`:''}</button>`).join('')}</div>
+    <div class="card big">已作答 ${ans.length} / ${ps.length}${rev?`　答對 ${right.length} 人`:''}</div>
+    ${rev?`<div class="score"><div class="r">紅隊<b>${s.r}</b></div><div class="b">藍隊<b>${s.b}</b></div></div>
+      <div class="card"><b>答錯或沒答：</b>${ps.filter(p=>!(A(p)&&A(p).ok)).map(p=>esc(p.name)).join('、')||'全對！🎉'}</div>
+      <div class="row"><button class="go" id="next">${i+1<room.order.length?'下一題 →':'看結果'}</button></div>`
+     :`<div class="card"><b>還沒答：</b>${ps.filter(p=>!A(p)).map(p=>esc(p.name)).join('、')||'全部答完了'}</div><div class="row"><button id="rev">公布答案</button></div>`}`;
+  if(rev)$('next').onclick=()=>i+1<room.order.length?upd({st:'q',qi:i+1,qAt:Date.now()}):upd({st:'end',sc:teamSc()});
+  else{$('rev').onclick=reveal;hostTick();if(ps.length&&ans.length===ps.length)reveal()}
+}
+function once(k,f){if(busy===k)return;busy=k;f()}
+const reveal=()=>once(room.sess+'-rev-'+room.qi,()=>upd({st:'rev',sc:teamSc()}));
+const endRope=()=>once(room.sess+'-end',()=>{const v=ropeVal();upd({st:'end',rope:v,sc:v>0?{r:1,b:0}:v<0?{r:0,b:1}:{r:0,b:0}})});
+let ropeAt=0;
+function hostTick(){if(!room||homeMode)return;const l=$('left');
+  if(room.st==='q'){const t=Math.ceil((room.qAt+QUIZ_SEC*1000-Date.now())/1000);if(l)l.textContent=Math.max(0,t);if(t<=0)reveal()}
+  if(room.st==='go'){const t=Math.ceil((room.endAt-Date.now())/1000);if(l)l.textContent=Math.max(0,t);const v=ropeVal();
+    if(t<=0||Math.abs(v)>=ROPE_WIN)return endRope();
+    if(v!==room.rope&&Date.now()-ropeAt>800){ropeAt=Date.now();upd({rope:v})}}}
+function liveTable(){const ps=players.slice().sort((a,b)=>(b.ok||0)-(a.ok||0));
+  return `<div class="card"><table><tr><th>名字</th><th>隊</th><th>答對／答題</th><th>答對率</th></tr>${ps.map(p=>`<tr><td>${esc(p.name)}</td><td><span class="tm ${teamOf(p)||''}">${TN[teamOf(p)]||'－'}</span></td><td>${p.ok||0} / ${p.n||0}</td><td>${p.n?Math.round(p.ok/p.n*100)+'%':'－'}</td></tr>`).join('')}</table></div>`}
+function hostEnd(){const ps=players,s=room.sc||{r:0,b:0},rope=room.mode==='rope',win=s.r===s.b?'':s.r>s.b?'r':'b';let body='';
+  if(rope)body=liveTable();
+  else{const ok=(p,i)=>p.ans&&p.ans[i]&&p.ans[i].ok,rows=ps.slice().sort((x,y)=>(y.sc||0)-(x.sc||0));
+    const per=room.order.map((qi,i)=>({qi,i,n:ps.filter(p=>ok(p,i)).length})).sort((a,b)=>a.n-b.n);
+    body=`<div class="card"><b>全班錯最多的題目：</b>${per.slice(0,3).map(x=>`<div>第 ${x.i+1} 題（答對 ${x.n} / ${ps.length} 人）：${esc(B.qs[x.qi][0])}</div>`).join('')}</div>
+      <div class="card"><table><tr><th>名字</th><th>隊</th><th>分數</th><th>答對</th><th>錯的題號</th></tr>${rows.map(p=>`<tr><td>${esc(p.name)}</td><td><span class="tm ${teamOf(p)||''}">${TN[teamOf(p)]||'－'}</span></td><td>${p.sc||0}</td><td>${room.order.filter((_,i)=>ok(p,i)).length} / ${room.order.length}</td><td>${room.order.map((_,i)=>ok(p,i)?'':i+1).filter(Boolean).join('、')||'全對'}</td></tr>`).join('')}</table></div>`}
+  app.innerHTML=`<h1>🏆 ${win?TN[win]+'贏了！':'平手！'}</h1>${rope?'':`<div class="score"><div class="r">紅隊<b>${s.r}</b></div><div class="b">藍隊<b>${s.b}</b></div></div>`}${body}<div class="row"><button class="go" id="home">再玩一場</button></div>`;
+  $('home').onclick=()=>{homeMode=true;hostHome()}}
+function hostHome(){app.innerHTML=`<p><a href="./">← 全部主題</a></p><h1>${esc(B.t)}</h1><p class="mut">選一種玩法。學生掃 QR code、輸入名字加入後，會自動分成紅藍兩隊。</p>
+  <div class="card"><div class="big">⚡ 搶答</div><p class="mut">你按下一題，全班同時作答，${QUIZ_SEC} 秒內答對、越快分數越高。共 ${QUIZ_N} 題。</p><button class="go" data-m="quiz">開新的一場</button></div>
+  <div class="card"><div class="big">🪢 拔河</div><p class="mut">每個人自己一直答，答對就把繩子往自己隊拉。${ROPE_SEC/60} 分鐘內，一隊平均多答對 ${ROPE_WIN} 題就贏；時間到看繩子在哪一邊。</p><button class="go" data-m="rope">開新的一場</button></div>`;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>newGame(b.dataset.m))}
+/* 自我檢查：每題 4 個不同選項、打亂後剛好一個答案 */
+Object.values(BANKS).forEach(b=>b.qs.forEach((q,i)=>{const o=q[1].map((t,k)=>({t,ok:k===0}));console.assert(q[1].length===4&&new Set(q[1]).size===4,'題目有誤',b.t,i)}));
+</script>
+</body>
+</html>

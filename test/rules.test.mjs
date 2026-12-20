@@ -124,3 +124,21 @@ test('全體聊天：大家看得到、只能用自己名義寫、不能改刪�
   await assertSucceeds(teacher.doc('isl_chat/s02_20').set({ sid: 's02', f: 't', t: '老師回覆', at: 20 }));
   await assertSucceeds(teacher.doc('isl_gchat/teacher_21').set({ sid: 'teacher', name: '老師', f: 't', t: '公告', at: 21 }));
 });
+
+test('寒假遊戲空間：沒登入可以用名字玩，但不能開房、不能亂寫；學生帳號也不能開房', async () => {
+  const ok = { t: 'zh1', sess: 1, name: '小明', sc: 0, ok: 0, n: 0, ans: {}, at: 1 };
+  await assertSucceeds(db().doc('camp_players/zh1_abc123def').set(ok));
+  await assertSucceeds(db().doc('camp_players/zh1_abc123def').set({ sc: 980, ans: { 0: { k: 1, ok: true, ms: 900 } } }, { merge: true }));
+  await assertSucceeds(db().doc('camp_rooms/zh1').get());
+  await assertFails(db().doc('camp_rooms/zh1').set({ st: 'end' }));
+  await assertFails(db('uA').doc('camp_rooms/zh1').set({ st: 'end', _uid: 'uA' }));
+  await assertFails(db().doc('camp_players/zh1_abc123def').set({ ...ok, name: '這個名字太長了太長了太長了' }));
+  await assertFails(db().doc('camp_players/zh1_abc123def').set({ ...ok, sc: 999999 }));
+  await assertFails(db().doc('camp_players/zh1_abc123def').set({ ...ok, evil: 1 }));
+  await assertFails(db().doc('camp_players/zh2_abc123def').set(ok));        // 主題要跟文件 id 一致
+  await assertFails(db().doc('camp_players/zh1_abc123def').delete());
+  await assertFails(db().doc('camp_secret/x').set({ a: 1 }));               // 其他 camp_ 集合一律不行
+  const T = env.authenticatedContext('uT', { email: 'john03270414@gmail.com' }).firestore();
+  await assertSucceeds(T.doc('camp_rooms/zh1').set({ sess: 2, st: 'lobby' }));
+  await assertSucceeds(T.doc('camp_players/zh1_abc123def').delete());
+});
