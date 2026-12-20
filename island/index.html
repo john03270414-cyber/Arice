@@ -2411,6 +2411,11 @@ function charBlock(sid,subj,pub,units,title){const L=charStats(sid,subj,pub,unit
   return `<div class="charbox"><div class="spread"><b>${title||'生字學習狀況'}</b><span class="small muted">已學會 ${n('done')}・還在練 ${n('learn')}・要加強 ${n('weak')}・沒練過 ${n('new')}</span></div><div class="chars">${L.map(c=>`<span class="cg st-${c.st}" title="${esc(c.zy)}${c.w?'・錯 '+c.w+' 次':''}">${esc(c.ch)}${c.w?`<i>${c.w}</i>`:''}</span>`).join('')}</div></div>`}
 /* 數學柱體、錐體、正方體和長方體單元的 3D 立體模型（solid.html）：12/9 上線，試玩新版本可先看 */
 const S3D_FROM=TWT(2026,12,8,0);const s3dOn=()=>Date.now()>=S3D_FROM||!!window.ARPV;
+/* 數學第九、十單元的專屬遊戲（mgame.html，老師 12/20 要的）：上線後這四個單元只留新遊戲，舊的共用遊戲拿掉（題目還在「練習」裡）；12/26 10:00 上線，試玩新版本可先看 */
+const MG={'康軒|U9':['land','🏡','圈地大亨','圈出客人要的面積'],'康軒|U10':['forge','🏭','形體工廠','做出客人要的立體'],'南一|U9':['park','🎡','遊樂園排班','排場次、算時間'],'南一|U10':['box','📦','摺紙盒','收集 11 種展開圖']};
+const MG_FROM=TWT(2026,12,26,10);
+function mgCard(subj,pub,uid){const g=subj==='數學'&&(Date.now()>=MG_FROM||!!window.ARPV)&&MG[pub+'|'+uid];if(!g)return '';
+  return `<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">隨時可以玩，挑戰最高分！</span></div><div class="gtiles"><a class="gtile" href="mgame.html?g=${g[0]}" style="text-decoration:none"><span class="gi">${g[1]}</span><b>${g[2]}</b><span class="small" style="opacity:.9">${g[3]}</span></a></div>`}
 function vUnit(v){
   const {sid,subj,uid}=v;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===uid);const z=SM[subj].z;
   if(!un||!isOpen(subj,pub,uid))return vSubj(v);
@@ -2422,8 +2427,8 @@ function vUnit(v){
   <div class="legend"><span><b style="background:var(--good)"></b>已學會 ${s.c.done}</span><span><b style="background:var(--warn)"></b>還在練 ${s.c.learn}</span><span><b style="background:var(--bad)"></b>錯很多 ${s.c.weak}</span><span>尚未做 ${s.c.new}</span></div>
   <button class="btn big" data-act="startPractice" data-u="${esc(uid)}">開始練習</button>${(subj==='社會'||subj==='自然')?soCatBtns(un,uid):''}</div>
   ${subj==='國語'?charBlock(sid,subj,pub,[un]):''}${(subj==='社會'||subj==='自然')?soBlocks(un):''}${s3dOn()&&subj==='數學'&&/柱|錐|正方體|長方體/.test(un.name)?`<a class="ucard" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit" href="solid.html?s=${/錐|柱/.test(un.name)?'prism':'box'}"><span style="font-size:40px" aria-hidden="true">🧊</span><div style="flex:1"><h2 style="margin:0">3D 立體模型</h2><div class="muted small">轉一轉、數一數：面、邊、頂點各有幾個？</div></div><span aria-hidden="true">›</span></a>`:''}
-  ${gamesOf(subj,un).length?`<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">${passed?'遊戲已開放，挑戰 3 顆星！':gamesOf(subj,un).some(g=>g.free&&gameItemsLoose(un,g).length>=3)?'💬🧺🎣⌨️🎈🎤🃏 隨時可以玩'+(gamesOf(subj,un).every(g=>g.free)?'':'；其他遊戲練習答對 85% 就會解鎖'):'練習答對 85%（10 題對 9 題）就會解鎖'}</span></div>
-  <div class="gtiles">${gb||'<p class="muted">這個單元沒有遊戲題。</p>'}</div>`:''}</div>`;
+  ${mgCard(subj,pub,uid)||(gamesOf(subj,un).length?`<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">${passed?'遊戲已開放，挑戰 3 顆星！':gamesOf(subj,un).some(g=>g.free&&gameItemsLoose(un,g).length>=3)?'💬🧺🎣⌨️🎈🎤🃏 隨時可以玩'+(gamesOf(subj,un).every(g=>g.free)?'':'；其他遊戲練習答對 85% 就會解鎖'):'練習答對 85%（10 題對 9 題）就會解鎖'}</span></div>
+  <div class="gtiles">${gb||'<p class="muted">這個單元沒有遊戲題。</p>'}</div>`:'')}</div>`;
 }
 
 

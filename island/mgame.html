@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>數學遊戲・Arice 學習島</title>
+<!-- 數學第九、十單元的專屬遊戲（老師 12/20 要的：真的好玩、不是一直刷題）
+     ?g=land  🏡 圈地大亨（康軒第 9 單元 面積）　　　　?g=forge 🏭 形體工廠（康軒第 10 單元 柱體、錐體和球）
+     ?g=park  🎡 遊樂園排班（南一第 9 單元 時間的乘除）　?g=box   📦 摺紙盒（南一第 10 單元 正方體和長方體）
+     不用登入、不存雲端；最高分和收集到的展開圖只記在這台平板（localStorage）。?selftest=1 會跑自我檢查，結果寫在 <title>。 -->
+<style>
+:root{--bg:#EAF2F1;--surface:#fff;--sunk:#F3F7F6;--ink:#15302E;--muted:#5A7270;--line:#D2E0DD;--accent:#0E7C77;--ma:#2C79C9;--warn:#C77D00;--good:#2E9E5B;--bad:#D2443F;
+  --font:"Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1D1C;--surface:#172928;--sunk:#132322;--ink:#E4EFEE;--muted:#9BB1AF;--line:#28403E;--accent:#3CB7AF;--ma:#6AA8EC;--warn:#F0B341;--good:#4CC27F;--bad:#F07167}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:var(--font);font-size:18px;line-height:1.55;background:var(--bg);color:var(--ink);padding:12px max(14px,env(safe-area-inset-left)) 40px;-webkit-user-select:none;user-select:none}
+.wrap{max-width:920px;margin:0 auto;display:grid;gap:12px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.top h1{margin:0;font-size:24px;flex:1;min-width:150px}
+a.back,button{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;min-height:48px;padding:6px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;font-size:20px;padding:6px 22px}
+button.on{background:var(--ma);border-color:var(--ma);color:#fff}
+button:focus-visible,a:focus-visible,[data-a]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pill{background:var(--surface);border-radius:999px;padding:4px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border-radius:18px;padding:14px;box-shadow:0 6px 18px rgba(21,48,46,.07)}
+.task{display:flex;gap:12px;align-items:center;font-size:20px;min-height:84px}.task .who{font-size:48px;line-height:1;flex:none}.task>div{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted);font-size:15px}
+svg{display:block;width:100%;height:auto}
+[data-a]{cursor:pointer}
+canvas{width:100%;aspect-ratio:1/1;display:block;touch-action:none;border-radius:14px;background:var(--sunk)}
+.duo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:700px){.duo{grid-template-columns:minmax(0,1fr)}}
+.nm{font-size:30px;font-weight:700;margin:4px 0;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;max-width:92vw;z-index:5;animation:tin .25s ease;text-align:center}
+.toast.no{background:var(--bad);color:#fff}.toast.ok{background:var(--good);color:#fff}
+@keyframes tin{from{opacity:0;transform:translate(-50%,10px)}}
+.ov{position:fixed;inset:0;background:rgba(10,25,24,.55);display:grid;place-items:center;padding:16px;z-index:6}
+.ov .box{background:var(--surface);border-radius:22px;padding:22px;max-width:500px;width:100%;display:grid;gap:12px;text-align:center;animation:pop .3s cubic-bezier(.3,1.5,.5,1);max-height:92vh;overflow:auto}
+.ov .big{font-size:60px;line-height:1}.ov h2{margin:0;font-size:26px}.ov p{margin:0}.ov .left{text-align:left}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.stars{font-size:40px;color:#F2B705;letter-spacing:4px;font-weight:700}
+.tbar{height:12px;border-radius:99px;background:var(--sunk);overflow:hidden;margin-top:8px}.tbar i{display:block;height:100%;background:var(--accent);transition:width .1s linear}
+.tbar.hurry i{background:var(--bad)}
+.step{display:inline-flex;align-items:center;gap:6px;background:var(--sunk);border-radius:16px;padding:4px}
+.step b{min-width:3.4em;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}
+.step button{min-width:52px;font-size:22px;font-weight:700}
+.step small{font-size:15px;color:var(--muted);padding-left:6px}
+/* 遊樂園時間軸 */
+.tl{position:relative;height:96px;margin:30px 44px 34px;border-radius:12px;background:repeating-linear-gradient(90deg,var(--sunk) 0 calc(var(--h) - 1px),var(--line) calc(var(--h) - 1px) var(--h))}
+.tl .sg{position:absolute;top:14px;bottom:14px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;overflow:hidden;white-space:nowrap;animation:grow .35s ease-out both;transform-origin:left}
+.tl .sg.show{background:linear-gradient(160deg,#F28C38,#E5534B)}.tl .sg.rest{background:var(--line);color:var(--muted);top:34px;bottom:34px}
+.tl .sg.bar{background:linear-gradient(160deg,#5AA9F0,#2C79C9)}.tl .sg.bad{background:repeating-linear-gradient(45deg,#E5534B 0 8px,#B83A33 8px 16px)}
+.tl .mk{position:absolute;top:-30px;bottom:-30px;border-left:3px dashed var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+.tl .mk span{position:absolute;top:0;transform:translateX(-50%);background:var(--surface);padding:0 6px;border-radius:8px}
+.tl .mk.b span{top:auto;bottom:0}.tl .mk.close{border-color:var(--bad);color:var(--bad)}
+@keyframes grow{from{transform:scaleX(0);opacity:.2}}
+.park{font-size:20px}.park .big{font-size:22px;font-weight:700}
+.album{display:flex;gap:6px;flex-wrap:wrap}.album svg{width:44px;height:44px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="./">← 回學習島</a><h1 id="ttl"></h1><span class="pill" id="lvl"></span><span class="pill" id="pts"></span><span class="pill" id="hp"></span></div>
+  <div class="card task" id="task" aria-live="polite"></div>
+  <div class="card" id="stage"></div>
+  <div class="row" id="ctrl"></div>
+</div>
+<div class="ov" id="ov" hidden><div class="box" id="ovb" role="dialog" aria-modal="true" aria-live="assertive"></div></div>
+<div id="toast" class="toast" hidden role="status"></div>
+<script>
+(function(){'use strict';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CN=['零','一','二','三','四','五','六','七','八','九','十'];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* 音效：跟學習島共用「靜音」設定（island-sound＝off） */
+const SND=(()=>{let c=null;const off=()=>{try{return localStorage.getItem('island-sound')==='off'}catch(e){return false}};
+  function tone(f,t,len,type,v){if(off())return;try{c=c||new (window.AudioContext||window.webkitAudioContext)();if(c.state==='suspended')c.resume();
+    const o=c.createOscillator(),g=c.createGain(),n=c.currentTime+t;o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v||.16,n+.01);g.gain.exponentialRampToValueAtTime(.0001,n+len);o.connect(g);g.connect(c.destination);o.start(n);o.stop(n+len+.05)}catch(e){}}
+  return {tap:()=>tone(880,0,.06,'sine',.05),ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.3)),no:()=>{tone(330,0,.25);tone(262,.14,.35)},
+    start:()=>[392,523,659].forEach((f,i)=>tone(f,i*.07,.25)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.1,.45)),blip:i=>tone(500+i*60,0,.12,'sine',.08)}})();
+
+let toastT=0;
+function toast(t,c){const el=$('toast');el.textContent=t;el.className='toast '+(c||'');el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2800)}
+function overlay(h){$('ovb').innerHTML=h;$('ov').hidden=false;const b=$('ovb').querySelector('button');if(b)b.focus()}
+
+/* ---------- 3D 小工具（從 solid.html 簡化而來；y 朝上） ---------- */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function rot(v,a,u,th){const p=sub(v,a),c=Math.cos(th),s=Math.sin(th),k=cross(u,p),d=dot(u,p);return [0,1,2].map(i=>a[i]+p[i]*c+k[i]*s+u[i]*d*(1-c))}
+const projector=view=>{const cy=Math.cos(view.yaw),sy=Math.sin(view.yaw),cp=Math.cos(view.pitch),sp=Math.sin(view.pitch);
+  return ([x,y,z])=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy;return [x1,y*cp-z1*sp,y*sp+z1*cp]}};
+function dragView(cv,view,redraw){let d=null;
+  cv.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY];view.auto=false;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!d)return;view.yaw+=(e.clientX-d[0])*.01;view.pitch=Math.max(-1.45,Math.min(1.45,view.pitch+(e.clientY-d[1])*.01));d=[e.clientX,e.clientY];redraw()});
+  ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>{d=null}))}
+function sizeCanvas(cv){const dpr=devicePixelRatio||1,w=cv.clientWidth||300;if(cv.width!==Math.round(w*dpr))cv.width=cv.height=Math.round(w*dpr);const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,w);return [ctx,w]}
+
+/* =====================================================================
+   🏡 圈地大亨（康軒第 9 單元 面積）
+   客人說要什麼形狀、多大的地。底一定貼著馬路（水平），學生自己決定底和高；同一個面積有很多種圈法。
+   樹不能圈進去、不能超過高壓電線、指定斜的造型，讓學生發現「底和高一樣，斜的面積也一樣」。
+   ===================================================================== */
+const LAND=(()=>{
+  const W=12,H=8,C=40,P=28,X=x=>P+x*C,Y=y=>P+(H-y)*C;
+  const LV=[{s:'平行四邊形',a:12},{s:'三角形',a:12},{s:'梯形',a:15},{s:'平行四邊形',a:18,mh:3},{s:'三角形',a:15,tr:4},{s:'梯形',a:20,mh:4,tr:3},{s:'平行四邊形',a:16,slant:1,tr:3},{s:'三角形',a:21,tr:5}];
+  const WHO=['👵','🧑‍🌾','👨‍🍳','🧕','👴','👩‍🔬','🤠','🧙'];
+  let L,base,tops,trees,sols,done;
+  const need=()=>L.s==='三角形'?1:2;
+  const num=v=>Number.isInteger(v)?String(v):v.toFixed(1);
+  function inPoly([x,y],ps){/* 在邊上也算圈進去 */
+    for(let i=0;i<ps.length;i++){const [a,b]=ps[i],[c,d]=ps[(i+1)%ps.length];if((c-a)*(y-b)-(d-b)*(x-a)===0&&x>=Math.min(a,c)&&x<=Math.max(a,c)&&y>=Math.min(b,d)&&y<=Math.max(b,d))return true}
+    let ins=false;for(let i=0,j=ps.length-1;i<ps.length;j=i++){const [xi,yi]=ps[i],[xj,yj]=ps[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
+  /* 底兩點在馬路上（y=0）、上面的點照 x 排好，所以圍出來一定是不交叉的多邊形 */
+  function shape(b,t){
+    if(b.length<2)return {err:'先在馬路上點兩個點，當作地的「底」'};
+    const [x0,x1]=b.slice().sort((p,q)=>p-q);
+    if(t.length<need())return {err:L.s==='三角形'?'再點一個馬路上面的點，當作尖尖的頂點':'再點馬路上面的兩個點'};
+    let pts,area,slant,info;
+    if(L.s==='三角形'){const [ax,ay]=t[0];pts=[[x0,0],[x1,0],[ax,ay]];area=(x1-x0)*ay/2;slant=ax!==x0&&ax!==x1;info={b:x1-x0,h:ay,hx:ax,hy:ay}}
+    else{const [p,q]=t.slice().sort((u,v)=>u[0]-v[0]);
+      if(p[1]!==q[1])return {err:'上面兩個點要一樣高，上底才會和下底平行'};
+      const top=q[0]-p[0],bot=x1-x0;
+      if(L.s==='平行四邊形'&&top!==bot)return {err:`平行四邊形上下兩邊要一樣長（現在上面 ${top}、下面 ${bot}）`};
+      if(L.s==='梯形'&&top===bot)return {err:'上下一樣長就變成平行四邊形了！梯形的上底和下底不一樣長'};
+      pts=[[x0,0],[x1,0],[q[0],q[1]],[p[0],p[1]]];area=(top+bot)*p[1]/2;slant=p[0]!==x0;info={b:bot,top,h:p[1],hx:p[0],hy:p[1],tx:(p[0]+q[0])/2}}
+    if(L.mh&&pts.some(v=>v[1]>L.mh))return {pts,err:`超過高壓電線了！高度不能超過 ${L.mh}`};
+    if(L.slant&&!slant)return {pts,err:'客人要斜斜的造型，不能有直角'};
+    for(const tr of trees)if(inPoly(tr,pts))return {pts,err:'有樹被圍進去了！地上不能有樹 🌳'};
+    return {pts,area,slant,info}}
+  function solutions(){const out=[];
+    for(let x0=0;x0<=W;x0++)for(let x1=x0+1;x1<=W;x1++){
+      if(L.s==='三角形'){for(let ax=0;ax<=W;ax++)for(let ay=1;ay<=H;ay++){const r=shape([x0,x1],[[ax,ay]]);if(!r.err&&r.area===L.a)out.push(r)}}
+      else for(let y=1;y<=H;y++)for(let a=0;a<=W;a++)for(let b=a+1;b<=W;b++){const r=shape([x0,x1],[[a,y],[b,y]]);if(!r.err&&r.area===L.a)out.push(r)}}
+    return out}
+  function solText(){const r=sols.find(s=>s.slant)||sols[0];if(!r)return '';const i=r.info;
+    return L.s==='三角形'?`例如：底 ${i.b}、高 ${i.h} 的三角形，${i.b}×${i.h}÷2＝${L.a}`:L.s==='梯形'?`例如：上底 ${i.top}、下底 ${i.b}、高 ${i.h}，(${i.top}＋${i.b})×${i.h}÷2＝${L.a}`:`例如：底 ${i.b}、高 ${i.h}，${i.b}×${i.h}＝${L.a}`}
+  function svg(){const r=shape(base,tops);let g='';
+    g+=`<rect x="${P-12}" y="${P-14}" width="${W*C+24}" height="${H*C+14}" rx="14" fill="rgba(120,180,90,.14)"/>`;
+    g+=`<rect x="${P-16}" y="${Y(0)+4}" width="${W*C+32}" height="30" rx="8" fill="#7C848C"/>`;
+    if(L.mh)g+=`<line x1="${P-12}" x2="${X(W)+12}" y1="${Y(L.mh)}" y2="${Y(L.mh)}" stroke="#E5534B" stroke-width="3" stroke-dasharray="3 7"/><text x="${X(W)+10}" y="${Y(L.mh)-8}" font-size="15" text-anchor="end" fill="#E5534B" font-weight="700">⚡ 高壓電線</text>`;
+    const okShape=r.pts&&!r.err;
+    if(r.pts)g+=`<polygon points="${r.pts.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="${done?'rgba(46,158,91,.5)':r.err?'rgba(229,83,75,.18)':'rgba(44,121,201,.25)'}" stroke="${r.err?'#E5534B':'#2C79C9'}" stroke-width="3" stroke-linejoin="round"/>`;
+    else if(base.length===2)g+=`<line x1="${X(Math.min(...base))}" x2="${X(Math.max(...base))}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2C79C9" stroke-width="5" stroke-linecap="round"/>`;
+    if(done&&r.pts){for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(inPoly([x+.5,y+.5],r.pts)&&(x+y)%2===0)g+=`<text x="${X(x+.5)}" y="${Y(y+.5)+7}" font-size="20" text-anchor="middle">${pick(['🌽','🥬','🌻','🍓','🥕'])}</text>`}
+    if(okShape){const i=r.info;
+      g+=`<line x1="${X(i.hx)}" x2="${X(i.hx)}" y1="${Y(i.hy)}" y2="${Y(0)}" stroke="#C77D00" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${X(i.hx)+(i.hx>=W-1?-8:8)}" y="${Y(i.hy/2)+5}" font-size="16" font-weight="700" fill="#C77D00" text-anchor="${i.hx>=W-1?'end':'start'}">高 ${i.h}</text>`;
+      g+=`<text x="${X((Math.min(...base)+Math.max(...base))/2)}" y="${Y(0)+25}" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">底 ${i.b}</text>`;
+      if(i.top)g+=`<text x="${X(i.tx)}" y="${Y(i.hy)-10}" font-size="16" font-weight="700" fill="#2C79C9" text-anchor="middle">上底 ${i.top}</text>`}
+    for(let x=0;x<=W;x++)for(let y=0;y<=H;y++){const isB=y===0&&base.includes(x),isT=tops.some(t=>t[0]===x&&t[1]===y);
+      g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${isB||isT?9:3}" fill="${isB?'#2C79C9':isT?'#F28C38':css('--muted')}"/>`}
+    trees.forEach(([x,y])=>{g+=`<text x="${X(x)}" y="${Y(y)+9}" font-size="26" text-anchor="middle">🌳</text>`});
+    if(!done)for(let x=0;x<=W;x++)for(let y=0;y<=H;y++)g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="19" fill="transparent" data-a="pt" data-x="${x}" data-y="${y}"/>`;
+    return {html:`<svg viewBox="0 0 ${W*C+2*P} ${H*C+2*P+18}" role="img" aria-label="方格土地，下面是馬路">${g}</svg>`,r}}
+  let A;
+  function render(){const {html,r}=svg();A.stage(html);
+    A.ctrl(`<button data-a="clr">🧹 清除</button><button class="go" data-a="go" ${r.pts&&!r.err?'':'disabled'}>🏡 圍起來！</button><span class="muted" style="flex:1;min-width:200px">${done?'':r.err||'看看底和高，算一算面積對不對，再按「圍起來！」'}</span>`)}
+  return {t:'圈地大亨',ic:'🏡',N:LV.length,tries:3,max:120,
+    intro:'你是土地大亨！客人會說他想要的<b>形狀</b>和<b>面積</b>。<br>① 先在<b>馬路</b>上點兩個點，當作地的「底」。<br>② 再點上面的點，把地圍起來，旁邊會出現底和高。<br>③ 自己算面積，剛好才按「圍起來！」。<br>斜斜的造型有額外加分！',
+    setup(lv,api){A=api;L=LV[lv];base=[];tops=[];done=false;
+      for(let k=0;k<40;k++){trees=[];while(trees.length<(L.tr||0)){const p=[rnd(0,W),rnd(1,H-1)];if(!trees.some(t=>t[0]===p[0]&&t[1]===p[1]))trees.push(p)}sols=solutions();if(sols.length>=3)break}
+      A.task(`<span class="who">${WHO[lv%WHO.length]}</span><div>「我要一塊 <b>${L.a} 平方公尺</b>的<b>${L.s}</b>土地${L.slant?'，要<b>斜斜的</b>、不要有直角':''}${L.mh?'，不能碰到<b>高壓電線</b>':''}${L.tr?'，而且<b>不要砍樹</b>':''}！」<div class="muted">一格的邊長是 1 公尺。地的底要貼著馬路。</div></div>`);render()},
+    act(a,el){if(a==='pt'){const x=+el.dataset.x,y=+el.dataset.y;SND.tap();
+        if(y===0){const i=base.indexOf(x);if(i>=0)base.splice(i,1);else{base.push(x);if(base.length>2)base.shift()}}
+        else{const i=tops.findIndex(t=>t[0]===x&&t[1]===y);if(i>=0)tops.splice(i,1);else{tops.push([x,y]);if(tops.length>need())tops.shift()}}
+        render()}
+      else if(a==='clr'){base=[];tops=[];render()}
+      else if(a==='go'){const r=shape(base,tops);if(r.err)return toast(r.err,'no');
+        if(r.area===L.a){done=true;render();A.ok((A.tries===0?100:A.tries===1?70:40)+(r.slant?20:0),r.slant?'成交！斜斜的造型好特別（＋20）':'成交！客人很滿意')}
+        else A.miss(`你圍的地是 ${num(r.area)} 平方公尺，客人要 ${L.a} 平方公尺`)}},
+    sol:solText,
+    test(){const bad=[];LV.forEach((l,i)=>{L=l;trees=[];sols=solutions();if(sols.length<3)bad.push('land'+i)});return bad}};
+})();
+
+/* =====================================================================
+   🏭 形體工廠（康軒第 10 單元 柱體、錐體和球）
+   客人只說「幾條邊、幾個頂點、幾個面」，學生要自己想出是幾角柱或幾角錐，選機器做出 3D 形體再出貨。
+   會倒數計時；做好的形體可以轉來轉去數一數。後面兩關只給兩個數字、不說是柱還是錐。
+   ===================================================================== */
+const FORGE=(()=>{
+  const KIND={prism:'角柱',pyr:'角錐',cyl:'圓柱',cone:'圓錐',ball:'球'};
+  const WHO=['🧑‍🚀','👷','🧑‍🎨','🤖','👩‍🍳','🧛','🦸','🧑‍🔧','👸','🐼'];
+  const AW={f:'個面',e:'條邊',v:'個頂點'};
+  const attr=(k,n)=>k==='prism'?{f:n+2,e:3*n,v:2*n}:{f:n+1,e:2*n,v:n+1};
+  const cands=()=>{const r=[];['prism','pyr'].forEach(k=>{for(let n=3;n<=10;n++)r.push([k,n])});return r};
+  const nameOf=(k,n)=>k==='prism'||k==='pyr'?CN[n]+KIND[k]:KIND[k];
+  function gen(lv){
+    if(lv===3||lv===7)return pick([{k:'cyl',q:'3 個面（2 個平的圓、1 個彎彎的面）、2 條彎彎的邊、沒有頂點的立體'},{k:'cone',q:'2 個面、1 條彎彎的邊、1 個尖尖頂點的立體'},{k:'ball',q:'只有 1 個彎彎的面，沒有邊、也沒有頂點的立體'}]);
+    for(;;){const k=pick(['prism','pyr']),n=rnd(3,lv<4?6:10),a=attr(k,n);
+      if(lv<8){const w=pick(lv<2?['e','v']:['e','v','f']);return {k,n,need:{[w]:a[w]},kind:true,q:`有 ${a[w]} ${AW[w]}的${k==='prism'?'柱體':'錐體'}`}}
+      const ws=shuffle(['e','v','f']).slice(0,2),need={};ws.forEach(w=>{need[w]=a[w]});
+      if(cands().filter(([k2,n2])=>{const b=attr(k2,n2);return ws.every(w=>b[w]===need[w])}).length===1)return {k,n,need,kind:false,q:`有 ${need[ws[0]]} ${AW[ws[0]]}、${need[ws[1]]} ${AW[ws[1]]}的立體（是柱體還是錐體，要自己想！）`}}}
+  function build(s,n){const R=1,H=1.3;let V=[],F=[],E=null;
+    const ring=(m,y,off)=>Array.from({length:m},(_,i)=>{const a=off+i*2*Math.PI/m;return [R*Math.cos(a),y,R*Math.sin(a)]});
+    if(s==='ball')return {V,F,E:[]};
+    const m=(s==='cyl'||s==='cone')?48:n,off=-Math.PI/2+(m%2?0:Math.PI/m);V=ring(m,-H/2,off);const bot=V.map((_,i)=>i);
+    if(s==='prism'||s==='cyl'){V=V.concat(ring(m,H/2,off));F.push({p:bot.slice().reverse()},{p:bot.map(i=>i+m)});for(let i=0;i<m;i++){const j=(i+1)%m;F.push({p:[i,j,j+m,i+m]})}if(s==='cyl')E=[...bot.map(i=>[i,(i+1)%m]),...bot.map(i=>[i+m,(i+1)%m+m])]}
+    else{V.push([0,H/2,0]);F.push({p:bot.slice().reverse()});for(let i=0;i<m;i++)F.push({p:[i,(i+1)%m,m]});if(s==='cone')E=bot.map(i=>[i,(i+1)%m])}
+    if(!E){const seen=new Set();E=[];F.forEach(f=>f.p.forEach((a,i)=>{const b=f.p[(i+1)%f.p.length],k=Math.min(a,b)+'_'+Math.max(a,b);if(!seen.has(k)){seen.add(k);E.push([a,b])}}))}
+    return {V,F,E}}
+  let A,O,cur,G,timer,t0,T,raf,view;
+  function draw(){const cv=$('cv');if(!cv)return;const [ctx,w]=sizeCanvas(cv),sc=w*.3,cx=w/2,cy=w/2,ink=css('--ink');
+    if(cur.k==='ball'){const r=1.05*sc,g=ctx.createRadialGradient(cx-r*.35,cy-r*.35,r*.1,cx,cy,r);g.addColorStop(0,'#BFE3FF');g.addColorStop(1,'#2C79C9');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();return}
+    const T3=projector(view),P=G.V.map(T3),S=P.map(([x,y])=>[cx+x*sc,cy-y*sc]);
+    const front=G.F.map(f=>{const [a,b,c]=f.p.slice(0,3).map(i=>P[i]);return ((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>0});
+    const avg=f=>f.p.reduce((s,i)=>s+P[i][2],0)/f.p.length;
+    G.F.map((f,i)=>i).sort((i,j)=>avg(G.F[i])-avg(G.F[j])).forEach(i=>{const f=G.F[i];ctx.beginPath();f.p.forEach((k,j)=>j?ctx.lineTo(...S[k]):ctx.moveTo(...S[k]));ctx.closePath();ctx.fillStyle=front[i]?'rgba(242,140,56,.32)':'rgba(242,140,56,.08)';ctx.fill()});
+    const ef=new Set();G.F.forEach((f,i)=>{if(front[i])f.p.forEach((a,j)=>{const b=f.p[(j+1)%f.p.length];ef.add(Math.min(a,b)+'_'+Math.max(a,b))})});
+    G.E.forEach(([a,b])=>{const vis=ef.has(Math.min(a,b)+'_'+Math.max(a,b));ctx.setLineDash(vis?[]:[6,5]);ctx.strokeStyle=vis?ink:css('--muted');ctx.lineWidth=vis?2.5:1.5;ctx.beginPath();ctx.moveTo(...S[a]);ctx.lineTo(...S[b]);ctx.stroke()});ctx.setLineDash([]);
+    if(cur.k==='cyl'||cur.k==='cone'){const m=48;let l=0,r=0;for(let i=0;i<m;i++){if(S[i][0]<S[l][0])l=i;if(S[i][0]>S[r][0])r=i}ctx.strokeStyle=ink;ctx.lineWidth=2.5;[l,r].forEach(k=>{ctx.beginPath();ctx.moveTo(...S[k]);ctx.lineTo(...(cur.k==='cyl'?S[k+m]:S[m]));ctx.stroke()})}}
+  function loop(){if(view.auto&&!still){view.yaw+=.006;draw()}raf=requestAnimationFrame(loop)}
+  const poly=()=>cur.k==='prism'||cur.k==='pyr';
+  function ctrl(){A.ctrl(`<div class="row" role="group" aria-label="選機器">${Object.keys(KIND).map(k=>`<button data-a="k" data-k="${k}" class="${cur.k===k?'on':''}" aria-pressed="${cur.k===k}">${KIND[k]}</button>`).join('')}</div>
+    ${poly()?`<div class="step" role="group" aria-label="底面是幾邊形"><button data-a="n" data-d="-1" ${cur.n<=3?'disabled':''} aria-label="底面少一個邊">－</button><b>${CN[cur.n]}邊形</b><button data-a="n" data-d="1" ${cur.n>=10?'disabled':''} aria-label="底面多一個邊">＋</button><small>底面</small></div>`:''}
+    <button class="go" data-a="ship">🚚 出貨</button>`);$('nm').textContent=nameOf(cur.k,cur.n);G=build(cur.k,cur.n);$('cv').setAttribute('aria-label','正在做的'+nameOf(cur.k,cur.n));draw()}
+  const left=()=>T-(performance.now()-t0)/1000;
+  function tick(){const l=left(),tb=$('tb');if(tb){tb.firstChild.style.width=Math.max(0,l/T*100)+'%';tb.classList.toggle('hurry',l<8)}if(l<=0){stopT();A.fail('客人等太久，生氣走掉了 😠')}}
+  const stopT=()=>{clearInterval(timer);timer=0};
+  const ans=()=>{if(!O.need)return KIND[O.k];const a=attr(O.k,O.n);return `${nameOf(O.k,O.n)}：${a.f} 個面、${a.e} 條邊、${a.v} 個頂點`};
+  function match(){if(!O.need)return cur.k===O.k;if(!poly()||(O.kind&&cur.k!==O.k))return false;const b=attr(cur.k,cur.n);return Object.keys(O.need).every(w=>b[w]===O.need[w])}
+  return {t:'形體工廠',ic:'🏭',N:10,tries:2,max:100,
+    intro:'歡迎來到形體工廠！客人只會告訴你形體有<b>幾個面、幾條邊、幾個頂點</b>。<br>選機器（角柱、角錐、圓柱、圓錐、球），按 ＋ － 換底面，做出 3D 形體。<br>用手指轉一轉、數一數，對了就按「出貨」。<b>越快出貨分數越高</b>，做錯 2 次客人就走了！',
+    setup(lv,api){A=api;this.stop();O=gen(lv);cur={k:'prism',n:4};view={yaw:.6,pitch:-.45,auto:true};T=Math.max(25,50-lv*2.5);
+      A.task(`<span class="who">${WHO[lv%WHO.length]}</span><div>「請幫我做一個<b>${O.q}</b>！」<div class="tbar" id="tb"><i style="width:100%"></i></div></div>`);
+      A.stage(`<div class="duo"><canvas id="cv" role="img"></canvas><div><p class="nm" id="nm"></p><p class="muted">用手指拖曳可以轉動，虛線是被擋住看不到的邊。<br>想一想：底面是幾邊形，才會有客人要的數量？</p></div></div>`);
+      dragView($('cv'),view,draw);ctrl();t0=performance.now();timer=setInterval(tick,100);loop()},
+    stop(){stopT();cancelAnimationFrame(raf)},
+    act(a,el){if(a==='k'){cur.k=el.dataset.k;SND.tap();ctrl()}else if(a==='n'){cur.n=Math.max(3,Math.min(10,cur.n+(+el.dataset.d)));SND.tap();ctrl()}
+      else if(a==='ship'){if(match()){const l=left();stopT();A.ok(50+50*Math.max(0,l)/T-A.tries*15,`${nameOf(cur.k,cur.n)}，出貨成功！`)}
+        else if(A.tries+1>=2){stopT();A.miss('不是這個！客人走掉了')}else A.miss('客人說：「不是這個！」再數數看')}},
+    sol:()=>'客人要的是 '+ans(),
+    test(){const bad=[];for(let lv=0;lv<10;lv++)for(let k=0;k<30;k++){const o=gen(lv);if(o.need){const m=cands().filter(([k2,n2])=>(!o.kind||k2===o.k)&&Object.keys(o.need).every(w=>attr(k2,n2)[w]===o.need[w]));if(m.length!==1)bad.push('forge'+lv+o.q)}}return bad}};
+})();
+
+/* =====================================================================
+   🎡 遊樂園排班（南一第 9 單元 時間的乘除）
+   當遊樂園的排班經理：算場次、結束時間、總共多久、平均每段多久。先自己算好再按鈕，
+   答對答錯都會播時間軸動畫，看得到一場一場排上去。答錯第一次只提示「太多／太少」。
+   ===================================================================== */
+const PARK=(()=>{
+  const KINDS=['count','clock','mul','count','div','clock','count','mul'];
+  const WHO=['🎪','🎢','🎠','🎡','🎬','🦁','🎆','🎹'];
+  const pad=m=>String(m).padStart(2,'0');
+  const clk=m=>{const h=Math.floor(m/60),mm=m%60;return `${h<12?'上午':h===12?'中午':'下午'} ${h>12?h-12:h} 時 ${pad(mm)} 分`};
+  const dur=m=>m>=60?`${Math.floor(m/60)} 小時${m%60?` ${m%60} 分鐘`:''}`:`${m} 分鐘`;
+  let A,Q,v;
+  function gen(kind,lv){
+    if(kind==='count')for(;;){const open=pick([9,10,13,14])*60+pick([0,30]),span=rnd(3,5)*60+pick([0,30]),len=pick([25,30,35,40,45,50]),brk=lv===0?0:pick([5,10,15]);
+      const k=Math.floor((span+brk)/(len+brk));if(k>=3&&k<=8)return {kind,open,close:open+span,span,len,brk,ans:k,
+        q:`遊樂園 <b>${clk(open)}</b> 開始表演，<b>${clk(open+span)}</b> 關門。魔術秀每場 <b>${len} 分鐘</b>，${brk?`每兩場中間休息 <b>${brk} 分鐘</b>`:'一場接著一場'}。關門前最多可以演完幾場？`}}
+    if(kind==='clock')for(;;){const start=rnd(9,15)*60+pick([0,10,20,30,40,50]),len=rnd(5,11)*5,k=rnd(3,5),brk=lv>=4?pick([5,10]):0,end=start+k*len+(k-1)*brk;
+      if(end<20*60)return {kind,start,len,k,brk,ans:end,q:`第一場摩天輪表演 <b>${clk(start)}</b> 開始，每場 <b>${len} 分鐘</b>，${brk?`中間休息 <b>${brk} 分鐘</b>`:'中間不休息'}，連演 <b>${k} 場</b>。最後一場幾時幾分結束？`}}
+    if(kind==='mul'){const a=rnd(5,17)*5,k=rnd(3,7);return {kind,a,k,ans:a*k,q:`旋轉木馬每天保養 <b>${dur(a)}</b>，連續 <b>${k} 天</b>，一共保養了幾小時幾分鐘？`}}
+    const per=rnd(5,11)*5,k=rnd(3,6);return {kind:'div',per,k,tot:per*k,ans:per,q:`一部 <b>${dur(per*k)}</b> 的 4D 電影，平均分成 <b>${k} 段</b>播放，每段幾分鐘？`}}
+  /* 輸入：count 場數；clock 時＋分；mul 小時＋分鐘；div 分鐘 */
+  function input(){const st=(lab,val,d,a)=>`<div class="step" role="group" aria-label="${lab}"><button data-a="v" data-f="${a}" data-d="-${d}" aria-label="${lab}減少">－</button><b>${val}</b><button data-a="v" data-f="${a}" data-d="${d}" aria-label="${lab}增加">＋</button><small>${lab}</small></div>`;
+    if(Q.kind==='count')return st('場',v.n,1,'n');
+    if(Q.kind==='clock')return `${st('時',v.h<12?'上午 '+v.h:v.h===12?'中午 12':'下午 '+(v.h-12),1,'h')}${st('分',pad(v.m),5,'m')}`;
+    if(Q.kind==='mul')return `${st('小時',v.h,1,'h')}${st('分鐘',v.m,5,'m')}`;
+    return st('分鐘',v.m,5,'m')}
+  const guess=()=>Q.kind==='count'?v.n:Q.kind==='clock'?v.h*60+v.m:Q.kind==='mul'?v.h*60+v.m:v.m;
+  function render(){A.stage(`<div class="park"><p class="muted">先在計算紙上算好，再用 ＋ － 把答案調好，按「排上去！」看時間軸一場一場排出來。</p><div id="tlw"><div style="font-size:56px;text-align:center;letter-spacing:12px" aria-hidden="true">🎢🎡🎠🎪</div></div></div>`);
+    if(Q.kind==='count')timeline(Q.open,Q.close,[],[[Q.open,hhmm(Q.open)+' 開始'],[Q.close,hhmm(Q.close)+' 關門','close']],()=>{});
+    A.ctrl(`${input()}<button class="go" data-a="go">🎡 排上去！</button>`)}
+  /* 時間軸動畫：segs＝[開始分, 結束分, 樣式, 字]；marks＝[分, 字, 樣式]；做完呼叫 cb */
+  function timeline(r0,r1,segs,marks,cb){const pct=m=>(m-r0)/(r1-r0)*100,step=still?0:Math.min(420,2400/segs.length);
+    $('tlw').innerHTML=`<div class="tl" style="--h:${100/((r1-r0)/60)}%">${segs.map((s,i)=>`<div class="sg ${s[2]}" style="left:${pct(s[0])}%;width:${pct(s[1])-pct(s[0])}%;animation-delay:${i*step}ms">${s[3]||''}</div>`).join('')}${marks.map(m=>`<div class="mk ${m[2]||''}" style="left:${pct(m[0])}%"><span>${m[1]}</span></div>`).join('')}</div>`;
+    segs.forEach((s,i)=>setTimeout(()=>SND.blip(i),i*step));setTimeout(cb,segs.length*step+500)}
+  const hhmm=m=>`${Math.floor(m/60)}:${pad(m%60)}`;
+  function show(ok,cb){/* 用正確答案（或學生的場數）排時間軸 */
+    if(Q.kind==='count'){const n=ok?Q.ans:Q.ans,segs=[];let t=Q.open;for(let i=0;i<n;i++){segs.push([t,t+Q.len,'show',`第${i+1}場`]);t+=Q.len;if(i<n-1&&Q.brk){segs.push([t,t+Q.brk,'rest','']);t+=Q.brk}}
+      return timeline(Q.open,Math.max(Q.close,t),segs,[[Q.open,hhmm(Q.open)+' 開始'],[Q.close,hhmm(Q.close)+' 關門','close']],cb)}
+    if(Q.kind==='clock'){const segs=[];let t=Q.start;for(let i=0;i<Q.k;i++){segs.push([t,t+Q.len,'show',`${Q.len}分`]);t+=Q.len;if(i<Q.k-1&&Q.brk){segs.push([t,t+Q.brk,'rest','']);t+=Q.brk}}
+      return timeline(Q.start,t,segs,[[Q.start,hhmm(Q.start)],[t,hhmm(t)+' 結束','b']],cb)}
+    if(Q.kind==='mul'){const segs=[];for(let i=0;i<Q.k;i++)segs.push([i*Q.a,(i+1)*Q.a,i%2?'show':'bar',`${Q.a}分`]);const marks=[];for(let h=60;h<=Q.k*Q.a;h+=60)marks.push([h,h/60+' 小時','b']);return timeline(0,Q.k*Q.a,segs,marks,cb)}
+    const segs=[];for(let i=0;i<Q.k;i++)segs.push([i*Q.per,(i+1)*Q.per,i%2?'show':'bar',`第${i+1}段`]);return timeline(0,Q.tot,segs,[[0,'0'],[Q.tot,dur(Q.tot),'b']],cb)}
+  function why(){if(Q.kind==='count'){const u=Q.ans*Q.len+(Q.ans-1)*Q.brk;return `${Q.ans} 場×${Q.len} 分${Q.brk?`＋${Q.ans-1} 次休息×${Q.brk} 分`:''}＝${u} 分，沒超過 ${Q.span} 分；再多一場就會超過。`}
+    if(Q.kind==='clock'){const tot=Q.k*Q.len+(Q.k-1)*Q.brk;return `${Q.len}×${Q.k}${Q.brk?`＋${Q.brk}×${Q.k-1}`:''}＝${tot} 分＝${dur(tot)}，${clk(Q.start)} 再過 ${dur(tot)}，是 ${clk(Q.ans)}。`}
+    if(Q.kind==='mul')return `${Q.a}×${Q.k}＝${Q.ans} 分＝${dur(Q.ans)}。`;
+    return `${dur(Q.tot)}＝${Q.tot} 分，${Q.tot}÷${Q.k}＝${Q.per} 分鐘。`}
+  return {t:'遊樂園排班',ic:'🎡',N:KINDS.length,tries:2,max:100,
+    intro:'你是遊樂園的排班經理！要算出<b>可以演幾場、幾點結束、一共多久、每段多久</b>。<br>先在計算紙上算好，用 ＋ － 把答案調好，再按「排上去！」看時間軸一場一場排出來。<br>第一次就答對分數最高！',
+    setup(lv,api){A=api;Q=gen(KINDS[lv],lv);v=Q.kind==='count'?{n:1}:Q.kind==='clock'?{h:Math.floor(Q.start/60),m:Q.start%60}:{h:0,m:Q.kind==='div'?5:0};
+      A.task(`<span class="who">${WHO[lv%WHO.length]}</span><div>${Q.q}</div>`);render()},
+    act(a,el){if(a==='v'){const f=el.dataset.f,d=+el.dataset.d;SND.tap();
+        if(f==='n')v.n=Math.max(1,Math.min(12,v.n+d));else if(f==='h')v.h=Q.kind==='clock'?(v.h+d+24)%24:Math.max(0,Math.min(12,v.h+d));
+        else v.m=Q.kind==='div'?Math.max(5,Math.min(120,v.m+d)):(v.m+d+60)%60;
+        A.ctrl(`${input()}<button class="go" data-a="go">🎡 排上去！</button>`)}
+      else if(a==='go'){const g=guess();if(g===Q.ans){A.ctrl('');show(true,()=>A.ok(A.tries?60:100,'排得剛剛好！'))}
+        else if(A.tries+1>=2){A.ctrl('');show(false,()=>A.miss('還是不對喔'))}
+        else A.miss(Q.kind==='count'?(g>Q.ans?'太多了！最後一場會演不完就關門':'還有時間，可以再多演'):Q.kind==='clock'?(g>Q.ans?'太晚了，再算算看':'太早了，再算算看'):(g>Q.ans?'太多了，再算算看':'太少了，再算算看'))}},
+    sol:()=>why(),
+    test(){const bad=[];for(let i=0;i<200;i++)KINDS.forEach((k,lv)=>{const q=gen(k,lv);if(q.kind==='count'&&(q.ans*q.len+(q.ans-1)*q.brk>q.span||(q.ans+1)*q.len+q.ans*q.brk<=q.span))bad.push('park-count');
+      if(q.kind==='clock'&&q.ans%5)bad.push('park-clock5');if(q.kind==='mul'&&(q.ans%5||q.ans>12*60+55))bad.push('park-mul');if(q.kind==='div'&&q.per*q.k!==q.tot)bad.push('park-div')});return [...new Set(bad)]}};
+})();
+
+/* =====================================================================
+   📦 摺紙盒（南一第 10 單元 正方體和長方體）
+   在方格上拼 6 格，按「摺摺看」會用 3D 動畫摺起來：摺得成正方體才算，而且每關要一種「新的」展開圖
+   （正方體展開圖一共 11 種，收集進相簿，會記在這台平板）。最後兩關：把相對的面塗成同一個顏色。
+   ===================================================================== */
+const BOX=(()=>{
+  const GW=6,GH=5,C=60,COL=['','#E5534B','#2C79C9','#F2B705'],CNAME=['','紅','藍','黃'];
+  const K=([x,y])=>x+','+y;
+  function canon(cells){let best=null;for(let s=0;s<8;s++){const c=cells.map(([x,y])=>{let a=s&1?-x:x,b=s&2?-y:y;if(s&4)[a,b]=[b,a];return [a,b]});
+    const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1])),k=c.map(([a,b])=>(a-mx)+','+(b-my)).sort().join(';');if(best===null||k<best)best=k}return best}
+  const parse=k=>k.split(';').map(s=>s.split(',').map(Number));
+  /* 摺紙：從第一格開始往外找相鄰的格子，每一格都沿著和上一格共用的邊往上（z＋）摺 90 度 */
+  function tree(cells){const idx=new Map(cells.map((c,i)=>[K(c),i])),par=cells.map(()=>null),seen=new Set([0]),q=[0];
+    while(q.length){const i=q.shift(),[x,y]=cells[i];[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const j=idx.get(K([x+dx,y+dy]));if(j==null||seen.has(j))return;seen.add(j);q.push(j);
+      par[j]={p:i,a:[x+.5+dx*.5,y+.5+dy*.5,0],u:[dy,-dx,0]}})}
+    return {par,all:seen.size===cells.length}}
+  function faces(cells,par,t){return cells.map(([x,y],i)=>[[x,y,0],[x+1,y,0],[x+1,y+1,0],[x,y+1,0]].map(v=>{let j=i;while(par[j]){v=rot(v,par[j].a,par[j].u,Math.PI/2*t);j=par[j].p}return v}))}
+  function check(cells){const tr=tree(cells);if(!tr.all)return {conn:false};const F=faces(cells,tr.par,1),ctr=F.map(f=>f.reduce((m,v)=>m.map((s,i)=>s+v[i]/4),[0,0,0]));
+    const keys=ctr.map(c=>c.map(x=>Math.round(x*100)).join()),ok=new Set(keys).size===6,bad=new Set();keys.forEach((k,i)=>{if(keys.indexOf(k)!==i){bad.add(i);bad.add(keys.indexOf(k))}});
+    let opp=null;if(ok){const m=ctr.reduce((s,c)=>s.map((x,i)=>x+c[i]/6),[0,0,0]),d=ctr.map(c=>sub(c,m));opp=d.map(a=>d.findIndex(b=>Math.abs(a[0]+b[0])+Math.abs(a[1]+b[1])+Math.abs(a[2]+b[2])<.01))}
+    return {conn:true,ok,bad,opp,par:tr.par}}
+  /* 一開始就把 35 種 6 格形狀全部列出來，挑出摺得成正方體的（應該剛好 11 種） */
+  const NETS=(()=>{let lv=new Set([canon([[0,0]])]);for(let n=1;n<6;n++){const nx=new Set();lv.forEach(k=>{const c=parse(k),has=new Set(c.map(K));c.forEach(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const p=[x+dx,y+dy];if(!has.has(K(p)))nx.add(canon(c.concat([p])))}))});lv=nx}
+    return {all:lv.size,good:[...lv].filter(k=>check(parse(k)).ok)}})();
+  function place(k){/* 隨機翻轉、放到方格中間附近 */let c=parse(k);const s=rnd(0,7);c=c.map(([x,y])=>{let a=s&1?-x:x,b=s&2?-y:y;if(s&4)[a,b]=[b,a];return [a,b]});
+    const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));c=c.map(([a,b])=>[a-mx,b-my]);const w=Math.max(...c.map(p=>p[0]))+1,h=Math.max(...c.map(p=>p[1]))+1;
+    const ox=rnd(0,GW-w),oy=rnd(0,GH-h);return c.map(([a,b])=>[a+ox,b+oy])}
+  let A,lv,sel,lock,color,shape,res,anim,raf,view,runGot=new Set();
+  const album=()=>store.get('mg-nets',[]);
+  const colorMode=()=>lv>=6;
+  function gridSvg(){let g='';const on=new Set(sel.map(K));
+    for(let x=0;x<GW;x++)for(let y=0;y<GH;y++){const k=K([x,y]),s=on.has(k),lk=lock.has(k),cl=color[k];
+      g+=`<rect x="${x*C+4}" y="${y*C+4}" width="${C-8}" height="${C-8}" rx="8" fill="${cl?COL[cl]:s?(lk?'#5B7F7C':'#0E7C77'):css('--sunk')}" stroke="${s?css('--ink'):css('--line')}" stroke-width="${s?2.5:1.5}" ${colorMode()?(s&&!lk?`data-a="cell" data-x="${x}" data-y="${y}"`:''):(lk?'':`data-a="cell" data-x="${x}" data-y="${y}"`)}/>`;
+      if(lk)g+=`<text x="${x*C+C/2}" y="${y*C+C/2+7}" text-anchor="middle" font-size="20" pointer-events="none">📌</text>`}
+    return `<svg viewBox="0 0 ${GW*C+8} ${GH*C+8}" role="img" aria-label="6 乘 5 的方格">${g}</svg>`}
+  function draw(){const cv=$('cv');if(!cv)return;const [ctx,w]=sizeCanvas(cv);if(sel.length<1)return;
+    const ck=res&&res.par?res:check(sel),tr=ck.par||tree(sel).par,F=faces(sel,tr,anim.t);
+    const span=Math.max(3,Math.max(...sel.map(p=>p[0]))-Math.min(...sel.map(p=>p[0]))+1,Math.max(...sel.map(p=>p[1]))-Math.min(...sel.map(p=>p[1]))+1),sc=w*.72/(span+(1.9-span)*anim.t);
+    const all=F.flat(),m=[0,1,2].map(i=>all.reduce((s,v)=>s+v[i],0)/all.length),T3=projector(view);
+    const P=F.map(f=>f.map(([x,y,z])=>T3([x-m[0],z-m[2],y-m[1]])));
+    const ink=css('--ink'),avg=p=>p.reduce((s,v)=>s+v[2],0)/4;
+    P.map((p,i)=>i).sort((i,j)=>avg(P[i])-avg(P[j])).forEach(i=>{const p=P[i],k=K(sel[i]);ctx.beginPath();p.forEach(([x,y],j)=>j?ctx.lineTo(w/2+x*sc,w/2-y*sc):ctx.moveTo(w/2+x*sc,w/2-y*sc));ctx.closePath();
+      ctx.fillStyle=res&&res.bad&&res.bad.has(i)&&anim.t>.95?'rgba(229,83,75,.85)':color[k]?COL[color[k]]:i===0?'rgba(91,127,124,.9)':'rgba(14,124,119,.55)';ctx.globalAlpha=.9;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke()})}
+  function loop(){let d=false;if(anim.t!==anim.to){anim.t=still?anim.to:Math.min(anim.to,anim.t+.018);d=true;if(anim.t>=anim.to&&anim.done){const f=anim.done;anim.done=null;f()}}
+    if(view.auto&&!still){view.yaw+=.005;d=true}if(d)draw();raf=requestAnimationFrame(loop)}
+  function render(){const al=album();
+    A.stage(`<div class="duo"><div>${gridSvg()}<p class="muted">${colorMode()?'點白色以外的格子換顏色（紅→藍→黃）。':'點格子選 6 格，再點一次取消。📌 是一定要用到的格子。'}</p></div><div><canvas id="cv" role="img" aria-label="紙盒的 3D 樣子"></canvas>
+      <p class="muted">相簿：${al.length} / 11 種展開圖</p><div class="album">${al.slice(-11).map(k=>mini(k)).join('')}</div></div></div>`);
+    dragView($('cv'),view,draw);ctrlBar();draw()}
+  function ctrlBar(){const ready=colorMode()?sel.every(c=>color[K(c)]):sel.length===6;
+    A.ctrl(`${colorMode()?'':`<button data-a="clr">🧹 清除</button>`}<button class="go" data-a="fold" ${ready&&anim.to===0?'':'disabled'}>📦 摺摺看</button>${anim.to?'<button data-a="unfold">↩️ 攤開再改</button>':''}<span class="muted">${colorMode()?'':`已選 ${sel.length} / 6 格`}</span>`)}
+  function mini(k){const c=parse(k),s=8;return `<svg viewBox="0 0 ${5*s} ${5*s}">${c.map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="#0E7C77"/>`).join('')}</svg>`}
+  return {t:'摺紙盒',ic:'📦',N:8,tries:3,max:100,
+    intro:'正方體的展開圖一共有 <b>11 種</b>，你能找到幾種？<br>在方格上選 6 格，按「摺摺看」，紙盒會在右邊摺起來。<br>每一關都要做出<b>一種新的</b>展開圖，摺得起來才算！最後兩關要把<b>相對的面</b>塗成一樣的顏色。<br>找到的展開圖會放進相簿裡。',
+    setup(l,api){A=api;lv=l;this.stop();if(lv===0)runGot=new Set();sel=[];lock=new Set();color={};res=null;anim={t:0,to:0,done:null};view={yaw:.5,pitch:-.75,auto:true};
+      if(!colorMode()){if(lv>=3){const left=NETS.good.filter(k=>!runGot.has(k)),c=place(pick(left));shuffle(c).slice(0,lv>=5?3:2).forEach(p=>{lock.add(K(p));sel.push(p)})}
+        A.task(`<span class="who">${['🐻','🐰','🦊','🐯','🐨','🐸'][lv%6]}</span><div>「幫我做一個正方體紙盒！要一種<b>新的</b>展開圖喔。」<div class="muted">這一輪已經做了 ${runGot.size} 種${lv>=3?'；📌 的格子一定要用到':''}</div></div>`)}
+      else{shape=place(pick(NETS.good));sel=shape.slice();const ck=check(sel),done=new Set();let ci=1;
+        sel.forEach((c,i)=>{if(done.has(i)||ci>3)return;const j=ck.opp[i];done.add(i);done.add(j);const pre=Math.random()<.5?i:j;color[K(sel[pre])]=ci;lock.add(K(sel[pre]));ci++});
+        A.task(`<span class="who">🎨</span><div>「把<b>相對的兩個面</b>塗成一樣的顏色！」<div class="muted">摺好以後面對面（互相平行）的兩個面，顏色要一樣。📌 是已經塗好的。</div></div>`)}
+      render();loop()},
+    stop(){cancelAnimationFrame(raf)},
+    act(a,el){if(a==='cell'){if(anim.to)return toast('先按「攤開再改」');const p=[+el.dataset.x,+el.dataset.y],k=K(p);SND.tap();
+        if(colorMode()){color[k]=((color[k]||0)%3)+1}else{const i=sel.findIndex(c=>K(c)===k);if(i>=0)sel.splice(i,1);else if(sel.length<6)sel.push(p);else return toast('已經 6 格了，先取消一格')}
+        res=null;render()}
+      else if(a==='clr'){sel=sel.filter(c=>lock.has(K(c)));res=null;render()}
+      else if(a==='unfold'){anim.to=0;anim.done=null;res=null;view.auto=true;ctrlBar()}
+      else if(a==='fold'){const ck=check(sel);if(!ck.conn)return toast('6 格要連在一起（邊碰邊），才摺得起來','no');res=ck;view.auto=true;anim.to=1;SND.start();ctrlBar();
+        anim.done=()=>{if(!ck.ok)return A.miss('摺不起來！紅色的面疊在一起了');
+          if(colorMode()){const okc=sel.every((c,i)=>color[K(c)]===color[K(sel[ck.opp[i]])]);return okc?A.ok(A.tries===0?100:A.tries===1?70:40,'顏色全部對上了！'):A.miss('有相對的面顏色不一樣，轉一轉看看')}
+          const k=canon(sel);if(runGot.has(k))return A.miss('這種這一輪已經做過了，換一種新的！');
+          runGot.add(k);const al=album(),isNew=!al.includes(k);if(isNew)store.set('mg-nets',al.concat([k]));A.ok(A.tries===0?100:A.tries===1?70:40,isNew?'摺成了！新的展開圖放進相簿 📒':'摺成正方體了！')}}},
+    sol:()=>colorMode()?'相對的面不會相鄰：展開圖上隔一格的兩個面，摺起來會面對面。':'可以試試「一排 4 格，上下各接 1 格」的形狀。',
+    endExtra:()=>`<p>你的相簿：<b>${album().length} / 11</b> 種展開圖</p>`,
+    test(){const bad=[];if(NETS.all!==35)bad.push('hexomino'+NETS.all);if(NETS.good.length!==11)bad.push('nets'+NETS.good.length);
+      NETS.good.forEach(k=>{const c=check(parse(k));if(c.opp.some((j,i)=>j<0||c.opp[j]!==i||j===i))bad.push('opp')});return bad}};
+})();
+
+/* ---------- 共用的關卡流程 ---------- */
+const GAMES={land:LAND,forge:FORGE,park:PARK,box:BOX};
+const qs=new URLSearchParams(location.search),KEY=GAMES[qs.get('g')]?qs.get('g'):'land',G=GAMES[KEY];
+const st={lv:0,score:0,lives:3,tries:0,busy:false};
+const last=()=>st.lv+1>=G.N;
+function hud(){$('lvl').textContent=`第 ${Math.min(st.lv+1,G.N)} / ${G.N} 關`;$('pts').textContent=st.score+' 分';$('hp').textContent='❤️'.repeat(Math.max(0,st.lives))+'🤍'.repeat(Math.max(0,3-st.lives));$('hp').setAttribute('aria-label','還有 '+st.lives+' 顆愛心')}
+const A={get tries(){return st.tries},
+  task(h){$('task').innerHTML=h},stage(h){$('stage').innerHTML=h},ctrl(h){$('ctrl').innerHTML=h},
+  ok(pts,msg){if(st.busy)return;st.busy=true;pts=Math.max(10,Math.round(pts));st.score+=pts;SND.ok();hud();toast(msg,'ok');
+    setTimeout(()=>overlay(`<div class="big">🎉</div><h2>${msg}</h2><p class="stars">＋${pts} 分</p><button class="go" data-go="next">${last()?'看結果':'下一關 →'}</button>`),still?0:1100)},
+  miss(msg){if(st.busy)return;st.tries++;if(st.tries>=G.tries)return A.fail(msg);SND.no();toast(`${msg}（還有 ${G.tries-st.tries} 次機會）`,'no')},
+  fail(msg){if(st.busy)return;st.busy=true;st.lives--;SND.no();hud();const sol=G.sol?G.sol():'';
+    setTimeout(()=>overlay(`<div class="big">${st.lives<=0?'💔':'😵'}</div><h2>${msg}</h2>${sol?`<p class="left">💡 ${sol}</p>`:''}<button class="go" data-go="next">${st.lives<=0||last()?'看結果':'下一關 →'}</button>`),still?0:800)}};
+function level(){st.tries=0;st.busy=false;hud();G.setup(st.lv,A)}
+function next(){$('ov').hidden=true;if(G.stop)G.stop();if(st.lives<=0||last())return end();st.lv++;level()}
+function start(){$('ov').hidden=true;st.lv=0;st.score=0;st.lives=3;SND.start();level()}
+function end(){if(G.stop)G.stop();const bk='mg-best-'+KEY,best=store.get(bk,0),r=st.score/(G.N*G.max),s=r>=.75?3:r>=.5?2:r>0?1:0;if(st.score>best)store.set(bk,st.score);SND.win();
+  overlay(`<div class="big">${G.ic}</div><h2>${st.lives<=0?'愛心用完了！':'全部過關！'}</h2><div class="stars" aria-label="${s} 顆星">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div><p>這次 <b>${st.score}</b> 分${st.score>best&&best?'・🏆 新紀錄！':best?`・最高紀錄 ${best} 分`:''}</p>${G.endExtra?G.endExtra():''}<div class="row" style="justify-content:center"><button class="go" data-go="start">再玩一次</button><a class="back" href="./">回學習島</a></div>`)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='start')start();else next();return}
+  const t=e.target.closest('[data-a]');if(t&&!st.busy&&G.act){e.preventDefault();G.act(t.dataset.a,t,e)}});
+
+$('ttl').textContent=G.ic+' '+G.t;document.title=G.t+'・Arice 學習島';hud();
+$('task').innerHTML=`<span class="who">${G.ic}</span><div><b>${G.t}</b></div>`;
+if(qs.get('selftest')){const bad=[].concat(...Object.values(GAMES).map(g=>g.test()));document.title='SELFTEST '+(bad.length?'FAIL '+bad.join(','):'OK');return}
+const best=store.get('mg-best-'+KEY,0);
+overlay(`<div class="big">${G.ic}</div><h2>${G.t}</h2><p class="left">${G.intro}</p>${best?`<p>最高紀錄：<b>${best}</b> 分</p>`:''}<button class="go" data-go="start">開始遊戲</button>`);
+})();
+</script>
+</body>
+</html>
