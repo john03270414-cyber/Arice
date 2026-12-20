@@ -323,17 +323,17 @@ const BOX=(()=>{
     return {conn:true,ok,bad,opp,par:tr.par}}
   /* 一開始就把 35 種 6 格形狀全部列出來，挑出摺得成正方體的（應該剛好 11 種） */
   const NETS=(()=>{let lv=new Set([canon([[0,0]])]);for(let n=1;n<6;n++){const nx=new Set();lv.forEach(k=>{const c=parse(k),has=new Set(c.map(K));c.forEach(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const p=[x+dx,y+dy];if(!has.has(K(p)))nx.add(canon(c.concat([p])))}))});lv=nx}
-    return {all:lv.size,good:[...lv].filter(k=>check(parse(k)).ok)}})();
-  function place(k){/* 隨機翻轉、放到方格中間附近 */let c=parse(k);const s=rnd(0,7);c=c.map(([x,y])=>{let a=s&1?-x:x,b=s&2?-y:y;if(s&4)[a,b]=[b,a];return [a,b]});
+    const list=[...lv],good=list.filter(k=>check(parse(k)).ok);return {all:list.length,good,bad:list.filter(k=>!good.includes(k))}})();
+  function place(k){/* 隨機翻轉、放在方格裡（放不下就換個方向） */for(;;){let c=parse(k);const s=rnd(0,7);c=c.map(([x,y])=>{let a=s&1?-x:x,b=s&2?-y:y;if(s&4)[a,b]=[b,a];return [a,b]});
     const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));c=c.map(([a,b])=>[a-mx,b-my]);const w=Math.max(...c.map(p=>p[0]))+1,h=Math.max(...c.map(p=>p[1]))+1;
-    const ox=rnd(0,GW-w),oy=rnd(0,GH-h);return c.map(([a,b])=>[a+ox,b+oy])}
-  let A,lv,sel,lock,color,shape,res,anim,raf,view,runGot=new Set();
+    if(w<=GW&&h<=GH){const ox=rnd(0,GW-w),oy=rnd(0,GH-h);return c.map(([a,b])=>[a+ox,b+oy])}}}
+  let A,lv,sel,lock,color,shape,res,anim,raf,view,lastK,runGot=new Set();
   const album=()=>store.get('mg-nets',[]);
-  const colorMode=()=>lv>=6;
+  const mode=()=>lv<3?'guess':lv<6?'add':'color';/* 第 1～3 關猜猜看、4～6 關補一格、7～8 關塗顏色 */
   function gridSvg(){let g='';const on=new Set(sel.map(K));
     for(let x=0;x<GW;x++)for(let y=0;y<GH;y++){const k=K([x,y]),s=on.has(k),lk=lock.has(k),cl=color[k];
-      g+=`<rect x="${x*C+4}" y="${y*C+4}" width="${C-8}" height="${C-8}" rx="8" fill="${cl?COL[cl]:s?(lk?'#5B7F7C':'#0E7C77'):css('--sunk')}" stroke="${s?css('--ink'):css('--line')}" stroke-width="${s?2.5:1.5}" ${colorMode()?(s&&!lk?`data-a="cell" data-x="${x}" data-y="${y}"`:''):(lk?'':`data-a="cell" data-x="${x}" data-y="${y}"`)}/>`;
-      if(lk)g+=`<text x="${x*C+C/2}" y="${y*C+C/2+7}" text-anchor="middle" font-size="20" pointer-events="none">📌</text>`}
+      g+=`<rect x="${x*C+4}" y="${y*C+4}" width="${C-8}" height="${C-8}" rx="8" fill="${cl?COL[cl]:s?(lk?'#5B7F7C':'#0E7C77'):css('--sunk')}" stroke="${s?css('--ink'):css('--line')}" stroke-width="${s?2.5:1.5}" ${(mode()==='color'?s&&!lk:mode()==='add'&&!lk)?`data-a="cell" data-x="${x}" data-y="${y}"`:''}/>`;
+      if(lk&&mode()==='color')g+=`<text x="${x*C+C/2}" y="${y*C+C/2+7}" text-anchor="middle" font-size="20" pointer-events="none">📌</text>`}
     return `<svg viewBox="0 0 ${GW*C+8} ${GH*C+8}" role="img" aria-label="6 乘 5 的方格">${g}</svg>`}
   function draw(){const cv=$('cv');if(!cv)return;const [ctx,w]=sizeCanvas(cv);if(sel.length<1)return;
     const ck=res&&res.par?res:check(sel),tr=ck.par||tree(sel).par,F=faces(sel,tr,anim.t);
@@ -346,35 +346,42 @@ const BOX=(()=>{
   function loop(){let d=false;if(anim.t!==anim.to){anim.t=still?anim.to:Math.min(anim.to,anim.t+.018);d=true;if(anim.t>=anim.to&&anim.done){const f=anim.done;anim.done=null;f()}}
     if(view.auto&&!still){view.yaw+=.005;d=true}if(d)draw();raf=requestAnimationFrame(loop)}
   function render(){const al=album();
-    A.stage(`<div class="duo"><div>${gridSvg()}<p class="muted">${colorMode()?'點白色以外的格子換顏色（紅→藍→黃）。':'點格子選 6 格，再點一次取消。📌 是一定要用到的格子。'}</p></div><div><canvas id="cv" role="img" aria-label="紙盒的 3D 樣子"></canvas>
+    A.stage(`<div class="duo"><div>${gridSvg()}<p class="muted">${{guess:'先想一想：摺起來的時候，會不會有兩個面疊在一起？',add:'深色的 5 格已經放好了。點一格空格當第 6 格，想換位置就點別格。',color:'點白色以外的格子換顏色（紅→藍→黃）。'}[mode()]}</p></div><div><canvas id="cv" role="img" aria-label="紙盒的 3D 樣子"></canvas>
       <p class="muted">相簿：${al.length} / 11 種展開圖</p><div class="album">${al.slice(-11).map(k=>mini(k)).join('')}</div></div></div>`);
     dragView($('cv'),view,draw);ctrlBar();draw()}
-  function ctrlBar(){const ready=colorMode()?sel.every(c=>color[K(c)]):sel.length===6;
-    A.ctrl(`${colorMode()?'':`<button data-a="clr">🧹 清除</button>`}<button class="go" data-a="fold" ${ready&&anim.to===0?'':'disabled'}>📦 摺摺看</button>${anim.to?'<button data-a="unfold">↩️ 攤開再改</button>':''}<span class="muted">${colorMode()?'':`已選 ${sel.length} / 6 格`}</span>`)}
+  function ctrlBar(){if(mode()==='guess')return A.ctrl(anim.to?'':`<button class="go" data-a="g" data-v="1">⭕ 摺得起來</button><button class="go" data-a="g" data-v="0" style="background:var(--bad);border-color:var(--bad)">❌ 摺不起來</button>`);
+    const ready=mode()==='color'?sel.every(c=>color[K(c)]):sel.length===6;
+    A.ctrl(`<button class="go" data-a="fold" ${ready&&anim.to===0?'':'disabled'}>📦 摺摺看</button>${anim.to?'<button data-a="unfold">↩️ 攤開再改</button>':''}`)}
   function mini(k){const c=parse(k),s=8;return `<svg viewBox="0 0 ${5*s} ${5*s}">${c.map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="#0E7C77"/>`).join('')}</svg>`}
   return {t:'摺紙盒',ic:'📦',N:8,tries:3,max:100,
-    intro:'正方體的展開圖一共有 <b>11 種</b>，你能找到幾種？<br>在方格上選 6 格，按「摺摺看」，紙盒會在右邊摺起來。<br>每一關都要做出<b>一種新的</b>展開圖，摺得起來才算！最後兩關要把<b>相對的面</b>塗成一樣的顏色。<br>找到的展開圖會放進相簿裡。',
-    setup(l,api){A=api;lv=l;this.stop();if(lv===0)runGot=new Set();sel=[];lock=new Set();color={};res=null;anim={t:0,to:0,done:null};view={yaw:.5,pitch:-.75,auto:true};
-      if(!colorMode()){if(lv>=3){const left=NETS.good.filter(k=>!runGot.has(k)),c=place(pick(left));shuffle(c).slice(0,lv>=5?3:2).forEach(p=>{lock.add(K(p));sel.push(p)})}
-        A.task(`<span class="who">${['🐻','🐰','🦊','🐯','🐨','🐸'][lv%6]}</span><div>「幫我做一個正方體紙盒！要一種<b>新的</b>展開圖喔。」<div class="muted">這一輪已經做了 ${runGot.size} 種${lv>=3?'；📌 的格子一定要用到':''}</div></div>`)}
+    intro:'正方體的展開圖一共有 <b>11 種</b>！<br>① 第 1～3 關：<b>猜猜看</b>這張展開圖摺不摺得起來，再看紙盒摺給你看。<br>② 第 4～6 關：<b>補一格</b>，第 6 格要放在哪裡才摺得起來？<br>③ 第 7～8 關：把<b>相對的面</b>塗成一樣的顏色。<br>補一格找到的展開圖會放進相簿裡。',
+    setup(l,api){A=api;lv=l;this.stop();if(lv===0){runGot=new Set();lastK=null}sel=[];lock=new Set();color={};res=null;anim={t:0,to:0,done:null};view={yaw:.5,pitch:-.75,auto:true};
+      const who=['🐻','🐰','🦊','🐯','🐨','🐸'][lv%6];
+      if(mode()==='guess'){let k;do{k=Math.random()<.5?pick(NETS.good):pick(NETS.bad)}while(k===lastK);lastK=k;sel=place(k);
+        A.task(`<span class="who">${who}</span><div>「這張展開圖，摺得起來變成正方體嗎？」<div class="muted">先猜猜看，再看紙盒摺給你看。</div></div>`)}
+      else if(mode()==='add'){const left=NETS.good.filter(k=>!runGot.has(k)),net=place(pick(left.length?left:NETS.good));
+        const rm=shuffle(net.map((_,i)=>i)).find(i=>tree(net.filter((_,j)=>j!==i)).all);net.forEach((c,i)=>{if(i!==rm){sel.push(c);lock.add(K(c))}});
+        A.task(`<span class="who">${who}</span><div>「紙盒少了一面！第 6 格要放在哪裡？」<div class="muted">答案不只一個，找到新的展開圖會放進相簿。</div></div>`)}
       else{shape=place(pick(NETS.good));sel=shape.slice();const ck=check(sel),done=new Set();let ci=1;
         sel.forEach((c,i)=>{if(done.has(i)||ci>3)return;const j=ck.opp[i];done.add(i);done.add(j);const pre=Math.random()<.5?i:j;color[K(sel[pre])]=ci;lock.add(K(sel[pre]));ci++});
         A.task(`<span class="who">🎨</span><div>「把<b>相對的兩個面</b>塗成一樣的顏色！」<div class="muted">摺好以後面對面（互相平行）的兩個面，顏色要一樣。📌 是已經塗好的。</div></div>`)}
       render();loop()},
     stop(){cancelAnimationFrame(raf)},
     act(a,el){if(a==='cell'){if(anim.to)return toast('先按「攤開再改」');const p=[+el.dataset.x,+el.dataset.y],k=K(p);SND.tap();
-        if(colorMode()){color[k]=((color[k]||0)%3)+1}else{const i=sel.findIndex(c=>K(c)===k);if(i>=0)sel.splice(i,1);else if(sel.length<6)sel.push(p);else return toast('已經 6 格了，先取消一格')}
+        if(mode()==='color')color[k]=((color[k]||0)%3)+1;
+        else{if(lock.has(k))return;const i=sel.findIndex(c=>!lock.has(K(c))),same=i>=0&&K(sel[i])===k;if(i>=0)sel.splice(i,1);if(!same)sel.push(p)}
         res=null;render()}
-      else if(a==='clr'){sel=sel.filter(c=>lock.has(K(c)));res=null;render()}
       else if(a==='unfold'){anim.to=0;anim.done=null;res=null;view.auto=true;ctrlBar()}
+      else if(a==='g'){if(anim.to)return;const v=el.dataset.v==='1',ck=check(sel);res=ck;view.auto=true;anim.to=1;SND.start();ctrlBar();
+        anim.done=()=>v===ck.ok?A.ok(100,ck.ok?'猜對了！真的摺成正方體':'猜對了！紅色的面疊在一起，摺不起來'):A.fail(ck.ok?'其實摺得起來喔！':'其實摺不起來，紅色的面疊在一起了')}
       else if(a==='fold'){const ck=check(sel);if(!ck.conn)return toast('6 格要連在一起（邊碰邊），才摺得起來','no');res=ck;view.auto=true;anim.to=1;SND.start();ctrlBar();
-        anim.done=()=>{if(!ck.ok)return A.miss('摺不起來！紅色的面疊在一起了');
-          if(colorMode()){const okc=sel.every((c,i)=>color[K(c)]===color[K(sel[ck.opp[i]])]);return okc?A.ok(A.tries===0?100:A.tries===1?70:40,'顏色全部對上了！'):A.miss('有相對的面顏色不一樣，轉一轉看看')}
-          const k=canon(sel);if(runGot.has(k))return A.miss('這種這一輪已經做過了，換一種新的！');
-          runGot.add(k);const al=album(),isNew=!al.includes(k);if(isNew)store.set('mg-nets',al.concat([k]));A.ok(A.tries===0?100:A.tries===1?70:40,isNew?'摺成了！新的展開圖放進相簿 📒':'摺成正方體了！')}}},
-    sol:()=>colorMode()?'相對的面不會相鄰：展開圖上隔一格的兩個面，摺起來會面對面。':'可以試試「一排 4 格，上下各接 1 格」的形狀。',
+        anim.done=()=>{if(!ck.ok)return A.miss('摺不起來！紅色的面疊在一起了，按「攤開再改」換個位置');const pts=A.tries===0?100:A.tries===1?70:40;
+          if(mode()==='color'){const okc=sel.every((c,i)=>color[K(c)]===color[K(sel[ck.opp[i]])]);return okc?A.ok(pts,'顏色全部對上了！'):A.miss('有相對的面顏色不一樣，轉一轉看看')}
+          const k=canon(sel);runGot.add(k);const al=album(),isNew=!al.includes(k);if(isNew)store.set('mg-nets',al.concat([k]));A.ok(pts,isNew?'摺成了！新的展開圖放進相簿 📒':'摺成正方體了！')}}},
+    sol:()=>({guess:'摺不起來的常見樣子：有「田」字（2×2 的四格）、一排超過 4 格、或同一邊接了太多格。',add:'一排 4 格的時候，上面和下面各接 1 格就摺得起來。',color:'展開圖上隔一格的兩個面，摺起來會面對面（互相平行）。'})[mode()],
     endExtra:()=>`<p>你的相簿：<b>${album().length} / 11</b> 種展開圖</p>`,
-    test(){const bad=[];if(NETS.all!==35)bad.push('hexomino'+NETS.all);if(NETS.good.length!==11)bad.push('nets'+NETS.good.length);
+    test(){const bad=[];if(NETS.all!==35)bad.push('hexomino'+NETS.all);if(NETS.good.length!==11||NETS.bad.length!==24)bad.push('nets'+NETS.good.length+'/'+NETS.bad.length);
+      NETS.good.forEach(k=>{if(!parse(k).some((_,i,c)=>tree(c.filter((_,j)=>j!==i)).all))bad.push('add')});[...NETS.good,...NETS.bad].forEach(k=>{for(let i=0;i<5;i++){const c=place(k);if(c.some(([x,y])=>x<0||y<0||x>=GW||y>=GH))bad.push('place')}});
       NETS.good.forEach(k=>{const c=check(parse(k));if(c.opp.some((j,i)=>j<0||c.opp[j]!==i||j===i))bad.push('opp')});return bad}};
 })();
 
