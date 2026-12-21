@@ -2423,8 +2423,8 @@ const MG={'數學|康軒|U9':['land','🏡','圈地大亨','圈出客人要的�
   add('自然','康軒',['SK31','SK32','SK33'],['sky','🔭','天空觀測站','太陽、行星、星座']);add('自然','康軒',['SK41','SK42','SK43'],['fire','🧯','消防小隊','滅火、防鏽']);
   add('自然','南一',['SN31','SN32','SN33'],['lab','🧪','神秘藥水實驗室','測出每一瓶是什麼']);add('自然','翰林',['SH31','SH32','SH33'],['lab&v=hl','🧪','神秘藥水實驗室','測出每一瓶是什麼']);
   add('自然','南一',['SN41','SN42','SN43'],SL);add('自然','翰林',['SH41','SH42','SH43'],SL)})();
-const MG_FROM=TWT(2026,12,26,10);
-function mgCard(subj,pub,uid){const g=(Date.now()>=MG_FROM||!!window.ARPV)&&MG[subj+'|'+pub+'|'+uid];if(!g)return '';
+/* 老師 12/21：科目的新遊戲直接上線（只有新地圖等 12/26） */
+function mgCard(subj,pub,uid){const g=MG[subj+'|'+pub+'|'+uid];if(!g)return '';
   return `<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">隨時可以玩，挑戰最高分！</span></div><div class="gtiles"><a class="gtile" href="mgame.html?g=${g[0]}" style="text-decoration:none"><img class="gi" src="assets/games/${g[0].split('&')[0]}.png" alt="" width="64" height="64" style="border-radius:22%"><b>${g[2]}</b><span class="small" style="opacity:.9">${g[3]}</span></a></div>`}
 function vUnit(v){
   const {sid,subj,uid}=v;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===uid);const z=SM[subj].z;
