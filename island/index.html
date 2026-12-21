@@ -460,6 +460,7 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) #ar-pv,bod
 .walk-joy{position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:70;width:116px;height:116px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.12) 40%,rgba(255,255,255,.4));border:2px solid rgba(255,255,255,.9);box-shadow:var(--sh);touch-action:none}
 .walk-joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(24,60,90,.3);pointer-events:none}
 .walk-joy b{position:absolute;font-size:14px;line-height:1;color:rgba(36,65,77,.75);pointer-events:none}.walk-joy .u{top:7px;left:50%;transform:translateX(-50%)}.walk-joy .d{bottom:7px;left:50%;transform:translateX(-50%)}.walk-joy .l{left:7px;top:50%;transform:translateY(-50%);font-size:17px}.walk-joy .r{right:7px;top:50%;transform:translateY(-50%);font-size:17px}
+@media (hover:hover) and (pointer:fine){.walk-joy{display:none}} /* 電腦用滑鼠點或方向鍵走，搖桿只會擋住地圖 */
 .walk-enter{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:71;transform:translateX(-50%);min-height:58px;max-width:calc(100vw - 24px);padding:0 30px;background:linear-gradient(#ffe68a,#ffc53d);color:#4a3200;border:3px solid #fff;border-radius:999px;box-shadow:0 8px 24px rgba(150,95,0,.35);font-size:20px;font-weight:900;white-space:nowrap}
 .walk-enter:active{transform:translateX(-50%) scale(.97)}
 /* 「我的島」面板：平板在左上展開，手機從下面滑上來 */
@@ -2338,7 +2339,7 @@ function walkModeFor(){const ms=walkModes();let p='';try{p=localStorage.getItem(
 function walkModeBtn(sid){const b=document.getElementById('walkMode');if(!b)return;const ms=walkModes(),nx=ms[(ms.indexOf(WALK.mode)+1)%ms.length];b.hidden=ms.length<2;
   b.textContent=WMODE[nx][0]+' 換成'+WMODE[nx][1];b.setAttribute('aria-label','畫面現在是'+(WMODE[WALK.mode]||WMODE['2d'])[1]+'，按一下換成'+WMODE[nx][1]);
   b.onclick=()=>{WALK.mode=nx;WALK.modePick=1;try{localStorage.setItem('island-walk-mode',nx)}catch(e){}walkHudSet(false);initWalk(sid)}}
-const M2V='20261216a';
+const M2V='20261221a';
 function m2Load(){if(window.M2&&M2.ready)return Promise.resolve();if(m2Load.p)return m2Load.p;
   const one=f=>new Promise((ok,no)=>{const el=document.createElement('script');el.src='map2d/'+f+'.js?v='+M2V;el.onload=ok;el.onerror=()=>{el.remove();no(new Error(f))};document.head.appendChild(el)});
   return m2Load.p=one('tiles').then(()=>one('map')).then(()=>one('home')).then(()=>{M2.init({S,A,esc,toast,SFX,render:()=>render(),go,kids,stuById,avatar,walkLock,walkKid,noticesFor,masteredCount,isTrialSid,save,saveStu,stuDoc,ymd,WALK,
@@ -2657,9 +2658,6 @@ function answer(){
   else if(it.type==='chat'&&window.ENP)setTimeout(()=>say(ENP.chatText(it)),r.ok?250:400);
 }
 const OK_GAP=20*60e3;
-function m2Cap(){const c=(S.mapCfg||{}).cap;return c==null||c===''||isNaN(+c)?30:Math.max(0,+c)}
-function m2Award(d,n){const s=d.sh=(d.sh&&typeof d.sh==='object')?d.sh:{};const k=ymd();if(!s.t||s.t.k!==k)s.t={k,n:0};
-  const add=Math.max(0,Math.min(n,m2Cap()-(+s.t.n||0)));if(!add)return 0;s.e=(+s.e||0)+add;s.t.n=(+s.t.n||0)+add;return add}
 function record(s,w,r){
   if(s.demo||s.trial)return;
   if(s.game&&s.game.nm)return; /* 錄音（自己評分）、翻牌（記憶力）不算學會幾題，老師即時畫面照樣看得到 */
@@ -2674,9 +2672,7 @@ function record(s,w,r){
   d.m[w.qid]=m;d.days=d.days||{};const dk=ymd(),prev=d.days[dk]||0;d.days[dk]=prev+1;
   /* 每天答對幾題（學習之星的正確率用）：當天已經有舊紀錄、還沒補算的，先不記，等 dokFill 從作答紀錄補 */
   d.dok=d.dok||{};if(d.dok[dk]!=null||!prev)d.dok[dk]=(d.dok[dk]||0)+(r.ok?1:0);
-  /* 🐚 新地圖的貝殼（只在新地圖開放時給；和點數、學習之星無關）：第一次學會＋1、曾經錯過再學會＋2、一天滿 20 題＋5，每天有上限 */
-  if(mapOn()){let got=0;if(r.ok&&ok0<2&&(m.ok||0)>=2&&!m.sh){m.sh=1;got+=m2Award(d,m.w?2:1)}
-    if(d.days[dk]>=20&&(d.sh||{}).b!==dk){got+=m2Award(d,5);d.sh.b=dk}if(got)setTimeout(()=>toast('🐚 +'+got+' 貝殼'),450)}
+  /* 老師 12/21：不用貝殼了，小島的東西都免費（以前存的貝殼紀錄留著不動） */
   S.stu[s.sid]=d;saveStu(s.sid,1);
   const id=s.sid+'_'+ymd();const lg=S.logs[id]||(S.logs[id]={sid:s.sid,d:ymd(),a:[]});
   lg.a.push({t:now,q:w.qid,ok:r.ok?1:0,ans:String(r.ans).slice(0,120),md:s.game?s.game.k:s.mode});if(lg.a.length>600)lg.a=lg.a.slice(-600);if(logOK.has(id))save('log/'+id,lg);else loadLog(s.sid);

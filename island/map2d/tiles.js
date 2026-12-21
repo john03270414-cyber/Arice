@@ -66,13 +66,14 @@ function build(){
   doors.push({id:'duel',kind:'duel',name:'雙人決鬥場',c:'#C0392B',dx:18,dy:22,rx:16,ry:18,rw:BW,rh:BH});
   /* 廣場上的東西：噴水池、學習之星雕像、公告板、長椅、路燈、花壇 */
   block(31,21,3,3);objs.push({k:'fountain',x:31,y:21,w:3,h:3});
-  block(28,19,1,1);objs.push({k:'statue',x:28,y:19});
-  doors.push({id:'lb',kind:'lb',name:'學習之星',c:'#E0A800',dx:28,dy:20,rx:28,ry:18,rw:1,rh:2});
-  block(35,19,2,1);objs.push({k:'board',x:35,y:19});
-  doors.push({id:'notice',kind:'notice',name:'公告板',c:'#8A5530',dx:35.5,dy:20,rx:35,ry:18,rw:2,rh:2});
+  block(30,19,1,1);objs.push({k:'statue',x:30,y:19});
+  doors.push({id:'lb',kind:'lb',name:'學習之星',c:'#E0A800',dx:30,dy:20,rx:30,ry:17,rw:1,rh:3});
+  block(34,19,2,1);objs.push({k:'board',x:34,y:19});
+  doors.push({id:'notice',kind:'notice',name:'公告板',c:'#8A5530',dx:34.5,dy:20,rx:34,ry:17,rw:2,rh:3});
   for(const[x,y]of[[28,25],[36,25]]){block(x,y,1,1);objs.push({k:'bench',x,y})}
   for(const[x,y]of[[27,18],[37,18],[27,26],[37,26],[30,12],[34,12],[22,13],[42,13],[22,32],[42,32],[30,36],[34,36]]){block(x,y,1,1);objs.push({k:'lamp',x,y})}
-  for(const[x,y]of[[29,17],[35,17],[29,27],[35,27]])flowers.push({x,y,big:1});
+  /* 上排兩個花盆拿掉，讓學習之星、公告板站得開 */
+  for(const[x,y]of[[29,27],[35,27]])flowers.push({x,y,big:1});
   /* 碼頭的船＋「我的小島」 */
   objs.push({k:'boat',x:32,y:43});
   doors.push({id:'home',kind:'home',name:'我的小島',c:'#1E88E5',dx:32,dy:42,rx:31,ry:42,rw:3,rh:2});
@@ -160,13 +161,27 @@ function drawRock(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.15)',X+3,Y+12,11,2)
 function drawLamp(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.18)',X+5,Y+14,6,2);px(c,'#4A4F55',X+7,Y,2,15);px(c,'#4A4F55',X+5,Y+13,6,2);
   px(c,'#4A4F55',X+4,Y-6,8,2);px(c,P.yellow,X+5,Y-4,6,4);px(c,'#FFF3B0',X+6,Y-3,2,2);px(c,'#4A4F55',X+5,Y,6,1)}
 function drawBench(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.18)',X+1,Y+13,14,2);px(c,P.wood2,X+1,Y+4,14,3);px(c,P.wood,X+1,Y+8,14,3);px(c,P.wood3,X+2,Y+8,12,1);px(c,P.wood2,X+2,Y+11,2,3);px(c,P.wood2,X+12,Y+11,2,3)}
-function drawStatue(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.2)',X+1,Y+13,14,3);px(c,P.stone2,X+2,Y+6,12,9);px(c,P.stone,X+3,Y+6,10,7);px(c,P.stone3,X+3,Y+6,10,1);
-  const star=[[7,-12,2,2],[5,-10,6,2],[1,-8,14,2],[3,-6,10,2],[4,-4,8,2],[3,-2,3,2],[10,-2,3,2],[2,0,2,2],[12,0,2,2]];
-  for(const[a,b,w,h]of star)px(c,'#C99700',X+a,Y+b,w,h);for(const[a,b,w,h]of star)px(c,P.yellow,X+a,Y+b,Math.max(1,w-1),Math.max(1,h-1));px(c,'#FFF3B0',X+6,Y-8,2,1)}
-function drawBoard(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.18)',X+1,Y+13,30,3);px(c,P.wood2,X+3,Y+4,2,11);px(c,P.wood2,X+27,Y+4,2,11);
-  px(c,P.wood2,X+1,Y-9,30,15);px(c,P.wood,X+2,Y-8,28,13);px(c,P.wood2,X,Y-11,32,3);
-  px(c,P.white,X+4,Y-6,8,9);px(c,'#FFF3B0',X+14,Y-7,7,7);px(c,'#D6EDFF',X+23,Y-5,5,7);px(c,P.red,X+7,Y-7,2,2);px(c,P.red,X+17,Y-8,2,2);
-  for(let i=0;i<3;i++)px(c,P.gray2,X+5,Y-4+i*2,6,1)}
+/* 五角星像素：點在多邊形裡就塗 */
+function starAt(c,cx,cy,ro,ri,col){const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?ri:ro;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}
+  for(let y=Math.floor(cy-ro);y<=cy+ro;y++)for(let x=Math.floor(cx-ro);x<=cx+ro;x++){let ins=false;const qx=x+.5,qy=y+.5;
+    for(let i=0,j=9;i<10;j=i++){const[xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>qy)!==(yj>qy)&&qx<(xj-xi)*(qy-yi)/(yj-yi)+xi)ins=!ins}if(ins)px(c,col,x,y,1,1)}}
+function sparkle(c,x,y,k){px(c,k,x,y-2,1,5);px(c,k,x-2,y,5,1);px(c,'#FFFFFF',x,y,1,1)}
+/* 學習之星（老師 12/21：要更顯眼）：石台＋金邊、大金星、月桂葉、閃光 */
+function drawStatue(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.2)',X-6,Y+13,28,4);
+  px(c,P.stone2,X-6,Y+7,28,7);px(c,P.stone,X-5,Y+7,26,4);px(c,P.stone2,X-3,Y,22,8);px(c,P.stone3,X-2,Y,20,2);px(c,'#C99700',X-3,Y+3,22,2);px(c,P.yellow,X-3,Y+3,22,1);px(c,P.stone3,X-5,Y-2,26,3);
+  for(let i=0;i<6;i++){const a=Math.PI*(0.62+i*0.11),r=13;for(const s of[-1,1])px(c,i%2?'#4AA851':'#2F8240',Math.round(X+8+s*Math.cos(a)*r*-1)-1,Math.round(Y-11+Math.sin(a)*r)-1,2,2)}
+  px(c,'#E2574C',X+3,Y-3,10,2);
+  starAt(c,X+8,Y-12,12,5,'#B8860B');starAt(c,X+8,Y-12,10.5,4.3,'#F5B800');starAt(c,X+8,Y-13,7,3,P.yellow);px(c,'#FFF3B0',X+5,Y-17,2,2);px(c,'#FFF3B0',X+7,Y-20,1,2);
+  sparkle(c,X-9,Y-17,'#FFE58A');sparkle(c,X+25,Y-12,'#FFE58A');sparkle(c,X+21,Y-21,'#FFF3B0')}
+/* 公告板（老師 12/21：要更顯眼）：小紅屋頂、軟木板、彩色公告、紅色驚嘆號 */
+function drawBoard(c,x,y){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.18)',X-2,Y+13,36,3);px(c,P.wood2,X+1,Y-4,3,18);px(c,P.wood2,X+28,Y-4,3,18);px(c,P.wood3,X+1,Y-4,1,18);px(c,P.wood3,X+28,Y-4,1,18);
+  for(let j=0;j<8;j++){const hw=6+Math.round(j*1.9);px(c,'#B23A30',X+16-hw-2,Y-22+j,hw*2+4,1);px(c,j%3===2?'#B23A30':P.red,X+16-hw,Y-22+j,hw*2,1)}px(c,'#F07A6E',X+12,Y-22,8,1);
+  px(c,P.wood2,X-3,Y-14,38,19);px(c,'#D7A86E',X-1,Y-13,34,16);for(let i=0;i<14;i++)px(c,'#C4935A',X+Math.floor(hash(i,1,7)*32),Y-12+Math.floor(hash(i,2,7)*14),1,1);
+  px(c,P.white,X+1,Y-11,9,12);for(let i=0;i<4;i++)px(c,P.gray2,X+2,Y-8+i*2,7,1);px(c,'#E2574C',X+2,Y-10,5,1);
+  px(c,'#FFF3B0',X+12,Y-10,8,8);px(c,'#E0C24A',X+12,Y-3,8,1);px(c,P.gray2,X+13,Y-8,6,1);px(c,P.gray2,X+13,Y-6,5,1);
+  px(c,'#D6EDFF',X+22,Y-12,9,11);px(c,'#7FCC62',X+23,Y-5,7,3);px(c,'#4AA851',X+25,Y-7,3,2);px(c,'#FFD54A',X+28,Y-10,2,2);
+  for(const[a,k]of[[5,'#E53935'],[15,'#2C79C9'],[26,'#43A047']])px(c,k,X+a,Y-13,2,2);
+  px(c,'#B71C1C',X+29,Y-20,9,9);px(c,'#E53935',X+30,Y-19,7,7);px(c,P.white,X+33,Y-18,1,4);px(c,P.white,X+33,Y-13,1,1)}
 function drawFountain(c,x,y,t){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.15)',X+1,Y+44,46,4);
   px(c,P.stone2,X+2,Y+4,44,42);px(c,P.stone,X+3,Y+5,42,39);px(c,P.water2,X+7,Y+9,34,31);px(c,P.water,X+8,Y+10,32,29);
   px(c,P.stone3,X+3,Y+5,42,2);px(c,P.stone2,X+19,Y+19,10,12);px(c,P.stone,X+20,Y+18,8,10);
@@ -182,43 +197,93 @@ function roof(c,X,Y,w,h,col,locked){const c1=locked?P.gray:col,c2=locked?P.gray2
   px(c,c2,X,Y,w,h);for(let j=0;j<h-2;j+=3){px(c,c1,X+1,Y+j+1,w-2,2);for(let i=(j%6?4:0);i<w;i+=8)px(c,c2,X+1+i,Y+j+1,1,2)}
   px(c,c3,X+1,Y+1,w-2,1);px(c,c2,X,Y+h-1,w,1)}
 function doorAt(c,X,Y,col){px(c,P.ink,X-1,Y-1,14,19);px(c,col||P.wood2,X,Y,12,18);px(c,col?shade(col,-.2):P.wood,X+1,Y+1,10,16);px(c,P.yellow,X+8,Y+9,2,2);px(c,P.stone2,X-3,Y+17,18,2)}
-function drawBuilding(c,o,b,locked){const X=o.x*T,Y=o.y*T,w=BW*T,h=BH*T,col=b.c;
-  px(c,'rgba(0,0,0,.18)',X+2,Y+h-3,w,5);
-  const st=o.style;
-  if(st==='museum'){/* 博物館：石牆、柱子、三角山牆 */
-    wallBase(c,X+2,Y+22,w-4,h-22,P.stone3,P.stone2);for(const i of[6,22,52,68])px(c,P.stone2,X+i,Y+24,4,h-26),px(c,P.white,X+i,Y+24,2,h-26);
-    px(c,P.stone2,X,Y+h-4,w,4);px(c,P.stone,X,Y+h-4,w,2);
-    const c1=locked?P.gray:col,c2=locked?P.gray2:shade(col,-.3);for(let j=0;j<18;j++){const hw=Math.round(40*(j+1)/18);px(c,c2,X+40-hw,Y+4+j,hw*2,1);if(j>1)px(c,c1,X+41-hw,Y+4+j,hw*2-2,1)}
-    px(c,c2,X,Y+21,w,3);px(c,locked?P.gray3:shade(col,.3),X+36,Y+12,8,6);
-    doorAt(c,X+34,Y+42,locked?P.gray2:'#6D4C2E');windowAt(c,X+12,Y+32,8,10);windowAt(c,X+60,Y+32,8,10);return}
-  if(st==='lab'){/* 實驗室：淺綠牆＋右邊玻璃溫室 */
-    wallBase(c,X+2,Y+24,50,h-24,'#E8F6E8','#C5E2C5');roof(c,X,Y+6,56,20,col,locked);
-    px(c,P.glass2,X+54,Y+20,24,h-20);for(let i=0;i<4;i++)px(c,P.glass,X+55+i*6,Y+21,5,h-23);px(c,'#E8F7FF',X+56,Y+22,2,6);
-    for(let i=0;i<5;i++)px(c,P.ink,X+54+i*6,Y+20,1,h-20);px(c,P.ink,X+54,Y+20,24,1);px(c,P.leaf,X+56,Y+h-12,20,6);px(c,P.leaf3,X+58,Y+h-14,4,3);px(c,P.leaf3,X+68,Y+h-15,4,4);
-    px(c,locked?P.gray2:'#5A5F66',X+40,Y,6,10);px(c,'#E8F6E8',X+41,Y-3,4,3);
-    doorAt(c,X+22,Y+42);windowAt(c,X+8,Y+34,9,9);windowAt(c,X+39,Y+34,9,9);
-    px(c,'#9ED8F5',X+12,Y+12,2,4);/* 小燒瓶招牌 */px(c,P.white,X+25,Y+12,6,2);px(c,P.glass,X+24,Y+14,8,6);return}
-  if(st==='work'){/* 工坊：木板牆＋煙囪＋齒輪圓窗 */
-    wallBase(c,X+2,Y+26,w-4,h-26,P.wood3,P.wood2);for(let j=Y+30;j<Y+h-2;j+=5)px(c,P.wood2,X+3,j,w-6,1);
-    px(c,locked?P.gray2:'#7A5A44',X+60,Y,8,14);px(c,'#5A5F66',X+59,Y,10,2);px(c,'#E6E6E6',X+62,Y-5,4,3);
-    roof(c,X,Y+8,w,20,col,locked);
-    const gx=X+40,gy=Y+15;px(c,P.ink,gx-6,gy-6,12,12);px(c,P.yellow,gx-5,gy-5,10,10);px(c,P.ink,gx-2,gy-2,4,4);for(const[a,b]of[[-7,-1],[5,-1],[-1,-7],[-1,5]])px(c,P.ink,gx+a,gy+b,2,2);
-    doorAt(c,X+34,Y+42);windowAt(c,X+10,Y+35,11,9);windowAt(c,X+59,Y+35,11,9);return}
-  if(st==='cottage'){/* 小屋：白牆、圓頂窗、花箱 */
-    wallBase(c,X+4,Y+24,w-8,h-24,P.white,'#DADFE6');roof(c,X+1,Y+4,w-2,22,col,locked);
-    for(const wx of[X+12,X+56]){px(c,P.ink,wx-1,Y+32,14,13);px(c,P.glass,wx,Y+33,12,11);px(c,P.ink,wx+6,Y+33,1,11);px(c,'#E8F7FF',wx+1,Y+34,3,1);px(c,P.wood2,wx-2,Y+45,16,3);px(c,P.pink,wx,Y+43,3,2);px(c,P.red,wx+5,Y+43,3,2);px(c,P.yellow,wx+10,Y+43,3,2)}
-    doorAt(c,X+34,Y+42,locked?P.gray2:'#6A4FB0');px(c,P.white,X+37,Y+12,6,6);px(c,P.ink,X+39,Y+13,2,4);return}
-  /* 書屋：暖色牆、條紋遮雨棚、書本招牌 */
-  wallBase(c,X+2,Y+24,w-4,h-24,P.wall,P.wall2);roof(c,X,Y+4,w,22,col,locked);
-  const a1=locked?P.gray:col;for(let i=0;i<w-8;i+=6){px(c,i%12?P.white:a1,X+4+i,Y+28,6,5)}px(c,shade(a1,-.25),X+4,Y+33,w-8,1);
-  windowAt(c,X+10,Y+36,12,9);windowAt(c,X+58,Y+36,12,9);doorAt(c,X+34,Y+42);
-  px(c,P.white,X+33,Y+10,14,10);px(c,P.ink,X+39,Y+10,2,10);for(let j=0;j<3;j++){px(c,P.gray2,X+34,Y+12+j*3,4,1);px(c,P.gray2,X+42,Y+12+j*3,4,1)}}
-function drawArena(c,o,locked){const X=o.x*T,Y=o.y*T,w=BW*T,h=BH*T;px(c,'rgba(0,0,0,.18)',X+2,Y+h-3,w,5);
-  px(c,P.stone2,X+2,Y+10,w-4,h-10);px(c,P.stone,X+4,Y+12,w-8,h-14);for(let i=0;i<w-8;i+=10)px(c,P.stone2,X+8+i,Y+16,2,h-22);
-  for(let i=0;i<w-4;i+=8)px(c,P.stone2,X+2+i,Y+6,6,5);px(c,P.stone3,X+4,Y+12,w-8,2);
-  px(c,P.ink,X+28,Y+36,24,h-36);px(c,'#3B2A1E',X+29,Y+37,22,h-37);px(c,P.stone2,X+26,Y+34,28,3);
-  for(const fx of[X+8,X+70]){px(c,P.wood2,fx,Y-6,2,14);px(c,locked?P.gray:'#E74C3C',fx+2,Y-6,8,5);px(c,locked?P.gray2:'#C0392B',fx+2,Y-2,6,2)}
-  const sx=X+40,sy=Y+22;px(c,P.ink,sx-1,sy-7,2,12);px(c,P.ink,sx-5,sy-3,10,2);px(c,P.ink,sx-7,sy-7,2,12);px(c,P.ink,sx-11,sy-3,10,2)}
+/* 五科館（老師 12/21：照 Gemini 立體館的特色重畫成像素風）；位置、大小、門口不變，上鎖時整棟變灰 */
+function drawBuilding(c,o,b,locked){const X=o.x*T,Y=o.y*T,col=b.c,st=o.k==='arena'?'arena':o.style;
+  const R=(k,x,y,w,h)=>px(c,locked&&k[0]==='#'?gray(k):k,X+x,Y+y,w,h);
+  const disc=(cx,cy,r,k)=>{for(let j=-r;j<=r;j++){const hw=Math.floor(Math.sqrt(r*r-j*j)+.35);R(k,cx-hw,cy+j,hw*2+1,1)}};
+  const win=(x,y,w,h)=>{R(P.ink,x-1,y-1,w+2,h+2);R(P.glass2,x,y,w,h);R(P.glass,x,y,w-1,h-1);R('#E8F7FF',x+1,y+1,2,1)};
+  const ins=(j,r)=>j<r?Math.round(r-Math.sqrt(Math.max(0,r*r-(r-j-.5)*(r-j-.5)))):0;
+  const arch=(x,y,w,h,fill,fr)=>{const r=w/2;for(let j=-1;j<=h;j++){const i=ins(Math.max(0,j),r);R(fr,x+i-1,y+j,w-2*i+2,1)}for(let j=0;j<h;j++){const i=ins(j,r);R(fill,x+i,y+j,w-2*i,1)}};
+  const gear=(cx,cy,r,k,k2)=>{for(let a=0;a<8;a++){const t=a*Math.PI/4;R(k2,cx+Math.round(Math.cos(t)*(r+1))-1,cy+Math.round(Math.sin(t)*(r+1))-1,3,3)}disc(cx,cy,r,k2);disc(cx,cy,r-1,k);disc(cx,cy,Math.max(1,r>>2),k2)};
+  /* 中式屋頂：往外翹的屋簷＋瓦片直紋 */
+  const cnRoof=(top,rows,h0,h1,k,noRidge)=>{const k2=shade(k,-.3),k3=shade(k,.22);for(let j=0;j<rows;j++){const t=j/(rows-1),hw=Math.round(h0+(h1-h0)*t*t),y=top+j;R(k2,40-hw,y,hw*2,1);R(j%3===2?k2:k,41-hw,y,hw*2-2,1);if(j%3!==2)for(let x=41-hw;x<39+hw;x++)if((x+100)%5===0)R(k2,x,y,1,1)}
+    const b=top+rows;R(k2,40-h1-3,b-5,3,4);R(k3,40-h1-4,b-7,2,2);R(k2,40+h1,b-5,3,4);R(k3,40+h1+2,b-7,2,2);px(c,'rgba(0,0,0,.2)',X+40-h1+6,Y+b,h1*2-12,2);
+    if(noRidge)return;const kd=shade(k,-.45);R(kd,40-h0+2,top-3,h0*2-4,3);R(k3,41-h0+2,top-3,h0*2-6,1);R(kd,40-h0-2,top-6,4,4);R(kd,40+h0-2,top-6,4,4)};
+  /* 西式斜屋頂：魚鱗瓦 */
+  const shingle=(top,rows,h0,h1,k,cx)=>{const k2=shade(k,-.28),k3=shade(k,.25);cx=cx||40;for(let j=0;j<rows;j++){const hw=Math.round(h0+(h1-h0)*j/(rows-1)),y=top+j;R(k2,cx-hw,y,hw*2,1);R(k,cx-hw+1,y,hw*2-2,1);if(j%3===2)for(let x=cx-hw+1+((j/3|0)%2)*2;x<cx+hw-2;x+=4)R(k2,x,y,2,1)}R(k3,cx-h0+1,top,h0*2-2,1);R(k2,cx-h1,top+rows-1,h1*2,1)};
+  px(c,'rgba(0,0,0,.18)',X+2,Y+61,80,5);
+  if(st==='book'){/* 國語書屋：中式紅瓦、紅柱、書架窗、紅燈籠、竹子 */
+    for(const[bx,tp]of[[-12,18],[-9,8],[-5,14]]){R('#3F8F3A',bx,tp,2,60-tp);for(let j=tp+6;j<60;j+=7)R('#2E6B2A',bx,j,2,1);R('#5DB04F',bx-3,tp+2,3,1);R('#5DB04F',bx+2,tp+6,4,1);R('#5DB04F',bx-4,tp+12,4,1)}
+    R(P.stone2,0,54,80,8);R(P.stone,1,54,78,4);R(P.stone3,1,54,78,1);R(P.stone2,30,58,20,4);R(P.stone3,31,58,18,1);
+    R(P.wall2,6,28,68,26);R(P.wall,7,28,66,25);for(const x of[6,23,54,71]){R('#8E2F25',x,28,3,26);R('#B8473A',x,28,1,26)}
+    const cs=['#E2574C','#4A90D9','#F2C14E','#5DB04F','#B388FF','#F48FB1'];
+    for(const sx of[9,57]){R(P.wood2,sx-1,32,16,16);R('#5A3A22',sx,33,14,14);for(let r=0;r<2;r++){for(let i=0;i<7;i++){const s=i%3===1?1:0;R(cs[(i+r*3)%6],sx+i*2,33+r*7+1+s,2,6-s)}R(P.wood2,sx,33+r*7+6,14,1)}}
+    R(P.ink,33,37,14,18);R('#9A5A34',34,38,12,17);for(let j=40;j<54;j+=3)R('#7A4426',35,j,10,1);R(P.ink,40,38,1,17);R(P.yellow,38,46,1,2);R(P.yellow,42,46,1,2);
+    R('#5A2A20',28,28,24,8);R('#7A3A28',29,29,22,6);R(P.white,33,30,6,4);R(P.white,41,30,6,4);R(P.gray2,39,30,2,4);R(P.gray2,34,31,4,1);R(P.gray2,42,31,4,1);
+    cnRoof(5,23,30,46,col);R(P.yellow,38,-3,4,4);R('#FFE58A',38,-3,2,1);
+    for(const lx of[-3,80]){R(P.ink,lx+2,28,1,3);R('#B8860B',lx,31,5,1);R('#E53935',lx-1,32,7,7);R('#FF8A80',lx,33,2,4);R('#B8860B',lx,39,5,1);R('#F2C14E',lx+2,40,1,3)}
+    return}
+  if(st==='work'){/* 數學工坊：屋頂大齒輪、幾何形狀的窗、加減乘除招牌、彩色地磚 */
+    R('#8A5530',63,-4,8,18);R('#5A3A22',62,-5,10,2);R('#EEEEEE',65,-10,4,3);R('#F7F7F7',68,-15,3,3);
+    R('#E9D6B4',4,28,72,30);R('#FFF4DE',5,28,70,29);R('#E0913A',4,28,72,2);for(const x of[4,24,55,74])R('#E0913A',x,28,2,30);R('#C77A2A',4,56,72,2);
+    for(let j=0;j<13;j++){const w=2*Math.floor(j*.55)+2;R(P.ink,14-w/2,33+j,w,1)}R(P.ink,7,45,14,1);for(let j=3;j<12;j++){const w=2*Math.floor(j*.55)-2;if(w>0)R(j<7?P.glass:P.glass2,14-w/2,33+j,w,1)}
+    disc(65,40,6,P.ink);disc(65,40,5,P.glass2);disc(64,39,3,P.glass);R(P.ink,60,40,11,1);R(P.ink,65,35,1,11);
+    R(P.ink,33,40,14,18);R(col,34,41,12,17);R(shade(col,.3),35,42,10,6);R(shade(col,.3),35,50,10,6);R(P.yellow,43,49,2,2);
+    R('#5A3A22',29,30,22,8);R('#FFF4DE',30,31,20,6);R('#E2574C',32,33,3,1);R('#E2574C',33,32,1,3);R('#4A90D9',37,33,3,1);
+    R('#2F8240',41,32,1,1);R('#2F8240',43,32,1,1);R('#2F8240',42,33,1,1);R('#2F8240',41,34,1,1);R('#2F8240',43,34,1,1);R('#B8860B',45,33,3,1);R('#B8860B',46,32,1,1);R('#B8860B',46,34,1,1);
+    const ts=['#E2574C','#F2C14E','#5DB04F','#4A90D9'];for(let i=0;i<6;i++){R(ts[i%4],6+i*4,58,3,3);R(ts[(i+2)%4],51+i*4,58,3,3)}
+    shingle(12,17,32,40,col);
+    const k2=shade(col,-.35);for(let y=-6;y<29;y++){const hw=Math.round((y+8)*.62);R(k2,40-hw-2,y,hw*2+4,1);if(y>=-3)R('#FFF4DE',40-hw+1,y,hw*2-2,1)}
+    gear(40,13,7,'#F2C14E','#B8860B');R('#FFE58A',36,9,2,1);gear(57,5,4,'#E0913A','#A35F1E');
+    for(let i=0;i<3;i++)R(['#E2574C','#5DB04F','#4A90D9'][i],33+i*6,24,4,4);
+    return}
+  if(st==='cottage'){/* 英語小屋：倫敦風，大鐘塔、ABC 字母積木招牌、紅色電話亭 */
+    const sd='#C9A86A',sd2='#A88848',sd3='#E6CD95';
+    R(sd2,63,-2,12,62);R(sd,64,-2,10,62);R(sd3,64,-2,1,62);for(let y=22;y<60;y+=6)R(sd2,64,y,10,1);for(let y=24;y<58;y+=12)R(P.ink,68,y,2,4);
+    R(sd2,61,2,16,18);R(sd3,62,3,14,16);disc(69,11,5,'#B8860B');disc(69,11,4,P.white);R(P.ink,69,8,1,4);R(P.ink,69,11,3,1);for(const[a,z]of[[69,7],[73,11],[69,15],[65,11]])R(P.gray2,a,z,1,1);
+    R(sd2,62,-5,14,7);for(const x of[64,68,72])R(P.ink,x,-4,2,5);for(let j=0;j<14;j++){const hw=Math.round(7*(13-j)/13);R(j%3?col:shade(col,-.3),69-hw,-6-j,hw*2+1,1)}R(P.yellow,69,-22,1,3);
+    R('#DADFE6',4,30,58,28);R('#FFF8EC',5,30,56,27);R(shade(col,-.2),4,30,58,2);R('#C8B89A',4,55,58,3);
+    win(10,36,9,10);R(col,7,36,3,10);R(col,19,36,3,10);win(50,36,8,10);R(col,47,36,3,10);R(col,58,36,3,10);
+    arch(34,40,12,18,col,P.ink);R(shade(col,.3),36,47,3,8);R(P.yellow,43,50,2,2);R(P.stone2,32,57,16,2);
+    const F={A:['.###.','#...#','#####','#...#','#...#'],B:['####.','#...#','####.','#...#','####.'],C:['.####','#....','#....','#....','.####']};
+    [['A','#E2574C'],['B','#4A90D9'],['C','#5DB04F']].forEach(([ch,k],i)=>{const bx=29+i*8;R(shade(k,-.3),bx,30,7,8);R(k,bx,30,7,7);F[ch].forEach((row,r)=>{for(let q=0;q<5;q++)if(row[q]==='#')R(P.white,bx+1+q,31+r,1,1)})});
+    shingle(10,20,22,31,col,33);for(const dx of[16,42]){R(P.wall2,dx,13,9,8);win(dx+2,15,5,5);for(let j=0;j<5;j++)R(shade(col,-.3),dx+4-j,8+j,j*2+1,1)}
+    R('#B71C1C',-12,30,13,30);R('#E53935',-11,32,11,27);R('#B71C1C',-13,29,15,3);R('#B71C1C',-10,27,9,2);R(P.white,-10,33,9,2);for(let r=0;r<4;r++)for(let k=0;k<2;k++)R(P.glass,-10+k*5,37+r*5,4,4);
+    return}
+  if(st==='museum'){/* 社會博物館：古城樓，紅磚城牆、拱門、兩層金色琉璃屋頂、大砲 */
+    const bk='#C2674A',bk2='#A3523A',pl='#8E2F25',lt='#8A5530';
+    for(const[cx,s]of[[-14,-1],[82,1]]){R('#6D4C2E',cx,53,12,4);disc(cx+3,58,2,P.ink);disc(cx+9,58,2,P.ink);R('#3A3F44',cx+1,47,11,6);R('#5A6168',cx+2,48,9,1);R('#2A2E32',s<0?cx-1:cx+11,46,2,8)}
+    R(bk2,0,34,80,26);R(bk,1,36,78,23);for(let y=38;y<59;y+=3){R(bk2,1,y,78,1);for(let x=1+((y/3|0)%2?0:3);x<79;x+=6)R(bk2,x,y-2,1,2)}
+    for(let x=0;x<80;x+=8){R(P.stone2,x,31,5,4);R(P.stone3,x,31,5,1)}R(P.stone2,0,34,80,2);
+    arch(32,42,16,18,'#3A2B20',P.stone3);R(P.stone3,35,37,10,3);R(P.ink,37,38,6,1);
+    R(pl,22,6,3,12);R(pl,55,6,3,12);R(lt,25,7,30,10);for(let x=27;x<54;x+=4)R('#F2D7A8',x,8,3,8);R(pl,32,8,16,6);R(P.yellow,33,9,14,4);R('#FFE58A',34,10,4,1);
+    cnRoof(-6,12,18,30,col);
+    for(const x of[10,24,53,67]){R(pl,x,24,3,11);R('#B8473A',x,24,1,11)}R(lt,13,25,11,9);R(lt,27,25,26,9);R(lt,56,25,11,9);for(let x=14;x<66;x+=3)if(x<24||x>26&&x<53||x>56)R('#F2D7A8',x,26,2,7);
+    cnRoof(17,9,32,44,col,1);
+    return}
+  if(st==='arena'){/* 雙人決鬥場：圓形競技場，兩層拱門、紅藍隊旗、交叉雙劍盾牌、火把 */
+    const s1='#D9C7A6',s2='#B8A27E',s3='#ECE0C8',dk='#4A3A2E';
+    for(let x=0;x<80;x++){const t=Math.round(8*((x-39.5)/40)**2),y0=12+t;R(s2,x,y0,1,60-y0);R(x%7?s1:s2,x,y0+1,1,59-y0-1);R(s3,x,y0,1,1)}
+    for(let x=1;x<79;x+=5){const t=Math.round(8*((x+1-39.5)/40)**2);R(s2,x,10+t,3,2)}
+    R(s2,0,34,80,2);R(s3,0,34,80,1);R(s2,0,57,80,3);
+    for(let i=0;i<8;i++){const x=3+i*10;if(x>30&&x<46)continue;const t=Math.round(8*((x+3-39.5)/40)**2);arch(x,20+t,6,10,dk,s2);arch(x,40,6,13,dk,s2);if(i%2===0)R(i<4?'#E53935':'#2C79C9',x+1,40,4,7)}
+    arch(32,40,16,20,'#2A1E16',s2);
+    R(P.ink,33,17,14,15);R('#E53935',34,18,6,13);R('#2C79C9',40,18,6,13);for(let j=0;j<4;j++){R('#E53935',35+j,31+j,6-2*j>0?6-2*j:1,1)}
+    for(let i=0;i<9;i++){R(P.white,36+i,20+i,1,1);R(P.white,44-i,20+i,1,1)}R(P.yellow,35,28,2,2);R(P.yellow,43,28,2,2);
+    for(const tx of[26,52]){R(P.wood2,tx,46,2,10);R('#FF9800',tx-1,41,4,5);R(P.yellow,tx,42,2,3);R('#FFF3C4',tx,43,1,1)}
+    for(const[fx,k]of[[6,'#E53935'],[72,'#2C79C9']]){R(P.wood2,fx,-6,2,22);R(k,fx+2,-6,9,5);R(shade(k,-.25),fx+2,-2,7,2)}
+    return}
+  /* 自然實驗室：玻璃圓頂溫室、太陽能板、向日葵、燒瓶風向標 */
+  const fr=shade(col,-.15);
+  R('#C5E2C5',60,34,18,26);R('#E8F6E8',61,34,16,25);win(65,40,7,7);R(fr,58,30,22,5);R('#1F3A5F',60,24,18,7);R('#2E5A8A',61,25,16,5);for(let x=61;x<77;x+=4)R('#1F3A5F',x,25,1,5);R('#9ED8F5',62,25,2,1);R(P.gray2,62,31,1,3);R(P.gray2,75,31,1,3);
+  R(P.glass2,5,31,54,26);R(P.glass,6,32,52,24);R(P.leaf,6,42,10,14);R(P.leaf3,8,40,5,4);R(P.leaf,48,44,10,12);R(P.leaf3,50,42,5,4);R('#E2574C',10,44,2,2);R(P.yellow,52,46,2,2);
+  for(let x=4;x<=58;x+=9)R(fr,x,30,2,28);R(fr,4,30,56,1);R(fr,4,43,56,1);R(P.stone2,3,56,58,4);R(P.stone,4,56,56,2);
+  for(let j=0;j<=26;j++){const hw=Math.round(Math.sqrt(26*26-j*j)),y=30-j;R(fr,32-hw,y,hw*2+1,1);if(hw>1)R(j%4<2?P.glass:P.glass2,33-hw,y,hw*2-1,1);if(j===9||j===18)R(fr,32-hw,y,hw*2+1,1);else for(const k of[-18,-9,0,9,18])if(Math.abs(k)<hw)R(fr,32+k,y,1,1)}
+  R('#E8F7FF',18,14,3,1);R('#E8F7FF',16,17,2,2);R(P.leaf,7,24,2,4);R(P.leaf3,10,19,2,2);R(P.leaf,54,22,3,3);R(P.leaf3,57,27,2,2);
+  R(fr,32,0,1,4);R(P.white,31,-9,3,3);R(fr,29,-6,7,1);R(P.glass,29,-5,7,6);R('#7CD992',30,-2,5,3);R(P.white,33,-13,1,1);R(P.white,30,-16,2,2);
+  R(fr,33,41,14,17);R('#BFE8F8',34,42,12,16);R(fr,40,42,1,16);R(P.yellow,38,50,1,2);R(P.yellow,42,50,1,2);
+  for(const[sx,sy]of[[-9,42],[-3,47],[2,40]]){R(P.leaf2,sx+2,sy+4,1,60-sy-4);R(P.leaf,sx+3,sy+10,3,2);disc(sx+2,sy+1,3,'#F2C14E');disc(sx+2,sy+1,1,'#7A4E1E')}}
+function drawArena(c,o,locked){drawBuilding(c,o,{c:'#C0392B'},locked)}
 
 function drawObj(c,o,locks,t){
   if(o.k==='bld')drawBuilding(c,o,SUBJ[o.i],locks&&locks[o.i]);else if(o.k==='arena')drawArena(c,o,locks&&locks.duel);

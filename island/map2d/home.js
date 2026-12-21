@@ -4,14 +4,14 @@
      inv 背包{'d:tree':2,'p:cat':1,'f:gold':1}, pl 擺放[[裝飾,x,y]], pet 跟班, fr 名牌框, roof 顏色}
    - 公開給同學看的 home/{sid}＝{v,lv,pl,pet,fr,roof,at}（只有小島外觀，沒有貝殼數和作答紀錄）
    - 老師設定 cfg/map＝{mode:'off'|'sched'|'open', from:'YYYY-MM-DD', cap 每天貝殼上限, foot 顯示同學足跡}
-   貝殼只能買小島裝飾、跟班、名牌框；和點數、學習之星、排行榜完全分開。 */
+   老師 12/21：不用貝殼了，小島的裝飾、跟班、名牌框都免費（sh 裡舊的 e/s 貝殼數留著不用）。 */
 (function(){
 'use strict';
 const M2=window.M2=window.M2||{};
 const T=M2.T,TS=T.T;
 let api=null;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const MAX_PL=40,MAX_EACH=10,GIFT=20;
+const MAX_PL=40,MAX_EACH=10;
 const TRIAL={};
 
 /* ---------- 貝殼帳本 ---------- */
@@ -41,8 +41,6 @@ function level(sid){return T.level(api.masteredCount(sid))}
 let pT={};
 function persist(sid){if(api.isTrialSid(sid))return;clearTimeout(pT[sid]);pT[sid]=setTimeout(()=>{const o=mine(sid);
   api.saveStu(sid,1);api.save('home/'+sid,{v:1,lv:level(sid),pl:o.pl,pet:o.pet,fr:o.fr,roof:o.roof,at:Date.now()})},900)}
-function welcome(sid){if(api.isTrialSid(sid)||(api.S.db&&!api.S.stuReady))return;const o=mine(sid);if(o.g)return;
-  edit(sid,x=>{x.g=1;x.e+=GIFT});setTimeout(()=>api.toast(`🎁 送你 ${GIFT} 個貝殼！到南邊碼頭坐船，去布置你的小島`),600)}
 
 /* ---------- 視窗 ---------- */
 let H=null;
@@ -62,8 +60,16 @@ function peek(id){if(api.isTrialSid(id))return Promise.resolve(pub(id));const c=
 function pub(sid){const o=mine(sid);return {lv:level(sid),pl:o.pl,pet:o.pet,fr:o.fr,roof:o.roof}}
 
 /* ---------- 小島畫面 ---------- */
-const TABS=[['bag','🎒 背包'],['shop','🛒 裝飾'],['pet','🐾 跟班'],['fr','🏷️ 名牌框'],['col','🎨 顏色']];
-function open(sid){close();H={sid,mode:'mine',tab:'bag',sel:null,t0:performance.now()};drawModal();anim()}
+const TABS=[['bag','背包'],['shop','裝飾'],['pet','跟班'],['fr','名牌'],['col','顏色']];
+/* 商品小圖：直接用島上的像素畫（不用 emoji），畫一次存起來 */
+const ICO={};
+function ico(key){if(ICO[key])return ICO[key];const [t,k]=key.split(':'),cv=mk(32,36),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+  if(t==='d'){c.translate(8,18);T.drawDeco(c,k,0,0,null)}else if(t==='p')T.drawPet(c,k,16,30,0,1);
+  /* 裁掉透明邊，小東西（小花、蘑菇）才不會小到看不見 */
+  const d=c.getImageData(0,0,32,36).data;let x0=32,y0=36,x1=-1,y1=-1;for(let y=0;y<36;y++)for(let x=0;x<32;x++)if(d[(y*32+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  let out=cv;if(x1>=0){const w=x1-x0+3,h=y1-y0+3,s=Math.max(w,h);out=mk(s,s);out.getContext('2d').drawImage(cv,x0-1,y0-1,w,h,Math.floor((s-w)/2),s-h,w,h)}
+  return ICO[key]=`<img class="m2-px" src="${out.toDataURL()}" alt="">`}
+function open(sid){close();H={sid,mode:'mine',tab:'bag',sel:null,pv:null,t0:performance.now()};drawModal();anim()}
 function visit(id){close();const esc=api.esc,st=api.stuById(id)||{name:''};
   H={sid:id,mode:'visit',data:null};
   modal(`<div class="m2-head"><h3>⛵ ${esc(st.name)} 的小島</h3><button type="button" class="m2-x" data-act="m2Close" aria-label="關閉">✕</button></div>
@@ -74,31 +80,36 @@ function visit(id){close();const esc=api.esc,st=api.stuById(id)||{name:''};
     H.data=H.data||d;const inf=document.getElementById('m2Info');if(inf)inf.textContent=`Lv${H.data.lv}・裝飾 ${H.data.pl.length} 樣${H.data.pet?'・跟班：'+T.PETS[H.data.pet].n:''}`;anim()})}
 function drawModal(){if(!H||H.mode!=='mine')return;const sid=H.sid,esc=api.esc,o=mine(sid),b=Math.max(0,o.e-o.s);
   const had=document.querySelector('.m2-modal.m2-home');
-  const head=`<div class="m2-head"><h3>🏝️ 我的小島</h3><span class="m2-bal" aria-label="貝殼">🐚 <b>${b}</b></span><button type="button" class="m2-x" data-act="m2Close" aria-label="關閉">✕</button></div>`;
+  const head=`<div class="m2-head"><h3>🏝️ 我的小島</h3><button type="button" class="m2-x" data-act="m2Close" aria-label="關閉">✕</button></div>`;
   const tabs=`<div class="m2-tabs" role="tablist">${TABS.map(([k,n])=>`<button type="button" role="tab" aria-selected="${H.tab===k}" class="${H.tab===k?'on':''}" data-act="m2Tab" data-v="${k}">${n}</button>`).join('')}</div>`;
   const html=`${head}<div class="m2-stage"><canvas id="m2HomeCv" width="768" height="576" aria-label="我的小島，點草地放裝飾"></canvas></div>
-    <div class="m2-tip" id="m2Tip">${tipText()}</div>${tabs}<div class="m2-grid" id="m2Grid">${grid()}</div>
-    <p class="m2-foot">🐚 怎麼得到貝殼：一題第一次學會（答對兩次）＋1，那題曾經答錯過＋2；一天答滿 20 題再＋5。每天最多 ${cap()} 個。</p>`;
-  if(had){had.querySelector('.m2-box').innerHTML=html}else modal(html,'m2-home');
+    <div class="m2-tip" id="m2Tip">${tipHTML()}</div>${tabs}<div class="m2-grid" id="m2Grid">${grid()}</div>
+    <p class="m2-foot">東西都免費，挑喜歡的布置你的小島吧！</p>`;
+  if(had){had.querySelector('.m2-box').innerHTML=html}else modal(html,'m2-home m2-mine');
   const cv=document.getElementById('m2HomeCv');if(cv)cv.onpointerdown=onHomeDown}
 function cap(){const c=(api.S.mapCfg||{}).cap;return c==null||c===''||isNaN(+c)?30:Math.max(0,+c)}
 function placed(o,k){return o.pl.filter(p=>p[0]===k).length}
+function tipHTML(){if(!H.pv)return api.esc(tipText());const it=priceOf(H.pv);
+  return `<div class="m2-buy">${H.pv[0]==='f'?`<i class="m2-frs fr-${H.pv.slice(2)}">名</i>`:ico(H.pv)}<span><b>${api.esc(it.n)}</b><small>${H.pv[0]==='d'?'小島上閃閃的就是它':H.pv[0]==='p'?'牠會在小島上跟著你':'會套在你的名字外面'}</small></span><button type="button" class="m2-btn" data-act="m2PvX">不要</button><button type="button" class="m2-btn pri" data-act="m2BuyGo">${H.pv[0]==='d'?'擺上去':H.pv[0]==='p'?'帶牠回家':'換上'}</button></div>`}
 function tipText(){const o=mine(H.sid);if(H.sel){const n=(o.inv['d:'+H.sel]||0)-placed(o,H.sel);return `✋ 點草地或沙灘，把「${T.DECO[H.sel].n}」放上去（還有 ${n} 個）・再點一次「${T.DECO[H.sel].n}」就不放了`}
-  if(H.tab==='bag')return o.pl.length?'👆 點背包裡的東西再點小島擺上去・點已經擺好的東西可以收回背包':'👆 先到「裝飾」用貝殼買東西，再從背包擺到小島上';
-  if(H.tab==='shop')return '🛒 買到的裝飾會放進背包';if(H.tab==='pet')return '🐾 跟班會在地圖上跟著你走，同學也看得到';
+  if(H.tab==='bag')return o.pl.length?'👆 點背包裡的東西再點小島擺上去・點已經擺好的東西可以收回背包':'👆 先到「裝飾」挑東西，會直接擺到小島上';
+  if(H.tab==='shop')return '👆 點一個，先看看擺在小島上的樣子，喜歡就擺上去';if(H.tab==='pet')return '👆 點一隻先看看，帶牠回家後會在地圖上跟著你走，同學也看得到';
   if(H.tab==='fr')return '🏷️ 名牌框會套在你頭上的名字';return '🎨 屋頂和衣服的顏色，免費換'}
 function grid(){const o=mine(H.sid),esc=api.esc,b=Math.max(0,o.e-o.s);
-  if(H.tab==='bag'){const ks=Object.keys(T.DECO).filter(k=>o.inv['d:'+k]);if(!ks.length)return '<p class="m2-empty">背包空空的，去「🛒 裝飾」買一個吧</p>';
-    return ks.map(k=>{const left=o.inv['d:'+k]-placed(o,k),d=T.DECO[k];return `<button type="button" class="m2-it ${H.sel===k?'sel':''}" data-act="m2Sel" data-v="${k}" ${left<=0&&H.sel!==k?'aria-disabled="true"':''}><span class="ic">${d.ic}</span><b>${esc(d.n)}</b><small>${left>0?'可以擺 '+left:'都擺上去了'}</small></button>`}).join('')}
-  if(H.tab==='shop')return Object.keys(T.DECO).map(k=>{const d=T.DECO[k],own=o.inv['d:'+k]||0,full=own>=MAX_EACH;return `<button type="button" class="m2-it ${b<d.p||full?'poor':''}" data-act="m2Buy" data-v="d:${k}"><span class="ic">${d.ic}</span><b>${esc(d.n)}</b><small>${full?'最多 10 個':'🐚 '+d.p}${own?'・有 '+own:''}</small></button>`}).join('');
-  if(H.tab==='pet')return Object.keys(T.PETS).map(k=>{const d=T.PETS[k],own=!!o.inv['p:'+k],on=o.pet===k;return `<button type="button" class="m2-it ${on?'sel':''} ${!own&&b<d.p?'poor':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="p:${k}"><span class="ic">${d.ic}</span><b>${esc(d.n)}</b><small>${on?'正在跟著你':own?'帶牠出門':'🐚 '+d.p}</small></button>`}).join('');
-  if(H.tab==='fr')return Object.keys(T.FRAMES).map(k=>{const d=T.FRAMES[k],own=!!o.inv['f:'+k],on=o.fr===k;return `<button type="button" class="m2-it ${on?'sel':''} ${!own&&b<d.p?'poor':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="f:${k}"><span class="ic"><i class="m2-frs fr-${k}">名</i></span><b>${esc(d.n)}</b><small>${on?'正在用':own?'換上':'🐚 '+d.p}</small></button>`}).join('');
+  if(H.tab==='bag'){const ks=Object.keys(T.DECO).filter(k=>o.inv['d:'+k]);if(!ks.length)return '<p class="m2-empty">背包空空的，去「裝飾」挑一個吧</p>';
+    return ks.map(k=>{const left=o.inv['d:'+k]-placed(o,k),d=T.DECO[k];return `<button type="button" class="m2-it ${H.sel===k?'sel':''}" data-act="m2Sel" data-v="${k}" ${left<=0&&H.sel!==k?'aria-disabled="true"':''}><span class="ic">${ico('d:'+k)}</span><b>${esc(d.n)}</b><small>${left>0?'可以擺 '+left:'都擺上去了'}</small></button>`}).join('')}
+  if(H.tab==='shop')return Object.keys(T.DECO).map(k=>{const d=T.DECO[k],own=o.inv['d:'+k]||0,full=own>=MAX_EACH;return `<button type="button" class="m2-it ${H.pv==='d:'+k?'sel':''} ${full?'poor':''}" data-act="m2Buy" data-v="d:${k}"><span class="ic">${ico('d:'+k)}</span><b>${esc(d.n)}</b><small>${full?'最多 10 個':own?'有 '+own+' 個':'免費'}</small></button>`}).join('');
+  if(H.tab==='pet')return Object.keys(T.PETS).map(k=>{const d=T.PETS[k],own=!!o.inv['p:'+k],on=o.pet===k;return `<button type="button" class="m2-it ${on||H.pv==='p:'+k?'sel':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="p:${k}"><span class="ic">${ico('p:'+k)}</span><b>${esc(d.n)}</b><small>${on?'正在跟著你':own?'帶牠出門':'免費'}</small></button>`}).join('');
+  if(H.tab==='fr')return Object.keys(T.FRAMES).map(k=>{const d=T.FRAMES[k],own=!!o.inv['f:'+k],on=o.fr===k;return `<button type="button" class="m2-it ${on||H.pv==='f:'+k?'sel':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="f:${k}"><span class="ic"><i class="m2-frs fr-${k}">名</i></span><b>${esc(d.n)}</b><small>${on?'正在用':own?'換上':'免費'}</small></button>`}).join('');
   return T.ROOFS.map((c,i)=>`<button type="button" class="m2-it ${o.roof===i?'sel':''}" data-act="m2Col" data-v="${i}" aria-label="顏色 ${i+1}"><span class="ic"><i class="m2-sw" style="background:${c}"></i></span><small>${o.roof===i?'正在用':'免費'}</small></button>`).join('')}
 function refresh(){if(!H||H.mode!=='mine')return;const g=document.getElementById('m2Grid'),t=document.getElementById('m2Tip'),b=document.querySelector('.m2-home .m2-bal b');
-  if(g)g.innerHTML=grid();if(t)t.textContent=tipText();if(b)b.textContent=bal(H.sid);
+  if(g)g.innerHTML=grid();if(t)t.innerHTML=tipHTML();if(b)b.textContent=bal(H.sid);
   document.querySelectorAll('.m2-home .m2-tabs button').forEach(x=>{const on=x.dataset.v===H.tab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
   if(M2.map)M2.map.refresh()}
-function homeData(){if(!H)return null;if(H.mode==='visit')return H.data;const o=mine(H.sid);return {pl:o.pl,pet:o.pet,roof:o.roof}}
+function pvCell(pl){const occ={};pl.forEach(p=>occ[p[1]+','+p[2]]=1);const cx=HL.door.x+2,cy=HL.door.y+1;
+  for(let r=0;r<12;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const x=cx+i,y=cy+j;if(T.homeCellOK(HL,x,y)&&!occ[x+','+y])return [x,y]}return null}
+function homeData(){if(!H)return null;if(H.mode==='visit')return H.data;const o=mine(H.sid),d={pl:o.pl,pet:o.pet,roof:o.roof};
+  if(H.pv){const [t,k]=H.pv.split(':');if(t==='p')d.pet=k;if(t==='d'){const c=pvCell(o.pl);if(c){d.pl=o.pl.concat([[k,c[0],c[1]]]);d.pvAt=c}}}return d}
 function anim(){if(!H)return;if(H.raf)cancelAnimationFrame(H.raf);
   const off=mk(T.HW*TS,T.HH*TS+16);
   const fr=t=>{if(!H)return;const cv=document.getElementById('m2HomeCv');if(!cv){H.raf=0;return}const d=homeData();
@@ -109,6 +120,7 @@ function anim(){if(!H)return;if(H.raf)cancelAnimationFrame(H.raf);
       T.renderHome(HL,mk,roof,d.pl,t,off,ex);
       if(H.mode==='mine'&&H.sel){const c=off.getContext('2d');c.setTransform(1,0,0,1,0,16);const occ={};d.pl.forEach(p=>occ[p[1]+','+p[2]]=1);const a=.25+.15*Math.sin(t/250);
         c.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`;for(let y=0;y<T.HH;y++)for(let x=0;x<T.HW;x++)if(T.homeCellOK(HL,x,y)&&!occ[x+','+y]){c.fillRect(x*TS+1,y*TS+1,TS-2,1);c.fillRect(x*TS+1,y*TS+TS-2,TS-2,1);c.fillRect(x*TS+1,y*TS+1,1,TS-2);c.fillRect(x*TS+TS-2,y*TS+1,1,TS-2)}}
+      if(d.pvAt){const c=off.getContext('2d');c.setTransform(1,0,0,1,0,16);const a=.5+.4*Math.sin(t/180);c.strokeStyle=`rgba(255,213,74,${a.toFixed(2)})`;c.lineWidth=2;c.strokeRect(d.pvAt[0]*TS+1,d.pvAt[1]*TS+1,TS-2,TS-2)}
       const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(off,0,0,cv.width,cv.height)}
     H.raf=requestAnimationFrame(fr)};
   H.raf=requestAnimationFrame(fr)}
@@ -125,16 +137,19 @@ function priceOf(key){const [t,k]=key.split(':');return t==='d'?T.DECO[k]:t==='p
 const HA={
   m2Close:()=>close(),
   m2Home:()=>{const sid=api.S.view&&api.S.view.sid;if(sid)open(sid)},
-  m2Tab:e=>{if(!H)return;H.tab=e.dataset.v;if(H.tab!=='bag')H.sel=null;refresh()},
+  m2Tab:e=>{if(!H)return;H.tab=e.dataset.v;H.pv=null;if(H.tab!=='bag')H.sel=null;refresh()},
   m2Sel:e=>{if(!H)return;const k=e.dataset.v,o=mine(H.sid);if(H.sel===k){H.sel=null}else{if((o.inv['d:'+k]||0)-placed(o,k)<=0)return api.toast('這個都擺上去了，點小島上的它可以收回來');H.sel=k}refresh()},
-  m2Buy:e=>{if(!H)return;const key=e.dataset.v;if(!validItem(key))return;const it=priceOf(key),o=mine(H.sid),b=Math.max(0,o.e-o.s);const [t,k]=key.split(':');
-    if(t==='d'&&(o.inv[key]||0)>=MAX_EACH)return api.toast('這個最多買 10 個');
+  m2Buy:e=>{if(!H)return;const key=e.dataset.v;if(!validItem(key))return;const o=mine(H.sid);
+    if(key[0]==='d'&&(o.inv[key]||0)>=MAX_EACH)return api.toast('這個最多 10 個');
+    if(key[0]!=='d'&&o.inv[key])return;H.pv=H.pv===key?null:key;refresh()},
+  m2PvX:()=>{if(!H)return;H.pv=null;refresh()},
+  m2BuyGo:()=>{if(!H||!H.pv)return;const key=H.pv;if(!validItem(key))return;const it=priceOf(key),o=mine(H.sid);const [t,k]=key.split(':');
+    if(t==='d'&&(o.inv[key]||0)>=MAX_EACH)return api.toast('這個最多 10 個');
     if(t!=='d'&&o.inv[key])return;
-    if(b<it.p)return api.toast(`還差 ${it.p-b} 個貝殼。多練習、學會新題目就會得到`);
-    if(!confirm(`用 ${it.p} 個貝殼買「${it.n}」嗎？`))return;
-    if(!edit(H.sid,z=>{if(z.e-z.s<it.p)return;z.s+=it.p;z.inv[key]=(z.inv[key]||0)+1;if(t==='p')z.pet=k;if(t==='f')z.fr=k}))return;
+    const at=t==='d'?pvCell(o.pl):null;H.pv=null;
+    if(!edit(H.sid,z=>{z.inv[key]=(z.inv[key]||0)+1;if(t==='p')z.pet=k;if(t==='f')z.fr=k}))return;
     api.SFX&&api.SFX.tap&&api.SFX.tap();
-    if(t==='d'){H.tab='bag';H.sel=k;api.toast(`買到「${it.n}」了！點小島上的草地擺上去`)}else api.toast(t==='p'?`${it.n}開始跟著你了`:`換上${it.n}了`);refresh()},
+    if(t==='d'){const ok=at&&mine(H.sid).pl.length<MAX_PL&&edit(H.sid,z=>{z.pl.push([k,at[0],at[1]])});if(ok)api.toast(`「${it.n}」擺上去了！點它可以收回背包`);else{H.tab='bag';H.sel=k;api.toast(`「${it.n}」放進背包了！點小島上的草地擺上去`)}}else api.toast(t==='p'?`${it.n}開始跟著你了`:`換上${it.n}了`);refresh()},
   m2Use:e=>{if(!H)return;const [t,k]=e.dataset.v.split(':');const o=mine(H.sid);if(!o.inv[t+':'+k])return;
     edit(H.sid,z=>{if(t==='p')z.pet=z.pet===k?'':k;if(t==='f')z.fr=z.fr===k?'':k});refresh()},
   m2Col:e=>{if(!H)return;const i=+e.dataset.v;if(!(i>=0&&i<T.ROOFS.length))return;edit(H.sid,z=>{z.roof=i});refresh()}};
@@ -151,18 +166,16 @@ function tView(){const esc=api.esc,d=tDraft(),c=mcfg(),S=api.S;
    <p class="small muted">12/26 10:00 起學生進島預設是「省電 2D」；新地圖要在這裡打開才會變成預設。學生可以在「我的島」選單換成省電 2D 或 3D。老師試玩一律看得到新地圖。${full?'':'（完整版島嶼 12/26 10:00 才對學生開放，在那之前就算打開，學生也還看不到）'}</p>
    <div class="row">${[['off','先不開放'],['sched','從某天開始'],['open','現在就開放']].map(([k,n])=>`<button class="btn ${d.mode===k?'':'ghost'} sm" data-act="m2TMode" data-v="${k}">${n}</button>`).join('')}</div>
    ${d.mode==='sched'?`<div class="row"><label>從 <input type="date" data-m2t="from" value="${esc(d.from)}"></label><span class="small muted">那天 00:00 起打開</span></div>`:''}
-   <div class="row"><label>每天最多得到 <input type="number" min="0" max="200" step="1" data-m2t="cap" value="${d.cap}" style="width:5.5em"> 個貝殼</label></div>
    <div class="row"><button class="btn sm ${d.foot?'':'ghost'}" data-act="m2TFoot">${d.foot?'✅':'⬜'} 地圖上顯示今天來過的同學（名字＋練哪一科）</button></div>
    <div class="row"><button class="btn" data-act="m2TSave" ${dirty?'':'disabled'}>💾 存設定</button>${dirty?'<button class="btn ghost sm" data-act="m2TReset">取消修改</button>':''}${d.mode==='sched'&&!d.from?'<span class="small" style="color:var(--bad)">請選開始日期</span>':''}</div></div>`;
   const rows=api.kids().map(st=>{const d=S.stu[st.id],o=norm(d&&d.sh),b=Math.max(0,o.e-o.s),today=o.t.k===api.ymd()?o.t.n:0;
-    return `<tr><td><b>${esc(st.name)}</b> <span class="small muted">${esc(st.school||'')}</span></td><td>🐚 ${b}</td><td>${today}</td><td>Lv${T.level(api.masteredCount(st.id))}</td><td>${o.pl.length}${o.pet?'・'+T.PETS[o.pet].ic:''}</td>
-      <td><button class="btn ghost sm" data-act="m2TGive" data-id="${esc(st.id)}">＋10 🐚</button> <button class="btn ghost sm" data-act="m2TClear" data-id="${esc(st.id)}" ${o.pl.length?'':'disabled'}>清空小島</button></td></tr>`}).join('');
+    return `<tr><td><b>${esc(st.name)}</b> <span class="small muted">${esc(st.school||'')}</span></td><td>Lv${T.level(api.masteredCount(st.id))}</td><td>${o.pl.length}${o.pet?'・'+T.PETS[o.pet].ic:''}</td>
+      <td><button class="btn ghost sm" data-act="m2TClear" data-id="${esc(st.id)}" ${o.pl.length?'':'disabled'}>清空小島</button></td></tr>`}).join('');
   const guide=`<div class="card stack" style="margin-top:14px"><h3>規則一覽</h3><ul class="small">
-   <li>🐚 一題第一次「學會」（答對兩次）＋1；那題曾經答錯過＋2（鼓勵把錯題練會）。一天答滿 20 題再＋5。每人每天有上限。</li>
-   <li>🎁 第一次進新地圖送 ${GIFT} 個貝殼。</li><li>🛒 貝殼只能買小島裝飾、跟班、名牌框；不能換點數，不影響學習之星和排行榜。</li>
-   <li>⭐ 等級 Lv1–10 看「已學會」題數（${T.LV.join('、')} 題），不能用貝殼買。</li>
+   <li>🏝️ 小島的裝飾、跟班、名牌框、顏色都免費（老師 12/21 決定不用貝殼）；每樣裝飾最多 10 個，小島最多擺 40 樣。</li>
+   <li>⭐ 等級 Lv1–10 看「已學會」題數（${T.LV.join('、')} 題）。</li>
    <li>👣 同學足跡：學生進地圖時讀一次「今天練過的人」，之後最多每 5 分鐘再讀一次，不會一直佔讀取額度。</li></ul></div>`;
-  return `${set}<h3 style="margin:18px 0 8px">學生的貝殼和小島</h3>${rows?`<div class="tbl"><table><thead><tr><th>學生</th><th>剩下</th><th>今天得到</th><th>等級</th><th>小島裝飾</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted">還沒有學生。</p>'}${guide}`}
+  return `${set}<h3 style="margin:18px 0 8px">學生的小島</h3>${rows?`<div class="tbl"><table><thead><tr><th>學生</th><th>等級</th><th>小島裝飾</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted">還沒有學生。</p>'}${guide}`}
 function tSaveStuSh(id,fn,msg){const S=api.S,d=S.stu[id];if(!d)return api.toast('還沒讀到這位學生的紀錄');const o=norm(d.sh);fn(o);d.sh=o;
   S.db.doc('stu/'+id).set({sh:o},{merge:true}).then(()=>{api.toast(msg);if(!o.pl.length)api.save('home/'+id,{v:1,lv:T.level(api.masteredCount(id)),pl:[],pet:o.pet,fr:o.fr,roof:o.roof,at:Date.now()});api.render()}).catch(()=>api.toast('沒有存成功，請再試一次'))}
 const TA={
@@ -171,8 +184,7 @@ const TA={
   m2TReset:()=>{TD=null;api.render()},
   m2TSave:()=>{const d=tDraft();if(d.mode==='sched'&&!d.from)return api.toast('請選開始日期');d.cap=Math.max(0,Math.min(200,Math.round(+d.cap||0)));
     api.S.db.doc('cfg/map').set({mode:d.mode,from:d.mode==='sched'?d.from:'',cap:d.cap,foot:!!d.foot,at:Date.now()}).then(()=>{TD=null;api.toast('新地圖設定存好了')}).catch(()=>api.toast('沒有存成功，請再試一次'))},
-  m2TGive:e=>{const id=e.dataset.id,st=api.stuById(id)||{name:''};if(!confirm(`送 ${st.name} 10 個貝殼？`))return;tSaveStuSh(id,o=>{o.e+=10},`送 ${st.name} 10 個貝殼了`)},
-  m2TClear:e=>{const id=e.dataset.id,st=api.stuById(id)||{name:''};if(!confirm(`把 ${st.name} 小島上的裝飾全部收回背包？（貝殼和買過的東西不會不見）`))return;tSaveStuSh(id,o=>{o.pl=[]},`${st.name} 的小島清空了，東西都回到背包`)}};
+  m2TClear:e=>{const id=e.dataset.id,st=api.stuById(id)||{name:''};if(!confirm(`把 ${st.name} 小島上的裝飾全部收回背包？（東西不會不見）`))return;tSaveStuSh(id,o=>{o.pl=[]},`${st.name} 的小島清空了，東西都回到背包`)}};
 document.addEventListener('input',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m2t;if(!k||!TD)return;if(k==='from')TD.from=e.target.value;if(k==='cap')TD.cap=e.target.value});
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.m2t;if(!k||!TD)return;if(k==='from'||k==='cap')api.render()});
 
@@ -211,7 +223,7 @@ const CSS=`
 .m2-load{position:absolute;inset:10px 12px 0;display:grid;place-items:center;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)}
 .m2-tip{margin:8px 14px 0;font-size:14px;font-weight:700;color:#5b6f78;min-height:1.4em}
 .m2-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none}
-.m2-tabs button{flex:none;min-height:42px;padding:0 13px;border-radius:999px;border:2px solid #EADFC6;background:#fff;font:800 14.5px system-ui,sans-serif;color:#5b4a2e}
+.m2-tabs button{flex:1 0 auto;min-height:42px;padding:0 12px;border-radius:999px;border:2px solid #EADFC6;background:#fff;font:800 14.5px system-ui,sans-serif;color:#5b4a2e}
 .m2-tabs button.on{background:#24414d;border-color:#24414d;color:#fff}
 .m2-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;padding:8px 12px 4px}
 .m2-it{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px;padding:8px 4px;border-radius:16px;border:2.5px solid #EADFC6;background:#fff;color:#24414d;font-family:inherit}
@@ -219,6 +231,18 @@ const CSS=`
 .m2-it.sel{border-color:#2C79C9;background:#EAF3FD;box-shadow:0 0 0 2px #2C79C9 inset}.m2-it.poor{opacity:.55}.m2-it[aria-disabled=true]{opacity:.5}
 .m2-sw{display:block;width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #ccc}
 .m2-frs{display:grid;place-items:center;width:34px;height:26px;border-radius:99px;background:#fff;border:3px solid #ddd;font-style:normal;font-size:13px;font-weight:900;color:#24414d}
+.m2-px{width:46px;height:46px;image-rendering:pixelated;object-fit:contain}.m2-it .ic{height:50px}.m2-grid{grid-auto-rows:max-content}.m2-it{min-height:0}
+.m2-buy{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:#FFF1C9;border:2px solid #F2D27A}
+.m2-buy .m2-px{width:40px;height:40px}.m2-buy span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.m2-buy b{font-size:16px;color:#24414d}.m2-buy small{font-size:12px;color:#7b6a3a}
+.m2-buy .m2-btn{min-height:44px;padding:0 14px;font-size:15px}.m2-buy .m2-btn[disabled]{opacity:.6}
+.m2-mine .m2-stage canvas{width:min(100%,calc((100dvh - 360px)*4/3));min-width:min(100%,260px);margin:0 auto}
+/* iPad 橫放、電腦：小島在左、商店在右，不用往下滑 */
+@media (min-width:760px) and (orientation:landscape){
+  .m2-mine .m2-box{width:min(1040px,100%);height:min(680px,calc(100dvh - 28px));overflow:hidden;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"head head" "stage tip" "stage tabs" "stage grid" "stage foot"}
+  .m2-mine .m2-head{grid-area:head}.m2-mine .m2-stage{grid-area:stage;align-self:center;padding:10px 0 12px 12px}.m2-mine .m2-tip{grid-area:tip}.m2-mine .m2-tabs{grid-area:tabs}
+  .m2-mine .m2-grid{grid-area:grid;overflow:auto;align-content:start}.m2-mine .m2-foot{grid-area:foot}
+  .m2-mine .m2-stage canvas{width:min(100%,calc((min(680px,100dvh - 28px) - 90px)*4/3))}}
+@media (max-width:700px){.m2-sign b{font-size:12px;padding:1px 8px}.m2-sign small{font-size:11px}}
 .m2-foot{margin:8px 14px 14px;font-size:12.5px;line-height:1.55;color:#7b8a90}
 .m2-empty{color:#7b8a90;font-weight:700;text-align:center;padding:14px 0;grid-column:1/-1}
 .m2-acts{display:flex;gap:10px;justify-content:flex-end;padding:4px 16px 16px}
@@ -235,7 +259,7 @@ const CSS=`
 `;
 function injectCSS(){if(document.getElementById('m2css'))return;const s=document.createElement('style');s.id='m2css';s.textContent=CSS;document.head.appendChild(s)}
 
-M2.home={mine,bal,level,welcome,open,visit,peek,close,isOpen,modal,teacherView:tView,norm,_test:{cleanPl,HL}};
+M2.home={mine,bal,level,open,visit,peek,close,isOpen,modal,teacherView:tView,norm,_test:{cleanPl,HL}};
 M2.A=Object.assign(M2.A||{},HA,TA);
 M2.init=a=>{api=a;if(M2.initMap)M2.initMap(a);injectCSS();Object.assign(a.A,M2.A);M2.ready=true};
 })();

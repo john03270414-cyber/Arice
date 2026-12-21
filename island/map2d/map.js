@@ -95,7 +95,7 @@ function ensureOv(){const sec=ST.cv&&ST.cv.closest('.walk');if(!sec)return null;
 function tag(id,cls,html,act){let el=ST.tags[id];if(el&&!el.isConnected)el=null;if(!el){el=document.createElement(act?'button':'div');if(act){el.type='button';el.dataset.act=act.a;el.dataset.id=act.id}el.className=cls;ST.ov.appendChild(el);ST.tags[id]=el}
   if(el._h!==html){el.innerHTML=html;el._h=html}return el}
 function syncTags(force){if(!ensureOv())return;const keep={};const sid=ST.sid,esc=api.esc;
-  for(const d of ST.L.doors){if(d.kind==='lb'||d.kind==='notice')continue;const lock=d.kind==='subj'?api.walkLock(sid,d.subj):d.kind==='duel'?!(window.IDUEL&&IDUEL.visible(sid)):'';
+  for(const d of ST.L.doors){const lock=d.kind==='subj'?api.walkLock(sid,d.subj):d.kind==='duel'?!(window.IDUEL&&IDUEL.visible(sid)):'';
     tag('d'+d.id,'m2-sign'+(lock?' lock':''),`<b style="--c:${d.c}">${esc(d.name)}</b>${lock?'<small>🔒 還沒開放</small>':''}`);keep['d'+d.id]=1}
   const m=me(),st=api.stuById(sid)||{name:''};
   tag('me','m2-name me fr-'+(m.fr||'none'),`<i>Lv${m.lv}</i>${esc(st.name||'')}`);keep.me=1;
@@ -110,8 +110,8 @@ function placeTags(){if(!ST.ov)return;const r=ST.cv.getBoundingClientRect(),sc=r
   for(const k of ST.kids)at(ST.tags['k'+k.id],k.x,k.y-24)}
 function setChip(){const top=ST.cv&&ST.cv.closest('.walk')&&ST.cv.closest('.walk').querySelector('.walk-top');if(!top)return;
   let c=top.querySelector('.m2-chips');if(!c){c=document.createElement('div');c.className='m2-chips';top.appendChild(c)}
-  const sh=M2.home?M2.home.bal(ST.sid):0,lv=me().lv,n=ST.kids.length;
-  const h=`<button type="button" class="m2-chip" data-act="m2Home" aria-label="我的小島和貝殼商店">🐚 <b>${sh}</b><span>Lv${lv}</span></button>`+
+  const lv=me().lv,n=ST.kids.length;
+  const h=`<button type="button" class="m2-chip" data-act="m2Home" aria-label="我的小島">🏝️ <b>小島</b><span>Lv${lv}</span></button>`+
     (footOn()?`<button type="button" class="m2-chip" data-act="m2Foot" aria-label="今天來過的同學">👣 <b>${n}</b><span>位同學今天來過</span></button>`:'');
   if(c._h!==h){c.innerHTML=h;c._h=h}}
 
@@ -192,7 +192,6 @@ function start(sid){api.WALK.near=null;api.WALK.nearest=null;
   const sec=cv.closest('.walk');if(sec)sec.classList.add('m2');
   buildSprites();ST.lastBtn='';ST.ov=null;ST.tags={};ensureOv();if(ST.live)placeKids();else syncTags(true);setChip();
   cv.onpointerdown=onDown;cv.onpointermove=onMove;
-  if(M2.home)M2.home.welcome(sid);
   fetchLive(false);
   if(!ST.raf){ST.last=0;ST.raf=requestAnimationFrame(loop)}}
 function stop(){if(ST.raf)cancelAnimationFrame(ST.raf);ST.raf=0;
