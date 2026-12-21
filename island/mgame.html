@@ -70,6 +70,35 @@ canvas{width:100%;aspect-ratio:1/1;display:block;touch-action:none;border-radius
 .popin{animation:pop .45s}
 .rt{width:100%;border-collapse:collapse;font-size:18px}.rt td,.rt th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
 #lanes{margin-top:10px}.lane{position:relative;height:42px;border-bottom:2px dashed var(--line)}.lane span{position:absolute;left:0;top:4px;font-size:30px;transform:scaleX(-1)}
+/* 共用回饋：答對彩帶、答錯晃一下、加分跳出來 */
+.cf{position:fixed;width:10px;height:14px;border-radius:3px;z-index:7;pointer-events:none;animation:cf 1.1s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.plus{position:fixed;z-index:7;font-weight:700;font-size:26px;color:var(--good);pointer-events:none;animation:plus .9s ease-out forwards}@keyframes plus{to{transform:translateY(-46px);opacity:0}}
+.ov .big img{width:112px!important;height:112px!important;filter:drop-shadow(0 10px 18px rgba(0,0,0,.25))}
+/* 🏺 考古挖挖樂：羊皮紙、土層紋理、博物館木架（固定用淺色主題） */
+body[data-g="dig"]{--bg:#F1E4C8;--surface:#FFFBF2;--sunk:#F6ECD8;--ink:#3A2814;--muted:#7A5E3E;--line:#E3CFA8;--accent:#B5651D;--ma:#8B5A2B;
+  background:radial-gradient(circle at 15% -10%,#FFF7E6,#F1E4C8 55%,#E2C998);color:var(--ink)}
+body[data-g="dig"] .card{border:1px solid #E6D3AE;box-shadow:0 10px 26px rgba(110,70,20,.13)}
+body[data-g="dig"] .task .who{filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
+body[data-g="dig"] .dgrid{background:linear-gradient(#8DBA5A 0 10px,transparent 10px);padding:14px 10px 10px;border-radius:16px;background-color:#5C4128;box-shadow:inset 0 4px 14px rgba(0,0,0,.35)}
+body[data-g="dig"] .dl{color:#F3DDB4;font-weight:700}
+.dc{box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.25);transition:transform .12s}
+.dc:active{transform:scale(.92)}
+.dc.s0{background:radial-gradient(circle,rgba(255,255,255,.22) 1.5px,transparent 2.5px) 0 0/13px 13px,radial-gradient(circle,rgba(90,50,20,.25) 1.5px,transparent 2.5px) 6px 7px/17px 17px,linear-gradient(#D8B47A,#C39A5C)}
+.dc.s1{background:radial-gradient(circle,rgba(255,255,255,.15) 1.5px,transparent 2.5px) 0 0/15px 15px,radial-gradient(circle,rgba(60,30,10,.3) 2px,transparent 3px) 4px 9px/19px 19px,linear-gradient(#B08550,#966C3B)}
+.dc.s2{background:radial-gradient(circle,rgba(255,255,255,.1) 2px,transparent 3px) 0 0/16px 16px,radial-gradient(circle,rgba(30,15,5,.35) 2px,transparent 3px) 8px 3px/21px 21px,linear-gradient(#80603C,#5F452A)}
+.dc.d{background:radial-gradient(circle at 50% 38%,#2A1D12,#4A3523 75%);box-shadow:inset 0 7px 14px rgba(0,0,0,.65)}
+.dc.d span{font-size:min(8vw,54px);filter:drop-shadow(0 4px 4px rgba(0,0,0,.55));animation:rise .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rise{from{transform:translateY(16px) scale(.3);opacity:0}}
+body[data-g="dig"] .shelf>div{background:linear-gradient(#93613A,#6E4520);color:#FFF1D6;border-radius:14px;box-shadow:inset 0 -7px 0 rgba(0,0,0,.28),0 4px 10px rgba(80,40,10,.25);padding:8px 6px 10px}
+body[data-g="dig"] .shelf b{display:inline-block;background:#F3DCAA;color:#5A3A18;border-radius:8px;padding:0 8px}
+body[data-g="dig"] .shelf small{color:#F3DDB4}
+body[data-g="dig"] .shelf div div{border-top:4px solid #4E2F14;margin-top:6px;padding-top:4px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+body[data-g="dig"] button.go{background:linear-gradient(#C97A2E,#A5581A);border-color:#A5581A;box-shadow:0 4px 0 #7A3F10}
+body[data-g="dig"] #ctrl button:not(.go){background:#FFF6E4;border-color:#D9BE8C;box-shadow:0 3px 0 #D9BE8C}
+.shov{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border-radius:999px;padding:4px 14px;font-weight:700}
+.shov i{display:block;width:120px;height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}.shov i b{display:block;height:100%;background:linear-gradient(90deg,#E39B45,#B5651D)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -479,7 +508,7 @@ const DIG=(()=>{
     if(mode()==='dig'){let g='';for(let r=0;r<R;r++){g+=`<div class="dl">${LAYER[r]}</div>`;for(let c=0;c<C;c++){const k=r*C+c,it=items.find(i=>i.r===r&&i.c===c),n=near(r,c);
         g+=dug[k]?`<div class="dc d">${it?`<span aria-label="${it.n}">${it.ic}</span>`:n?`<small>✨${n}</small>`:''}</div>`:`<button class="dc s${r}" data-a="d" data-k="${k}" aria-label="${LAYER[r]}第 ${c+1} 格"></button>`}}
       A.stage(`<div class="dig"><div class="dgrid">${g}</div>${lv<2?'<p class="muted" style="margin:0">⬇️ 地層越深、越古老</p>':''}<div class="shelf">${ERA.map((e,i)=>`<div><b>${e[0]}</b><small>${e[1]}</small><div>${shelf[i].join(' ')||'　'}</div></div>`).join('')}</div></div>`);
-      A.ctrl(pend?`<span class="pill">挖到「${pend.ic} ${pend.n}」！是哪個時代的？</span>${btns(ERA.map(e=>e[0]),'e')}`:`<span class="pill">🪏 鏟子還有 ${shov} 次</span><span class="muted">從上面一層一層往下挖；✨數字＝旁邊藏了幾件寶物</span>`)}
+      A.ctrl(pend?`<span class="pill">挖到「${pend.ic} ${pend.n}」！是哪個時代的？</span>${btns(ERA.map(e=>e[0]),'e')}`:`<span class="shov">🪏 鏟子 ${shov}<i><b style="width:${shov/CFG[lv][1]*100}%"></b></i></span><span class="muted">從上面一層一層往下挖；✨數字＝旁邊藏了幾件寶物</span>`)}
     else if(mode()==='map'){const t=TRIBE[ord[qi]];
       A.task(`<span class="who">🏛️</span><div>原住民族文化展：把這張介紹卡放到地圖上對的地方！<div style="margin-top:6px"><b>${t[0]}</b>：${t[1]}</div></div>`);
       A.stage(`<svg viewBox="0 0 100 140" style="max-height:58vh" role="img" aria-label="臺灣地圖">${TWBASE()}${Object.entries(TZ).map(([k,z])=>spot(k,z[1],z[2],z[0],2.4,4.6,z[3])).join('')}</svg>`);A.ctrl(`<span class="pill">第 ${qi+1} / 3 張</span>`)}
@@ -737,12 +766,16 @@ const BK='mg-best-'+KEY+(VAR?'-'+VAR:'');
 const st={lv:0,score:0,lives:3,tries:0,busy:false};
 const last=()=>st.lv+1>=G.N;
 function hud(){$('lvl').textContent=`第 ${Math.min(st.lv+1,G.N)} / ${G.N} 關`;$('pts').textContent=st.score+' 分';$('hp').textContent='❤️'.repeat(Math.max(0,st.lives))+'🤍'.repeat(Math.max(0,3-st.lives));$('hp').setAttribute('aria-label','還有 '+st.lives+' 顆愛心')}
+function confetti(){if(still)return;const cs=['#F2B705','#E5534B','#2E9E5B','#2C79C9','#B5651D','#E0508A'];for(let i=0;i<28;i++){const d=document.createElement('i');d.className='cf';const a=Math.random()*Math.PI*2,r=120+Math.random()*220;
+  d.style.cssText=`left:50%;top:40%;background:${cs[i%cs.length]};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r-60}px;--r:${Math.random()*720-360}deg`;document.body.appendChild(d);setTimeout(()=>d.remove(),1200)}}
+function plus(n){if(still)return;const r=$('pts').getBoundingClientRect(),d=document.createElement('div');d.className='plus';d.textContent='＋'+n;d.style.left=r.left+'px';d.style.top=(r.bottom+4)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function shake(){if(still)return;const e=$('stage');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 const A={get tries(){return st.tries},
   task(h){$('task').innerHTML=h},stage(h){$('stage').innerHTML=h},ctrl(h){$('ctrl').innerHTML=h},
-  ok(pts,msg){if(st.busy)return;st.busy=true;pts=Math.max(10,Math.round(pts));st.score+=pts;SND.ok();hud();toast(msg,'ok');
+  ok(pts,msg){if(st.busy)return;st.busy=true;pts=Math.max(10,Math.round(pts));st.score+=pts;SND.ok();hud();toast(msg,'ok');confetti();plus(pts);
     setTimeout(()=>overlay(`<div class="big">🎉</div><h2>${msg}</h2><p class="stars">＋${pts} 分</p><button class="go" data-go="next">${last()?'看結果':'下一關 →'}</button>`),still?0:1100)},
-  miss(msg){if(st.busy)return;st.tries++;if(st.tries>=G.tries)return A.fail(msg);SND.no();toast(`${msg}（還有 ${G.tries-st.tries} 次機會）`,'no')},
-  fail(msg){if(st.busy)return;st.busy=true;st.lives--;SND.no();hud();const sol=G.sol?G.sol():'';
+  miss(msg){if(st.busy)return;st.tries++;if(st.tries>=G.tries)return A.fail(msg);SND.no();shake();toast(`${msg}（還有 ${G.tries-st.tries} 次機會）`,'no')},
+  fail(msg){if(st.busy)return;st.busy=true;st.lives--;SND.no();hud();shake();const sol=G.sol?G.sol():'';
     setTimeout(()=>overlay(`<div class="big">${st.lives<=0?'💔':'😵'}</div><h2>${msg}</h2>${sol?`<p class="left">💡 ${sol}</p>`:''}<button class="go" data-go="next">${st.lives<=0||last()?'看結果':'下一關 →'}</button>`),still?0:800)}};
 function level(){st.tries=0;st.busy=false;hud();G.setup(st.lv,A)}
 function next(){$('ov').hidden=true;if(G.stop)G.stop();if(st.lives<=0||last())return end();st.lv++;level()}
@@ -752,7 +785,7 @@ function end(){if(G.stop)G.stop();const bk=BK,best=store.get(bk,0),r=st.score/(G
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='start')start();else next();return}
   const t=e.target.closest('[data-a]');if(t&&!st.busy&&G.act){e.preventDefault();G.act(t.dataset.a,t,e)}});
 
-$('ttl').innerHTML=ICO+' '+G.t;document.title=G.t+'・Arice 學習島';hud();
+$('ttl').innerHTML=ICO+' '+G.t;document.body.dataset.g=KEY;document.title=G.t+'・Arice 學習島';hud();
 $('task').innerHTML=`<span class="who">${ICO}</span><div><b>${G.t}</b></div>`;
 if(qs.get('selftest')){const bad=[].concat(...Object.values(GAMES).map(g=>g.test()));document.title='SELFTEST '+(bad.length?'FAIL '+bad.join(','):'OK');return}
 const best=store.get(BK,0);
