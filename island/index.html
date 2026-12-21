@@ -2412,10 +2412,19 @@ function charBlock(sid,subj,pub,units,title){const L=charStats(sid,subj,pub,unit
 /* 數學柱體、錐體、正方體和長方體單元的 3D 立體模型（solid.html）：12/9 上線，試玩新版本可先看 */
 const S3D_FROM=TWT(2026,12,8,0);const s3dOn=()=>Date.now()>=S3D_FROM||!!window.ARPV;
 /* 數學第九、十單元的專屬遊戲（mgame.html，老師 12/20 要的）：上線後這四個單元只留新遊戲，舊的共用遊戲拿掉（題目還在「練習」裡）；12/26 10:00 上線，試玩新版本可先看 */
-const MG={'康軒|U9':['land','🏡','圈地大亨','圈出客人要的面積'],'康軒|U10':['forge','🏭','形體工廠','做出客人要的立體'],'南一|U9':['park','🎡','遊樂園排班','排場次、算時間'],'南一|U10':['box','📦','摺紙盒','收集 11 種展開圖']};
+const MG={'數學|康軒|U9':['land','🏡','圈地大亨','圈出客人要的面積'],'數學|康軒|U10':['forge','🏭','形體工廠','做出客人要的立體'],'數學|南一|U9':['park','🎡','遊樂園排班','排場次、算時間'],'數學|南一|U10':['box','📦','摺紙盒','收集 11 種展開圖']};
+/* 社會、自然第三、四單元的專屬遊戲（老師 12/21 要的），跟數學一樣 12/26 上線；舊遊戲的星星紀錄留在資料裡，只是這些單元不再顯示舊遊戲 */
+(()=>{const add=(subj,pub,ids,g)=>ids.forEach(u=>{MG[subj+'|'+pub+'|'+u]=g});
+  const TR=['trade','🚢','大航海貿易','開船把貨賣到對的地方'],BU=['build','🗺️','島嶼建設師','把東西蓋在對的地方'],SL=['slide','🛷','滑行挑戰','摩擦力、彈簧、快慢'];
+  add('社會','康軒',['K31','K32'],['dig','🏺','考古挖挖樂','挖寶物、分時代']);add('社會','康軒',['K41','K42','K43'],TR);
+  add('社會','南一',['N31','N32'],BU);add('社會','南一',['N41','N42','N43'],TR);
+  add('社會','翰林',['H31','H32'],['trade&v=qing','🚢','清代港口貿易','找對出口的港口']);add('社會','翰林',['H41','H42','H43'],['build&v=hl',...BU.slice(1)]);
+  add('自然','康軒',['SK31','SK32','SK33'],['sky','🔭','天空觀測站','太陽、行星、星座']);add('自然','康軒',['SK41','SK42','SK43'],['fire','🧯','消防小隊','滅火、防鏽']);
+  add('自然','南一',['SN31','SN32','SN33'],['lab','🧪','神秘藥水實驗室','測出每一瓶是什麼']);add('自然','翰林',['SH31','SH32','SH33'],['lab&v=hl','🧪','神秘藥水實驗室','測出每一瓶是什麼']);
+  add('自然','南一',['SN41','SN42','SN43'],SL);add('自然','翰林',['SH41','SH42','SH43'],SL)})();
 const MG_FROM=TWT(2026,12,26,10);
-function mgCard(subj,pub,uid){const g=subj==='數學'&&(Date.now()>=MG_FROM||!!window.ARPV)&&MG[pub+'|'+uid];if(!g)return '';
-  return `<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">隨時可以玩，挑戰最高分！</span></div><div class="gtiles"><a class="gtile" href="mgame.html?g=${g[0]}" style="text-decoration:none"><span class="gi">${g[1]}</span><b>${g[2]}</b><span class="small" style="opacity:.9">${g[3]}</span></a></div>`}
+function mgCard(subj,pub,uid){const g=(Date.now()>=MG_FROM||!!window.ARPV)&&MG[subj+'|'+pub+'|'+uid];if(!g)return '';
+  return `<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">隨時可以玩，挑戰最高分！</span></div><div class="gtiles"><a class="gtile" href="mgame.html?g=${g[0]}" style="text-decoration:none"><img class="gi" src="assets/games/${g[0].split('&')[0]}.png" alt="" width="64" height="64" style="border-radius:22%"><b>${g[2]}</b><span class="small" style="opacity:.9">${g[3]}</span></a></div>`}
 function vUnit(v){
   const {sid,subj,uid}=v;const pub=pubOf(sid,subj);const un=unitsOf(subj,pub).find(u=>u.id===uid);const z=SM[subj].z;
   if(!un||!isOpen(subj,pub,uid))return vSubj(v);
