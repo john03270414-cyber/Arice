@@ -19,6 +19,9 @@
 - 介面文字一律繁體中文，給五年級小朋友看得懂的用詞。
 - 頭像代碼（`lib/avatar.js` 的 `x:` 代碼）存在學生資料裡：新增選項只能接在原清單**最後面**，不能新增分類或改順序，否則舊代碼會讀錯。隨機和預設頭像不要抽到季節限定選項（`items` 第三格標 `1`），預設頭像才不會變。
 
+- 數學加強題放在 `island/bank_math2.js`（每題有 `x2:1`，單元「已學會」只看原本的題目）。改題目後要跑 `node --test test/math2.test.mjs`，它會把每題答案重算一次；檔案的 `?v=` 要在 `island/index.html` 和 `parent.html` 一起改。
+- 單元遊戲 `island/mgame.html` 由學習島用 iframe 打開，成績用 postMessage 傳回來存在 `stu/{學生}.mg`，老師後台「🎮 單元遊戲」看。改遊戲時不要拿掉 `tell(...)`，並把 `island/index.html` 的 `MGV` 版本號一起改。
+
 ## AI 協作分工
 
 - Codex 負責檢查、規劃和圖片生成。

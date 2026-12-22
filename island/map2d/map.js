@@ -42,9 +42,11 @@ function doorInfo(d){const sid=ST.sid;
   return {txt:d.name,ds:{}}}
 function setBtn(){const btn=document.getElementById('walkEnter');if(!btn)return;let key='',txt='',ds={};
   if(ST.near){const i=doorInfo(ST.near);txt=i.txt;ds=i.ds;key='n'+ST.near.id+txt}
-  else if(ST.nearest&&ST.nearestD<200&&!ST.path){txt=`🚶 走去${ST.nearest.name}`;ds={mgo:ST.nearest.id};key='g'+ST.nearest.id}
+  else{const td=api.todayPick(ST.sid); /* 沒站在門口：推薦今天先練的單元，按了直接進去（老師 12/22） */
+    if(td){txt=td.txt;ds={tu:td.subj+'|'+td.uid};key='t'+ds.tu+txt}
+    else if(ST.nearest&&ST.nearestD<200&&!ST.path){txt=`🚶 走去${ST.nearest.name}`;ds={mgo:ST.nearest.id};key='g'+ST.nearest.id}}
   if(key===ST.lastBtn&&!btn.hidden===!!key)return;ST.lastBtn=key;
-  for(const k of['s','f','m','mt','mgo','go'])btn.dataset[k]=ds[k]||'';
+  for(const k of['s','f','m','mt','mgo','go','tu'])btn.dataset[k]=ds[k]||'';
   btn.hidden=!key;if(key)btn.textContent=txt}
 function enter(){if(!ST.near)return false;const i=doorInfo(ST.near);api.A.walkEnter({dataset:Object.assign({s:'',f:'',m:'',mt:'',mgo:'',go:''},i.ds)});return true}
 
@@ -189,14 +191,15 @@ function start(sid){api.WALK.near=null;api.WALK.nearest=null;
   const cr=document.getElementById('walkCross');if(cr)cr.hidden=true;
   const tip=document.getElementById('walkTip');if(tip)tip.textContent='🚶 點地面就走過去・左下搖桿或方向鍵也可以・走到門口按「進入」';
   {const j=document.getElementById('walkJoy');if(j){j.querySelector('.l').textContent='◀';j.querySelector('.r').textContent='▶'}}
-  const sec=cv.closest('.walk');if(sec)sec.classList.add('m2');
+  const sec=cv.closest('.walk');if(sec){sec.classList.add('m2');const old=sec.querySelector('.m2-ov');if(old)old.remove() /* 載入中重畫過會連續啟動兩次：先清掉上一次的名牌，不然會有一疊卡在左上角 */}
   buildSprites();ST.lastBtn='';ST.ov=null;ST.tags={};ensureOv();if(ST.live)placeKids();else syncTags(true);setChip();
   cv.onpointerdown=onDown;cv.onpointermove=onMove;
   fetchLive(false);
-  if(!ST.raf){ST.last=0;ST.raf=requestAnimationFrame(loop)}}
+  if(!ST.raf){ST.last=0;ST.raf=requestAnimationFrame(loop)}
+  if(M2.home)M2.home.checkLv(sid)}
 function stop(){if(ST.raf)cancelAnimationFrame(ST.raf);ST.raf=0;
   const sec=ST.cv&&ST.cv.closest('.walk');if(sec){sec.classList.remove('m2');const ov=sec.querySelector('.m2-ov');if(ov)ov.remove();const ch=sec.querySelector('.m2-chips');if(ch)ch.remove()}ST.tags={};ST.ov=null;if(ST.sid)try{sessionStorage.setItem('m2pos-'+ST.sid,JSON.stringify([Math.round(ST.px),Math.round(ST.py),ST.dir]))}catch(e){}
-  const btn=document.getElementById('walkEnter');if(btn){for(const k of['mt','mgo'])btn.dataset[k]=''}ST.lastBtn=''}
+  const btn=document.getElementById('walkEnter');if(btn){for(const k of['mt','mgo','tu'])btn.dataset[k]=''}ST.lastBtn=''}
 function leave(){stop();if(M2.home)M2.home.close()}
 
 /* ---------- 公告板、同學卡、足跡清單 ---------- */

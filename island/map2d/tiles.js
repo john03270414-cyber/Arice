@@ -316,7 +316,7 @@ function homeLayout(){const g=new Uint8Array(HW*HH);for(let y=0;y<HH;y++)for(let
   return {g,house:{x:6,y:2,w:3,h:2},door:{x:7,y:4}}}
 /* 可以擺的格子：草地或沙灘、不是房子、不是門口 */
 function homeCellOK(H,x,y){if(x<0||y<0||x>=HW||y>=HH)return false;const k=H.g[y*HW+x];if(k!==G.G&&k!==G.S)return false;const h=H.house;if(x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)return false;if(x===H.door.x&&(y===H.door.y||y===H.door.y+1))return false;return true}
-/* 裝飾目錄（價格＝貝殼） */
+/* 裝飾目錄（p 是以前的貝殼價，已經不用；幾級解鎖看下面的 UNLOCK） */
 const DECO={
   flower:{n:'小花',p:2,ic:'🌼'},tulip:{n:'鬱金香',p:3,ic:'🌷'},bush:{n:'灌木',p:3,ic:'🌿'},rock:{n:'石頭',p:2,ic:'🪨'},
   tree:{n:'大樹',p:5,ic:'🌳'},pine:{n:'松樹',p:5,ic:'🌲'},fruit:{n:'蘋果樹',p:8,ic:'🍎'},mush:{n:'蘑菇',p:3,ic:'🍄'},
@@ -403,10 +403,15 @@ function drawKid(c,X,Y,o){o=o||{};const dir=o.dir||0,fr=o.fr||0,sh=o.shirt||'#2C
 const LV=[0,10,25,50,80,120,170,230,300,400];
 function level(mastered){let lv=1;for(let i=0;i<LV.length;i++)if(mastered>=LV[i])lv=i+1;return Math.min(10,lv)}
 function nextLv(mastered){const lv=level(mastered);return lv>=10?null:{need:LV[lv]-mastered,at:LV[lv]}}
+/* 老師 12/22：不用貝殼，改成升等解鎖。等級看「已學會」題數（LV），學會愈多，能擺的東西愈多 */
+const UNLOCK={1:['d:flower','d:bush','d:rock','d:fence'],2:['d:tulip','d:mush','f:wood'],3:['d:tree','d:pine','p:chick'],4:['d:bench','d:mailbox','p:cat'],5:['d:fruit','d:pumpkin','f:silver','p:dog'],
+  6:['d:lamp','d:flag','p:bunny'],7:['d:tent','f:gold'],8:['d:snowman','p:turtle'],9:['d:fountain'],10:['d:star','f:rainbow']};
+const UNLV={};for(const l in UNLOCK)UNLOCK[l].forEach(k=>{UNLV[k]=+l});
+const unlockLv=k=>UNLV[k]||1;
 const FRAMES={wood:{n:'木頭框',p:10,c:'#B07646'},silver:{n:'銀色框',p:25,c:'#B8C2CC'},gold:{n:'金色框',p:50,c:'#F2C230'},rainbow:{n:'彩虹框',p:80,c:'rainbow'}};
 const ROOFS=['#E2574C','#2C79C9','#7656BE','#2A9550','#E67E22','#D81B60'];
 
 window.M2=window.M2||{};
 window.M2.T={T,MW,MH,P,G,SUBJ,BW,BH,hash,shade,gray,build,renderBase,drawFountain,waterSpots,drawPet,drawKid,HAIRS,objSprite,renderGround,drawObj,FLAT,PAD:{X:16,T:24},
-  HW,HH,homeLayout,homeCellOK,renderHome,drawDeco,DECO,PETS,FRAMES,ROOFS,LV,level,nextLv};
+  HW,HH,homeLayout,homeCellOK,renderHome,drawDeco,DECO,PETS,FRAMES,ROOFS,LV,level,nextLv,UNLOCK,unlockLv};
 })();

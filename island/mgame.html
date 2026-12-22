@@ -7,7 +7,8 @@
 <!-- 數學第九、十單元的專屬遊戲（老師 12/20 要的：真的好玩、不是一直刷題）
      ?g=land  🏡 圈地大亨（康軒第 9 單元 面積）　　　　?g=forge 🏭 形體工廠（康軒第 10 單元 柱體、錐體和球）
      ?g=park  🎡 遊樂園排班（南一第 9 單元 時間的乘除）　?g=box   📦 摺紙盒（南一第 10 單元 正方體和長方體）
-     不用登入、不存雲端；最高分和收集到的展開圖只記在這台平板（localStorage）。?selftest=1 會跑自我檢查，結果寫在 <title>。 -->
+     平常由學習島用 iframe 打開（?embed=1），每一關的結果用 postMessage 傳給學習島存（老師後台「🎮 單元遊戲」看得到），最高分用學生自己的（?b=）。
+     單獨打開時不用登入、不存雲端，最高分只記在這台平板；收集到的展開圖一律記在這台平板（localStorage）。?selftest=1 會跑自我檢查，結果寫在 <title>。 -->
 <style>
 :root{--bg:#EAF2F1;--surface:#fff;--sunk:#F3F7F6;--ink:#15302E;--muted:#5A7270;--line:#D2E0DD;--accent:#0E7C77;--ma:#2C79C9;--warn:#C77D00;--good:#2E9E5B;--bad:#D2443F;
   --font:"Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -25,6 +26,8 @@ button:focus-visible,a:focus-visible,[data-a]:focus-visible{outline:3px solid va
 .card{background:var(--surface);border-radius:18px;padding:14px;box-shadow:0 6px 18px rgba(21,48,46,.07)}
 .task{display:flex;gap:12px;align-items:center;font-size:20px;min-height:84px}.task .who{font-size:48px;line-height:1;flex:none}.task>div{flex:1}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* 說明、過關畫面蓋上來時，左上角的「回學習島」還是按得到 */
+.top a.back{position:relative;z-index:8}
 .muted{color:var(--muted);font-size:15px}
 svg{display:block;width:100%;height:auto}
 [data-a]{cursor:pointer}
@@ -783,6 +786,10 @@ const GAMES={land:LAND,forge:FORGE,park:PARK,box:BOX,trade:TRADE,dig:DIG,build:B
 const qs=new URLSearchParams(location.search),KEY=GAMES[qs.get('g')]?qs.get('g'):'land',G=GAMES[KEY];
 const ICO=`<img src="assets/games/${KEY}.png" alt="" style="width:1em;height:1em;border-radius:22%;vertical-align:-.14em">`;
 const BK='mg-best-'+KEY+(VAR?'-'+VAR:'');
+/* 在學習島裡面玩：結果傳給學習島；最高分是學生自己的，不是這台平板的 */
+const EMB=qs.get('embed')==='1'&&window.parent!==window;let myBest=EMB?Math.max(0,+qs.get('b')||0):store.get(BK,0);
+const plain=h=>{const d=document.createElement('div');d.innerHTML=h||'';d.querySelectorAll('.who').forEach(x=>x.remove());return d.textContent.replace(/\s+/g,' ').trim()};
+const tell=(ev,o)=>{if(EMB)try{parent.postMessage(Object.assign({mg:1,ev,lv:st.lv,N:G.N,score:st.score,lives:st.lives,tries:st.tries},o),location.origin)}catch(e){}};
 const st={lv:0,score:0,lives:3,tries:0,busy:false};
 const last=()=>st.lv+1>=G.N;
 function hud(){$('lvl').textContent=`第 ${Math.min(st.lv+1,G.N)} / ${G.N} 關`;$('pts').textContent=st.score+' 分';$('hp').textContent='❤️'.repeat(Math.max(0,st.lives))+'🤍'.repeat(Math.max(0,3-st.lives));$('hp').setAttribute('aria-label','還有 '+st.lives+' 顆愛心')}
@@ -792,23 +799,23 @@ function plus(n){if(still)return;const r=$('pts').getBoundingClientRect(),d=docu
 function shake(){if(still)return;const e=$('stage');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 const A={get tries(){return st.tries},
   task(h){$('task').innerHTML=h},stage(h){$('stage').innerHTML=h},ctrl(h){$('ctrl').innerHTML=h},
-  ok(pts,msg){if(st.busy)return;st.busy=true;pts=Math.max(10,Math.round(pts));st.score+=pts;SND.ok();hud();toast(msg,'ok');confetti();plus(pts);
+  ok(pts,msg){if(st.busy)return;st.busy=true;pts=Math.max(10,Math.round(pts));st.score+=pts;tell('ok');SND.ok();hud();toast(msg,'ok');confetti();plus(pts);
     setTimeout(()=>overlay(`<div class="big">🎉</div><h2>${msg}</h2><p class="stars">＋${pts} 分</p><button class="go" data-go="next">${last()?'看結果':'下一關 →'}</button>`),still?0:1100)},
   miss(msg){if(st.busy)return;st.tries++;if(st.tries>=G.tries)return A.fail(msg);SND.no();shake();toast(`${msg}（還有 ${G.tries-st.tries} 次機會）`,'no')},
-  fail(msg){if(st.busy)return;st.busy=true;st.lives--;SND.no();hud();shake();const sol=G.sol?G.sol():'';
+  fail(msg){if(st.busy)return;st.busy=true;st.lives--;SND.no();hud();shake();const sol=G.sol?G.sol():'';tell('fail',{msg:plain(msg),sol:plain(sol)});
     setTimeout(()=>overlay(`<div class="big">${st.lives<=0?'💔':'😵'}</div><h2>${msg}</h2>${sol?`<p class="left">💡 ${sol}</p>`:''}<button class="go" data-go="next">${st.lives<=0||last()?'看結果':'下一關 →'}</button>`),still?0:800)}};
-function level(){st.tries=0;st.busy=false;hud();G.setup(st.lv,A)}
+function level(){st.tries=0;st.busy=false;hud();G.setup(st.lv,A);tell('lv',{task:plain($('task').innerHTML)})}
 function next(){$('ov').hidden=true;if(G.stop)G.stop();if(st.lives<=0||last())return end();st.lv++;level()}
-function start(){$('ov').hidden=true;st.lv=0;st.score=0;st.lives=3;SND.start();level()}
-function end(){if(G.stop)G.stop();const bk=BK,best=store.get(bk,0),r=st.score/(G.N*G.max),s=r>=.75?3:r>=.5?2:r>0?1:0;if(st.score>best)store.set(bk,st.score);SND.win();
+function start(){$('ov').hidden=true;st.lv=0;st.score=0;st.lives=3;SND.start();tell('start');level()}
+function end(){if(G.stop)G.stop();const best=myBest,r=st.score/(G.N*G.max),s=r>=.75?3:r>=.5?2:r>0?1:0;if(st.score>best){myBest=st.score;if(!EMB)store.set(BK,st.score)}tell('end',{stars:s});SND.win();
   overlay(`<div class="big">${ICO}</div><h2>${st.lives<=0?'愛心用完了！':'全部過關！'}</h2><div class="stars" aria-label="${s} 顆星">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div><p>這次 <b>${st.score}</b> 分${st.score>best&&best?'・🏆 新紀錄！':best?`・最高紀錄 ${best} 分`:''}</p>${G.endExtra?G.endExtra():''}<div class="row" style="justify-content:center"><button class="go" data-go="start">再玩一次</button><a class="back" href="./">回學習島</a></div>`)}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='start')start();else next();return}
+document.addEventListener('click',e=>{const bk=e.target.closest('a.back');if(bk&&EMB){e.preventDefault();return tell('quit')}const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='start')start();else next();return}
   const t=e.target.closest('[data-a]');if(t&&!st.busy&&G.act){e.preventDefault();G.act(t.dataset.a,t,e)}});
 
 $('ttl').innerHTML=ICO+' '+G.t;document.body.dataset.g=KEY;document.title=G.t+'・Arice 學習島';hud();
 $('task').innerHTML=`<span class="who">${ICO}</span><div><b>${G.t}</b></div>`;
 if(qs.get('selftest')){const bad=[].concat(...Object.values(GAMES).map(g=>g.test()));document.title='SELFTEST '+(bad.length?'FAIL '+bad.join(','):'OK');return}
-const best=store.get(BK,0);
+const best=myBest;
 overlay(`<div class="big">${ICO}</div><h2>${G.t}</h2><p class="left">${G.intro}</p>${best?`<p>最高紀錄：<b>${best}</b> 分</p>`:''}<button class="go" data-go="start">開始遊戲</button>`);
 })();
 </script>

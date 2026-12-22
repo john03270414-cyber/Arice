@@ -1,10 +1,11 @@
-/* 學習島 2D 新地圖：貝殼、等級、我的小島、商店、老師後台（M2.home）
+/* 學習島 2D 新地圖：等級解鎖、我的小島、老師後台（M2.home）
    資料：
    - 學生自己的紀錄 stu/{sid}.sh＝{e 總共得到, s 總共花掉, t:{k 日期,n 當天得到}, b 當天 20 題獎勵日期, g 開島禮物,
-     inv 背包{'d:tree':2,'p:cat':1,'f:gold':1}, pl 擺放[[裝飾,x,y]], pet 跟班, fr 名牌框, roof 顏色}
+     inv 背包{'d:tree':2,'p:cat':1,'f:gold':1}, pl 擺放[[裝飾,x,y]], pet 跟班, fr 名牌框, roof 顏色, l 上次看到的等級（升等通知用）}
    - 公開給同學看的 home/{sid}＝{v,lv,pl,pet,fr,roof,at}（只有小島外觀，沒有貝殼數和作答紀錄）
    - 老師設定 cfg/map＝{mode:'off'|'sched'|'open', from:'YYYY-MM-DD', cap 每天貝殼上限, foot 顯示同學足跡}
-   老師 12/21：不用貝殼了，小島的裝飾、跟班、名牌框都免費（sh 裡舊的 e/s 貝殼數留著不用）。 */
+   老師 12/21：不用貝殼了（sh 裡舊的 e/s 貝殼數留著不用）。
+   老師 12/22：裝飾、跟班、名牌框改成升等解鎖（tiles.js 的 UNLOCK），已經拿到的東西不會被收走；屋頂和衣服顏色一律免費。 */
 (function(){
 'use strict';
 const M2=window.M2=window.M2||{};
@@ -15,9 +16,9 @@ const MAX_PL=40,MAX_EACH=10;
 const TRIAL={};
 
 /* ---------- 貝殼帳本 ---------- */
-function blank(){return {e:0,s:0,t:{k:'',n:0},b:'',g:0,inv:{},pl:[],pet:'',fr:'',roof:-1}}
+function blank(){return {e:0,s:0,t:{k:'',n:0},b:'',g:0,inv:{},pl:[],pet:'',fr:'',roof:-1,l:0}}
 function norm(s){const o=blank();if(!s||typeof s!=='object')return o;
-  o.e=Math.max(0,+s.e||0);o.s=Math.max(0,+s.s||0);o.t=s.t&&typeof s.t==='object'?{k:String(s.t.k||''),n:+s.t.n||0}:o.t;o.b=String(s.b||'');o.g=s.g?1:0;
+  o.e=Math.max(0,+s.e||0);o.s=Math.max(0,+s.s||0);o.t=s.t&&typeof s.t==='object'?{k:String(s.t.k||''),n:+s.t.n||0}:o.t;o.b=String(s.b||'');o.g=s.g?1:0;o.l=Math.max(0,Math.min(10,s.l|0));
   o.inv={};if(s.inv&&typeof s.inv==='object')for(const k in s.inv){const n=Math.min(MAX_EACH,Math.max(0,s.inv[k]|0));if(n&&validItem(k))o.inv[k]=n}
   o.pet=T.PETS[s.pet]&&o.inv['p:'+s.pet]?s.pet:'';o.fr=T.FRAMES[s.fr]&&o.inv['f:'+s.fr]?s.fr:'';
   o.roof=Number.isInteger(s.roof)&&s.roof>=0&&s.roof<T.ROOFS.length?s.roof:-1;
@@ -37,7 +38,10 @@ function edit(sid,fn){if(api.isTrialSid(sid)){const o=mine(sid);fn(o);return tru
   if(api.S.db&&!api.S.stuReady){api.toast('還在讀取你的紀錄，等一下再試');return false}
   const d=api.S.stu[sid]=api.S.stu[sid]||api.stuDoc(sid),o=mine(sid);fn(o);d.sh=o;persist(sid);return true}
 function bal(sid){const o=mine(sid);return Math.max(0,o.e-o.s)}
-function level(sid){return T.level(api.masteredCount(sid))}
+/* 老師試玩固定 Lv5：看得到已解鎖和還沒解鎖的樣子 */
+function level(sid){return api.isTrialSid(sid)?5:T.level(api.masteredCount(sid))}
+const locked=(sid,key)=>T.unlockLv(key)>level(sid);
+function needTxt(sid,lv){const n=T.LV[lv-1]-api.masteredCount(sid);return api.isTrialSid(sid)||n<=0?`Lv${lv} 解鎖`:`再學會 ${n} 題，升到 Lv${lv} 就能拿`}
 let pT={};
 function persist(sid){if(api.isTrialSid(sid))return;clearTimeout(pT[sid]);pT[sid]=setTimeout(()=>{const o=mine(sid);
   api.saveStu(sid,1);api.save('home/'+sid,{v:1,lv:level(sid),pl:o.pl,pet:o.pet,fr:o.fr,roof:o.roof,at:Date.now()})},900)}
@@ -80,14 +84,24 @@ function visit(id){close();const esc=api.esc,st=api.stuById(id)||{name:''};
     H.data=H.data||d;const inf=document.getElementById('m2Info');if(inf)inf.textContent=`Lv${H.data.lv}・裝飾 ${H.data.pl.length} 樣${H.data.pet?'・跟班：'+T.PETS[H.data.pet].n:''}`;anim()})}
 function drawModal(){if(!H||H.mode!=='mine')return;const sid=H.sid,esc=api.esc,o=mine(sid),b=Math.max(0,o.e-o.s);
   const had=document.querySelector('.m2-modal.m2-home');
-  const head=`<div class="m2-head"><h3>🏝️ 我的小島</h3><button type="button" class="m2-x" data-act="m2Close" aria-label="關閉">✕</button></div>`;
+  const head=`<div class="m2-head"><h3>🏝️ 我的小島</h3><span class="m2-bal">⭐ Lv${level(sid)}</span><button type="button" class="m2-x" data-act="m2Close" aria-label="關閉">✕</button></div>`;
   const tabs=`<div class="m2-tabs" role="tablist">${TABS.map(([k,n])=>`<button type="button" role="tab" aria-selected="${H.tab===k}" class="${H.tab===k?'on':''}" data-act="m2Tab" data-v="${k}">${n}</button>`).join('')}</div>`;
   const html=`${head}<div class="m2-stage"><canvas id="m2HomeCv" width="768" height="576" aria-label="我的小島，點草地放裝飾"></canvas></div>
     <div class="m2-tip" id="m2Tip">${tipHTML()}</div>${tabs}<div class="m2-grid" id="m2Grid">${grid()}</div>
-    <p class="m2-foot">東西都免費，挑喜歡的布置你的小島吧！</p>`;
+    <p class="m2-foot">${footTxt(sid)}</p>`;
   if(had){had.querySelector('.m2-box').innerHTML=html}else modal(html,'m2-home m2-mine');
   const cv=document.getElementById('m2HomeCv');if(cv)cv.onpointerdown=onHomeDown}
 function cap(){const c=(api.S.mapCfg||{}).cap;return c==null||c===''||isNaN(+c)?30:Math.max(0,+c)}
+function footTxt(sid){if(api.isTrialSid(sid))return '老師試玩固定是 Lv5。學生的等級看「已學會」幾題，升等會解鎖新的東西。';
+  const nx=T.nextLv(api.masteredCount(sid));if(!nx)return '🎉 你已經是最高的 Lv10，全部的東西都解鎖了！';const lv=level(sid)+1;
+  return `再學會 <b>${nx.need}</b> 題就升到 Lv${lv}，解鎖：${T.UNLOCK[lv].map(k=>api.esc(priceOf(k).n)).join('、')}。`}
+/* 升等通知：進新地圖時比對上次看到的等級，升了就說解鎖了什麼（第一次進來只記下來，不跳） */
+function checkLv(sid){if(api.isTrialSid(sid)||(api.S.db&&!api.S.stuReady)||isOpen()||document.querySelector('.modal'))return;const lv=level(sid),o=mine(sid);if(o.l===lv)return;
+  if(!edit(sid,z=>{z.l=lv})||!o.l||lv<o.l)return;const got=[];for(let i=o.l+1;i<=lv;i++)got.push(...T.UNLOCK[i]);
+  modal(`<div class="m2-head"><h3>🎉 升到 Lv${lv} 了！</h3><button type="button" class="m2-x" data-act="m2Close" aria-label="關閉">✕</button></div>
+   <div class="m2-body"><p class="m2-lvp">你已經學會 ${api.masteredCount(sid)} 題，小島多了這些東西可以拿：</p><div class="m2-got">${got.map(k=>`<div>${k[0]==='f'?`<i class="m2-frs fr-${k.slice(2)}">名</i>`:ico(k)}<b>${api.esc(priceOf(k).n)}</b></div>`).join('')}</div></div>
+   <div class="m2-acts"><button type="button" class="m2-btn" data-act="m2Close">等一下再說</button><button type="button" class="m2-btn pri" data-act="m2Home">🏝️ 去布置小島</button></div>`,'m2-lv');
+  api.SFX&&api.SFX.win&&api.SFX.win()}
 function placed(o,k){return o.pl.filter(p=>p[0]===k).length}
 function tipHTML(){if(!H.pv)return api.esc(tipText());const it=priceOf(H.pv);
   return `<div class="m2-buy">${H.pv[0]==='f'?`<i class="m2-frs fr-${H.pv.slice(2)}">名</i>`:ico(H.pv)}<span><b>${api.esc(it.n)}</b><small>${H.pv[0]==='d'?'小島上閃閃的就是它':H.pv[0]==='p'?'牠會在小島上跟著你':'會套在你的名字外面'}</small></span><button type="button" class="m2-btn" data-act="m2PvX">不要</button><button type="button" class="m2-btn pri" data-act="m2BuyGo">${H.pv[0]==='d'?'擺上去':H.pv[0]==='p'?'帶牠回家':'換上'}</button></div>`}
@@ -95,13 +109,14 @@ function tipText(){const o=mine(H.sid);if(H.sel){const n=(o.inv['d:'+H.sel]||0)-
   if(H.tab==='bag')return o.pl.length?'👆 點背包裡的東西再點小島擺上去・點已經擺好的東西可以收回背包':'👆 先到「裝飾」挑東西，會直接擺到小島上';
   if(H.tab==='shop')return '👆 點一個，先看看擺在小島上的樣子，喜歡就擺上去';if(H.tab==='pet')return '👆 點一隻先看看，帶牠回家後會在地圖上跟著你走，同學也看得到';
   if(H.tab==='fr')return '🏷️ 名牌框會套在你頭上的名字';return '🎨 屋頂和衣服的顏色，免費換'}
+const byLv=(t,o)=>Object.keys(o).sort((a,b)=>T.unlockLv(t+':'+a)-T.unlockLv(t+':'+b));
 function grid(){const o=mine(H.sid),esc=api.esc,b=Math.max(0,o.e-o.s);
   if(H.tab==='bag'){const ks=Object.keys(T.DECO).filter(k=>o.inv['d:'+k]);if(!ks.length)return '<p class="m2-empty">背包空空的，去「裝飾」挑一個吧</p>';
     return ks.map(k=>{const left=o.inv['d:'+k]-placed(o,k),d=T.DECO[k];return `<button type="button" class="m2-it ${H.sel===k?'sel':''}" data-act="m2Sel" data-v="${k}" ${left<=0&&H.sel!==k?'aria-disabled="true"':''}><span class="ic">${ico('d:'+k)}</span><b>${esc(d.n)}</b><small>${left>0?'可以擺 '+left:'都擺上去了'}</small></button>`}).join('')}
-  if(H.tab==='shop')return Object.keys(T.DECO).map(k=>{const d=T.DECO[k],own=o.inv['d:'+k]||0,full=own>=MAX_EACH;return `<button type="button" class="m2-it ${H.pv==='d:'+k?'sel':''} ${full?'poor':''}" data-act="m2Buy" data-v="d:${k}"><span class="ic">${ico('d:'+k)}</span><b>${esc(d.n)}</b><small>${full?'最多 10 個':own?'有 '+own+' 個':'免費'}</small></button>`}).join('');
-  if(H.tab==='pet')return Object.keys(T.PETS).map(k=>{const d=T.PETS[k],own=!!o.inv['p:'+k],on=o.pet===k;return `<button type="button" class="m2-it ${on||H.pv==='p:'+k?'sel':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="p:${k}"><span class="ic">${ico('p:'+k)}</span><b>${esc(d.n)}</b><small>${on?'正在跟著你':own?'帶牠出門':'免費'}</small></button>`}).join('');
-  if(H.tab==='fr')return Object.keys(T.FRAMES).map(k=>{const d=T.FRAMES[k],own=!!o.inv['f:'+k],on=o.fr===k;return `<button type="button" class="m2-it ${on||H.pv==='f:'+k?'sel':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="f:${k}"><span class="ic"><i class="m2-frs fr-${k}">名</i></span><b>${esc(d.n)}</b><small>${on?'正在用':own?'換上':'免費'}</small></button>`}).join('');
-  return T.ROOFS.map((c,i)=>`<button type="button" class="m2-it ${o.roof===i?'sel':''}" data-act="m2Col" data-v="${i}" aria-label="顏色 ${i+1}"><span class="ic"><i class="m2-sw" style="background:${c}"></i></span><small>${o.roof===i?'正在用':'免費'}</small></button>`).join('')}
+  if(H.tab==='shop')return byLv('d',T.DECO).map(k=>{const d=T.DECO[k],own=o.inv['d:'+k]||0,full=own>=MAX_EACH,lk=!own&&locked(H.sid,'d:'+k);return `<button type="button" class="m2-it ${H.pv==='d:'+k?'sel':''} ${full?'poor':''} ${lk?'lock':''}" data-act="m2Buy" data-v="d:${k}"><span class="ic">${ico('d:'+k)}</span><b>${esc(d.n)}</b><small>${lk?'🔒 Lv'+T.unlockLv('d:'+k):full?'最多 10 個':own?'有 '+own+' 個':'可以擺'}</small></button>`}).join('');
+  if(H.tab==='pet')return byLv('p',T.PETS).map(k=>{const d=T.PETS[k],own=!!o.inv['p:'+k],on=o.pet===k,lk=!own&&locked(H.sid,'p:'+k);return `<button type="button" class="m2-it ${on||H.pv==='p:'+k?'sel':''} ${lk?'lock':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="p:${k}"><span class="ic">${ico('p:'+k)}</span><b>${esc(d.n)}</b><small>${lk?'🔒 Lv'+T.unlockLv('p:'+k):on?'正在跟著你':own?'帶牠出門':'帶牠回家'}</small></button>`}).join('');
+  if(H.tab==='fr')return byLv('f',T.FRAMES).map(k=>{const d=T.FRAMES[k],own=!!o.inv['f:'+k],on=o.fr===k,lk=!own&&locked(H.sid,'f:'+k);return `<button type="button" class="m2-it ${on||H.pv==='f:'+k?'sel':''} ${lk?'lock':''}" data-act="${own?'m2Use':'m2Buy'}" data-v="f:${k}"><span class="ic"><i class="m2-frs fr-${k}">名</i></span><b>${esc(d.n)}</b><small>${lk?'🔒 Lv'+T.unlockLv('f:'+k):on?'正在用':own?'換上':'可以換'}</small></button>`}).join('');
+  return T.ROOFS.map((c,i)=>`<button type="button" class="m2-it ${o.roof===i?'sel':''}" data-act="m2Col" data-v="${i}" aria-label="顏色 ${i+1}"><span class="ic"><i class="m2-sw" style="background:${c}"></i></span><small>${o.roof===i?'正在用':'換這個'}</small></button>`).join('')}
 function refresh(){if(!H||H.mode!=='mine')return;const g=document.getElementById('m2Grid'),t=document.getElementById('m2Tip'),b=document.querySelector('.m2-home .m2-bal b');
   if(g)g.innerHTML=grid();if(t)t.innerHTML=tipHTML();if(b)b.textContent=bal(H.sid);
   document.querySelectorAll('.m2-home .m2-tabs button').forEach(x=>{const on=x.dataset.v===H.tab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
@@ -141,11 +156,11 @@ const HA={
   m2Sel:e=>{if(!H)return;const k=e.dataset.v,o=mine(H.sid);if(H.sel===k){H.sel=null}else{if((o.inv['d:'+k]||0)-placed(o,k)<=0)return api.toast('這個都擺上去了，點小島上的它可以收回來');H.sel=k}refresh()},
   m2Buy:e=>{if(!H)return;const key=e.dataset.v;if(!validItem(key))return;const o=mine(H.sid);
     if(key[0]==='d'&&(o.inv[key]||0)>=MAX_EACH)return api.toast('這個最多 10 個');
-    if(key[0]!=='d'&&o.inv[key])return;H.pv=H.pv===key?null:key;refresh()},
+    if(key[0]!=='d'&&o.inv[key])return;if(!o.inv[key]&&locked(H.sid,key))return api.toast('🔒 '+needTxt(H.sid,T.unlockLv(key)));H.pv=H.pv===key?null:key;refresh()},
   m2PvX:()=>{if(!H)return;H.pv=null;refresh()},
   m2BuyGo:()=>{if(!H||!H.pv)return;const key=H.pv;if(!validItem(key))return;const it=priceOf(key),o=mine(H.sid);const [t,k]=key.split(':');
     if(t==='d'&&(o.inv[key]||0)>=MAX_EACH)return api.toast('這個最多 10 個');
-    if(t!=='d'&&o.inv[key])return;
+    if(t!=='d'&&o.inv[key])return;if(!o.inv[key]&&locked(H.sid,key))return;
     const at=t==='d'?pvCell(o.pl):null;H.pv=null;
     if(!edit(H.sid,z=>{z.inv[key]=(z.inv[key]||0)+1;if(t==='p')z.pet=k;if(t==='f')z.fr=k}))return;
     api.SFX&&api.SFX.tap&&api.SFX.tap();
@@ -157,14 +172,14 @@ const HA={
 /* ---------- 老師後台 ---------- */
 let TD=null;
 const mcfg=()=>api.S.mapCfg||{};
-function tDraft(){const c=mcfg();if(!TD)TD={mode:c.mode||'off',from:c.from||'',cap:c.cap==null?30:+c.cap,foot:c.foot!==false};return TD}
+function tDraft(){const c=mcfg();if(!TD)TD={mode:api.mapMode(),from:c.from||'',cap:c.cap==null?30:+c.cap,foot:c.foot!==false};return TD}
 function tView(){const esc=api.esc,d=tDraft(),c=mcfg(),S=api.S;
-  const cur={mode:c.mode||'off',from:c.from||'',cap:c.cap==null?30:+c.cap,foot:c.foot!==false};
+  const cur={mode:api.mapMode(),from:c.from||'',cap:c.cap==null?30:+c.cap,foot:c.foot!==false};
   const dirty=JSON.stringify(d)!==JSON.stringify(cur);const on=api.mapOnFor();
   const full=api.stuFull();
   const set=`<div class="card stack"><div class="spread"><h3>🗺️ 新地圖（2D 像素島）</h3><span class="pill ${on?'p-good':'p-none'}">${on?'學生現在看得到新地圖':'學生現在看不到新地圖'}</span></div>
-   <p class="small muted">12/26 10:00 起學生進島預設是「省電 2D」；新地圖要在這裡打開才會變成預設。學生可以在「我的島」選單換成省電 2D 或 3D。老師試玩一律看得到新地圖。${full?'':'（完整版島嶼 12/26 10:00 才對學生開放，在那之前就算打開，學生也還看不到）'}</p>
-   <div class="row">${[['off','先不開放'],['sched','從某天開始'],['open','現在就開放']].map(([k,n])=>`<button class="btn ${d.mode===k?'':'ghost'} sm" data-act="m2TMode" data-v="${k}">${n}</button>`).join('')}</div>
+   <p class="small muted">12/26 10:00 起學生進島就是新地圖。想先關掉，選「先不開放」再按存設定，學生會改用「省電 2D」。學生也可以在「我的島」選單換成省電 2D 或 3D。老師試玩一律看得到新地圖。${full?'':'（12/26 10:00 之前，學生還看不到）'}</p>
+   <div class="row">${[['off','先不開放'],['sched','從某天開始'],['open',full?'開放':'12/26 起開放']].map(([k,n])=>`<button class="btn ${d.mode===k?'':'ghost'} sm" data-act="m2TMode" data-v="${k}">${n}</button>`).join('')}</div>
    ${d.mode==='sched'?`<div class="row"><label>從 <input type="date" data-m2t="from" value="${esc(d.from)}"></label><span class="small muted">那天 00:00 起打開</span></div>`:''}
    <div class="row"><button class="btn sm ${d.foot?'':'ghost'}" data-act="m2TFoot">${d.foot?'✅':'⬜'} 地圖上顯示今天來過的同學（名字＋練哪一科）</button></div>
    <div class="row"><button class="btn" data-act="m2TSave" ${dirty?'':'disabled'}>💾 存設定</button>${dirty?'<button class="btn ghost sm" data-act="m2TReset">取消修改</button>':''}${d.mode==='sched'&&!d.from?'<span class="small" style="color:var(--bad)">請選開始日期</span>':''}</div></div>`;
@@ -172,8 +187,9 @@ function tView(){const esc=api.esc,d=tDraft(),c=mcfg(),S=api.S;
     return `<tr><td><b>${esc(st.name)}</b> <span class="small muted">${esc(st.school||'')}</span></td><td>Lv${T.level(api.masteredCount(st.id))}</td><td>${o.pl.length}${o.pet?'・'+T.PETS[o.pet].ic:''}</td>
       <td><button class="btn ghost sm" data-act="m2TClear" data-id="${esc(st.id)}" ${o.pl.length?'':'disabled'}>清空小島</button></td></tr>`}).join('');
   const guide=`<div class="card stack" style="margin-top:14px"><h3>規則一覽</h3><ul class="small">
-   <li>🏝️ 小島的裝飾、跟班、名牌框、顏色都免費（老師 12/21 決定不用貝殼）；每樣裝飾最多 10 個，小島最多擺 40 樣。</li>
-   <li>⭐ 等級 Lv1–10 看「已學會」題數（${T.LV.join('、')} 題）。</li>
+   <li>🏝️ 裝飾、跟班、名牌框升等就解鎖，不用貝殼；顏色隨時可以換。每樣裝飾最多 10 個，小島最多擺 40 樣。</li>
+   <li>🔓 ${Object.keys(T.UNLOCK).map(l=>`Lv${l}：${T.UNLOCK[l].map(k=>priceOf(k).n).join('、')}`).join('；')}。</li>
+   <li>⭐ 等級 Lv1–10 看「已學會」題數（${T.LV.join('、')} 題）。升等時學生會看到解鎖了什麼。</li>
    <li>👣 同學足跡：學生進地圖時讀一次「今天練過的人」，之後最多每 5 分鐘再讀一次，不會一直佔讀取額度。</li></ul></div>`;
   return `${set}<h3 style="margin:18px 0 8px">學生的小島</h3>${rows?`<div class="tbl"><table><thead><tr><th>學生</th><th>等級</th><th>小島裝飾</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted">還沒有學生。</p>'}${guide}`}
 function tSaveStuSh(id,fn,msg){const S=api.S,d=S.stu[id];if(!d)return api.toast('還沒讀到這位學生的紀錄');const o=norm(d.sh);fn(o);d.sh=o;
@@ -228,7 +244,8 @@ const CSS=`
 .m2-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;padding:8px 12px 4px}
 .m2-it{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px;padding:8px 4px;border-radius:16px;border:2.5px solid #EADFC6;background:#fff;color:#24414d;font-family:inherit}
 .m2-it .ic{font-size:28px;line-height:1.15;height:34px;display:grid;place-items:center}.m2-it b{font-size:14px;font-weight:900}.m2-it small{font-size:12px;font-weight:700;color:#7b8a90}
-.m2-it.sel{border-color:#2C79C9;background:#EAF3FD;box-shadow:0 0 0 2px #2C79C9 inset}.m2-it.poor{opacity:.55}.m2-it[aria-disabled=true]{opacity:.5}
+.m2-it.sel{border-color:#2C79C9;background:#EAF3FD;box-shadow:0 0 0 2px #2C79C9 inset}.m2-it.poor{opacity:.55}.m2-it[aria-disabled=true]{opacity:.5}.m2-it.lock{background:#F4F1EA;border-style:dashed}.m2-it.lock .ic{filter:grayscale(1);opacity:.45}.m2-it.lock b{color:#8a979c}
+.m2-lvp{margin:0 0 12px;font-size:16px;font-weight:700}.m2-got{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}.m2-got div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-height:92px;padding:10px 6px;border-radius:16px;background:#FFF1C9;border:2px solid #F2D27A;font-size:15px}
 .m2-sw{display:block;width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #ccc}
 .m2-frs{display:grid;place-items:center;width:34px;height:26px;border-radius:99px;background:#fff;border:3px solid #ddd;font-style:normal;font-size:13px;font-weight:900;color:#24414d}
 .m2-px{width:46px;height:46px;image-rendering:pixelated;object-fit:contain}.m2-it .ic{height:50px}.m2-grid{grid-auto-rows:max-content}.m2-it{min-height:0}
@@ -259,7 +276,7 @@ const CSS=`
 `;
 function injectCSS(){if(document.getElementById('m2css'))return;const s=document.createElement('style');s.id='m2css';s.textContent=CSS;document.head.appendChild(s)}
 
-M2.home={mine,bal,level,open,visit,peek,close,isOpen,modal,teacherView:tView,norm,_test:{cleanPl,HL}};
+M2.home={mine,bal,level,checkLv,open,visit,peek,close,isOpen,modal,teacherView:tView,norm,_test:{cleanPl,HL}};
 M2.A=Object.assign(M2.A||{},HA,TA);
 M2.init=a=>{api=a;if(M2.initMap)M2.initMap(a);injectCSS();Object.assign(a.A,M2.A);M2.ready=true};
 })();
