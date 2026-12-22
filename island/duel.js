@@ -3,6 +3,7 @@
      對手只寫自己的作答 duelin/<對手代號>_<房間>，畫面照房間文件畫。
      文件 id 都用自己的學生代號開頭，資料庫規則本來就允許，不用改規則。
    - 同一台平板：兩個人輪流作答，不用連線。
+   - 跟電腦比（老師 12/22，在家一個人也能玩）：規則和兩台平板一樣，對手由 botTick 作答、用道具。強度固定、不看比分放水，也不寫房間文件；成績照樣存到 duelres（bot:1）。
    - 題目只從老師在學習島「已經開放」的單元出（＝學過的），每個人用自己學校的版本。
    - 老師在後台「⚔️ 決鬥場」設定開放日期和學校；沒設定＝學生看不到。
    - 斷線：雙方每 8 秒互報一次平安，超過 20 秒沒消息就顯示提醒；重新整理後可以「回到決鬥」。 */
@@ -21,7 +22,9 @@ const ITEMS={shield:{n:'防護罩',ic:'🛡️',cost:15,d:'自動擋下一次過
 const EVENTS={tide:{n:'滿月大潮',ic:'🌕',d:'接下來 3 回合，所有得分 ×2！'},wave:{n:'大浪來了',ic:'🌊',d:'大浪打來，兩人都後退 3 格！'},storm:{n:'龍捲風',ic:'🌪️',d:'兩人都被吹到隨機的地方！'},meteor:{n:'流星雨',ic:'☄️',d:'落後的人 +20，領先的人 +5！'},fog:{n:'海上濃霧',ic:'🌫️',d:'接下來 3 回合，選項晚 2 秒才出現！'},kraken:{n:'章魚來襲',ic:'🐙',d:'大章魚纏住領先的人！'}};
 const OKT=new Set(['mc','num','multi','listen']);
 const MINS=[6,8,10];
-const C={phase:'lobby',me:null,roomId:null,code:null,role:null,R:null,local:false,unsub:[],acts:[],seq:0,gs:'',lastSeq:-1,ggs:'',off:-1e15,qs:{},setup:null,gset:null,pools:[[],[]],decks:[[],[]],tick:null,dirty:false,pushing:false,joinBuf:'',disp:[0,0],animT:null,flashSeen:0,lastRes:0,lastQn:0,saved:false,lastPush:0,lastIn:0,roomSeen:0,gSeen:0,resume:[],connKey:'',busy:false,lh:null};
+/* 電腦對手：答對率和作答秒數（最快、最慢）。要調強度改這裡就好 */
+const BOT={name:'電腦船長',av:'f:4',acc:.8,sec:{mc:[7,16],listen:[6,12],multi:[12,24],num:[13,27]}};
+const C={bt:null,phase:'lobby',me:null,roomId:null,code:null,role:null,R:null,local:false,unsub:[],acts:[],seq:0,gs:'',lastSeq:-1,ggs:'',off:-1e15,qs:{},setup:null,gset:null,pools:[[],[]],decks:[[],[]],tick:null,dirty:false,pushing:false,joinBuf:'',disp:[0,0],animT:null,flashSeen:0,lastRes:0,lastQn:0,saved:false,lastPush:0,lastIn:0,roomSeen:0,gSeen:0,resume:[],connKey:'',busy:false,lh:null};
 const rnd=n=>Math.random()*n|0;
 const hnow=()=>C.role==='h'?Date.now():Date.now()+(C.off>-1e14?C.off:0);
 const esc=s=>X.esc(s);
@@ -55,7 +58,7 @@ function qText(it){return it.type==='listen'?'聽音：'+it.say:it.q}
 /* ---------- 資料庫 ---------- */
 function roomDoc(){return db().doc('duel/'+C.roomId)}
 function push(){C.lastPush=Date.now();if(C.role==='h'&&!C.rq){C.rq=true;requestAnimationFrame(()=>{C.rq=false;onState();if(inView())render()})}
-  if(C.local||!db()){return}
+  if(C.local||!db()||(C.R&&C.R.bot)){return}
   C.dirty=true;if(C.pushing)return;C.pushing=true;(async()=>{while(C.dirty){C.dirty=false;const R=Object.assign({},C.R,{hostNow:Date.now(),hb:Date.now(),gseq:C.lastSeq,ggs:C.ggs});try{await roomDoc().set(R)}catch(e){console.warn('duel push',e)}}C.pushing=false})()}
 let inPending=false,inBusy=false;
 function pushIn(){C.lastIn=Date.now();inPending=true;if(inBusy||!db())return;inBusy=true;(async()=>{while(inPending){inPending=false;const m=C.me;try{await db().doc('duelin/'+m.sid+'_'+C.roomId).set({room:C.roomId,sid:m.sid,name:m.name,school:m.school,av:m.av,pub:m.pub||'',units:m.units||[],gs:C.gs,acts:C.acts.slice(-30),at:C.joinAt||Date.now(),hb:Date.now()})}catch(e){console.warn('duel in',e)}}inBusy=false})()}
@@ -63,21 +66,21 @@ function act(a,i){a.s=++C.seq;if(C.role==='h'){applyAct(i||0,a);push()}else{C.ac
 const qkey=(n,i)=>C.local?n+'_'+i:String(n);
 const who=e=>{if(!C.local)return myIdx();const x=e&&e.closest?e.closest('[data-p]'):null;return x?+x.dataset.p:0};
 function myIdx(){return C.role==='h'?0:1}
-function reset0(){Object.assign(C,{roomId:null,code:null,role:null,R:null,local:false,lh:null,acts:[],seq:0,gs:Math.random().toString(36).slice(2,10),lastSeq:-1,ggs:'',off:-1e15,qs:{},joinBuf:'',disp:[0,0],flashSeen:0,lastRes:0,lastQn:0,saved:false,lastPush:0,lastIn:0,roomSeen:0,gSeen:0,connKey:'',busy:false,gset:null,joinAt:0,liveAt:0,joinFlash:false})}
+function reset0(){Object.assign(C,{bt:null,roomId:null,code:null,role:null,R:null,local:false,lh:null,acts:[],seq:0,gs:Math.random().toString(36).slice(2,10),lastSeq:-1,ggs:'',off:-1e15,qs:{},joinBuf:'',disp:[0,0],flashSeen:0,lastRes:0,lastQn:0,saved:false,lastPush:0,lastIn:0,roomSeen:0,gSeen:0,connKey:'',busy:false,gset:null,joinAt:0,liveAt:0,joinFlash:false})}
 function cleanup(){document.body.classList.remove('dz-local');C.unsub.forEach(f=>{try{f()}catch(e){}});C.unsub=[];clearInterval(C.tick);C.tick=null;clearInterval(C.animT);C.animT=null}
 const inView=()=>(X.S.view||{}).n==='duel';
 
 /* ---------- 進場／大廳 ---------- */
 function enter(sid){cleanup();reset0();C.phase='lobby';C.resume=[];
   const st=X.stuById(sid)||{id:sid,name:'',school:''};C.me={sid:st.id,name:st.name,school:st.school,av:X.avCode(st.id)};
-  X.go('duel',{sid});findResume()}
+  X.go('duel',{sid});findResume();guideAuto(sid)}
 async function findResume(){if(!db()||!C.me)return;const sid=C.me.sid;try{const q=await db().collection('duel').where('sids','array-contains',sid).get();const now=Date.now();const L=[];
   q.docs.forEach(d=>{const R=d.data();if(!R)return;const fresh=now-(R.at||0)<3*3600e3;
     if((R.status==='play'||R.status==='wait')&&fresh){const host=R.P&&R.P[0]&&R.P[0].sid===sid;if(host||(R.P[1]&&R.P[1].sid===sid&&now-(R.hb||0)<60000))L.push(Object.assign({id:d.id},R))}
     else if(R.P&&R.P[0]&&R.P[0].sid===sid&&now-(R.at||0)>24*3600e3)db().doc('duel/'+d.id).delete().catch(()=>{}); /* 自己一天前的舊房間順手清掉 */});
   C.resume=L.sort((a,b)=>(b.at||0)-(a.at||0));if(inView()&&C.phase==='lobby')render()}catch(e){}}
-function dropEnded(){if(C.role==='h'&&!C.local&&C.R&&C.R.status==='end'&&C.roomId&&db()){const id=C.roomId;setTimeout(()=>db().doc('duel/'+id).delete().catch(()=>{}),2000)}}
-function leave(){dropEnded();cleanup();document.body.classList.remove('induel');const sid=(X.S.view||{}).sid;C.phase='lobby';X.go(sid?'stu':'home',{sid})}
+function dropEnded(){if(C.role==='h'&&!C.local&&C.R&&!C.R.bot&&C.R.status==='end'&&C.roomId&&db()){const id=C.roomId;setTimeout(()=>db().doc('duel/'+id).delete().catch(()=>{}),2000)}}
+function leave(){guideClose(false);dropEnded();cleanup();document.body.classList.remove('induel');const sid=(X.S.view||{}).sid;C.phase='lobby';X.go(sid?'stu':'home',{sid})}
 
 /* ---------- 畫面 ---------- */
 let lastHTML='';
@@ -90,7 +93,7 @@ function render(){const el=X.$('#app');if(!el)return;document.body.classList.add
   h=`<div class="dz">${connBanner()}${h}</div>`;
   if(h!==lastHTML||!el.querySelector(':scope>.dz')){el.innerHTML=h;lastHTML=h}
   tickUI()}
-function connState(){if(!navigator.onLine&&!C.local)return 'off';const R=C.R;if(!R||C.local||!(C.phase==='play'||C.phase==='wait'))return '';const now=Date.now();
+function connState(){if(C.R&&C.R.bot)return '';if(!navigator.onLine&&!C.local)return 'off';const R=C.R;if(!R||C.local||!(C.phase==='play'||C.phase==='wait'))return '';const now=Date.now();
   if(C.role==='g'){if(R.status!=='end'&&C.roomSeen&&now-C.roomSeen>LOST_MS)return now-C.roomSeen>60000?'host2':'host';return ''}
   if(C.role==='h'&&R.P[1]&&R.status==='play'&&C.gSeen&&now-C.gSeen>LOST_MS)return 'guest';return ''}
 function connBanner(){const s=connState();C.connKey=s;if(!s)return '';const R=C.R;
@@ -106,36 +109,69 @@ function vLobby(){const sid=C.me.sid,trial=X.isTrialSid(sid);const c=dcfg();
   return `${head('⚔️ 雙人決鬥場','dzLeave','← 回我的島')}${pv}${trial?'<div class="dz-note">🧪 老師試玩：比賽紀錄不會存到後台。</div>':''}${res}
   <div class="dz-lobby"><button class="dz-card host" data-act="dzHost"><span class="ic">🏝️</span><b>開一個房間</b><span>選科目和範圍，拿到 4 位數代碼給對手</span></button>
   <button class="dz-card join" data-act="dzJoinView"><span class="ic">🔑</span><b>加入房間</b><span>輸入對手平板上的 4 位數代碼</span></button>
-  <button class="dz-card local" data-act="dzLocal"><span class="ic">🤝</span><b>同一台平板雙人</b><span>兩個人共用一台，輪流作答，不用代碼</span></button></div>
-  <div class="dz-panel dz-rules"><b>決鬥規則</b><ul>
-  <li><b>出題範圍</b>：只出老師已經開放、你們學過的單元。每個人都用自己學校的版本。</li>
-  <li><b>同版本</b>：兩台同時出同一題，<b>答對才能擲骰前進</b>，比對手快再 +5。每題只能答一次。</li>
-  <li><b>不同版本</b>：不同學校也能比！各考各的版本，只看答對答錯，不比快。</li>
-  <li><b>🚩 佔地</b>：走到空地就插旗。再走到自己的地會升級 🏠→🏰，對手走到要付過路費 8／16／30。</li>
-  <li><b>🐙 大章魚</b>：被纏住後要再答對 3 題才甩得掉，甩掉有寶物；答錯會被打 −5。</li>
-  <li><b>🏪 小賣店</b>：用分數買道具 🛡️防護罩 ❄️冰凍 🐦海鷗偷分 🔄交換位置 🎲雙倍骰，隨時可以用。</li>
-  <li><b>🌊 海上事件</b>：每 4 回合一次，大潮、大浪、龍捲風、流星雨、濃霧、章魚來襲。最後 1 分鐘所有得分 ×2！</li>
-  <li>時間到比「分數＋地產」，地產 🚩10 🏠25 🏰45。每題都會告訴你正確答案和解析。</li></ul></div>`}
+  <button class="dz-card local" data-act="dzLocal"><span class="ic">🤝</span><b>同一台平板雙人</b><span>兩個人共用一台，輪流作答，不用代碼</span></button>
+  <button class="dz-card bot" data-act="dzBot"><span class="ic">🤖</span><b>跟電腦比</b><span>一個人也能玩，電腦會認真跟你比</span></button></div>
+  <button class="dz-how" data-act="dzGuide">❓ 怎麼玩？看圖卡</button>`}
+
+/* ---------- 圖卡教學（老師 12/22：規則太長，改成一張一張看圖，看完就不再出現） ----------
+   第一次進大廳自動打開；看完或跳過都算看過，記在學生紀錄 stu.gd 和這台平板。大廳的「怎麼玩？」可以再看。 */
+const gk=(me,cls)=>`<span class="gk ${me?'g0':'g1'} ${cls||''}">${avH(me?C.me.av:'a:12','sm')}</span>`;
+const gt=(ic,n,t,cls,x)=>`<span class="gt c-${t} ${cls||''}"><i>${ic}</i><small>${n}</small>${x||''}</span>`;
+const gv=(l,m,r)=>`<div class="gv"><div class="gp">${gk(1)}<b>你</b>${l||''}</div><div class="gm">${m||''}</div><div class="gp">${gk(0)}<b>對手</b>${r||''}</div></div>`;
+const GUIDE=[
+ {e:'玩法',t:'答對，就能往前划',d:'答對一題得 10 分，還能擲骰子前進。答錯就留在原地。',a:()=>`<div class="gr g-top"><b class="gb ok">✔ 答對了！</b><span class="g-die">🎲</span></div><div class="gr g-path">${gt('⚓','碼頭','start')}${gt('🌴','椰子灘','land')}${gt('🍾','漂流瓶','chance')}${gt('🪸','珊瑚礁','land')}${gk(1,'g-hop')}</div>`},
+ {e:'玩法',t:'插旗佔地，收過路費',d:'走到空地就插旗，再走到自己的地會升級。對手踩到，就要付分數給你。',a:()=>`<div class="gr g-up">${[['🚩','插旗',8],['🏠','小屋',16],['🏰','城堡',30]].map((x,k)=>`${k?'<em class="ga">➜</em>':''}<div class="g-lv" style="--i:${k}">${gt(x[0],x[1],'land','own')}<b class="gb pay">收 ${x[2]} 分</b></div>`).join('')}</div>`},
+ {e:'玩法',t:'道具怎麼拿、怎麼用',d:'走到寶箱會撿到，走到小賣店可以用分數買。點自己名字下面的道具就能用，最多帶 4 個。',a:()=>`<div class="gr g-get"><div class="g-col">${gt('🎁','沉船寶箱','chest')}${gt('🏪','小賣店','shop')}</div><em class="ga">➜</em><div class="g-card"><div class="row">${avH(C.me.av,'sm')}<b>${esc(C.me.name||'你')}</b></div><div class="g-its"><span>🛡️</span><span class="hit">❄️<i class="g-tap">👆</i></span><span>🐦</span></div></div></div>`},
+ {e:'道具 1／5',t:'🛡️ 防護罩',d:'自動擋下一次過路費、偷分或扣分。帶著就有用，不用點。',a:()=>gv('<i class="g-sh">🛡️</i>','<b class="gb bad g-bounce">−16</b>','')},
+ {e:'道具 2／5',t:'❄️ 冰凍',d:'對手 6 秒不能作答。如果對手已經答完，就改成下一題冰凍。',a:()=>gv('','<i class="g-fly">❄️</i>','<i class="g-ice"></i><b class="gb ice">6 秒</b>')},
+ {e:'道具 3／5',t:'🐦 海鷗偷分',d:'海鷗飛過去，立刻偷走對手 15 分。對手有防護罩就偷不到。',a:()=>gv('<b class="gb ok g-late">+15</b>','<i class="g-bird">🐦</i>','<b class="gb bad">−15</b>')},
+ {e:'道具 4／5',t:'🔄 交換位置',d:'和對手的船交換位置。對手快到碼頭時最好用，換你去拿經過碼頭的 20 分！',a:()=>`<div class="gr g-swap">${gt('🌴','椰子灘','land')}${gt('🎁','寶箱','chest')}${gt('🌙','星光沙灘','land')}${gt('⚓','碼頭 +20','start')}${gk(1,'g-s0')}${gk(0,'g-s1')}<i class="g-sw">🔄</i></div>`},
+ {e:'道具 5／5',t:'🎲 雙倍骰',d:'下一次擲骰子，點數變成 2 倍，划得更遠。',a:()=>`<div class="gr g-dbl"><span class="g-num">3</span><b class="gx">× 2</b><em class="ga">＝</em><span class="g-num big">6</span></div>`},
+ {e:'分勝負',t:'最後 1 分鐘，得分 2 倍！',d:'時間到就比「分數＋地產」。地產是插旗 10 分、小屋 25 分、城堡 45 分。',a:()=>`<div class="gr g-end"><div class="g-win">👑</div><div class="g-sum"><b class="gb ok">分數</b><em class="ga">＋</em><b class="gb pay">🚩10　🏠25　🏰45</b></div><b class="gb hot">🔥 最後衝刺 ×2</b></div>`}];
+let GI=-1,GX=null;
+const gSeen=sid=>{try{if(localStorage.getItem('dz-guide-'+sid))return true}catch(e){}const d=X.S.stu[sid];return !!(d&&d.gd)};
+function gMark(sid){try{localStorage.setItem('dz-guide-'+sid,'1')}catch(e){}
+  if(!sid||X.isTrialSid(sid)||!db()||!X.S.stuReady)return;const d=X.stuDoc(sid);if(d.gd)return;d.gd=1;X.S.stu[sid]=d;X.saveStu(sid,1)}
+/* 還沒讀到學生的紀錄先等一下，免得在別台平板看過的又跳一次 */
+function guideAuto(sid,n){if(!inView()||C.phase!=='lobby'||!C.me||C.me.sid!==sid||GI>=0)return;
+  if(!X.isTrialSid(sid)&&db()&&!X.S.stuReady&&(n||0)<10){setTimeout(()=>guideAuto(sid,(n||0)+1),400);return}
+  if(!gSeen(sid))guideOpen()}
+function guideOpen(){GI=0;guideDraw()}
+function guideClose(done){const el=document.getElementById('dzg');if(el)el.remove();if(GI>=0&&done&&C.me)gMark(C.me.sid);GI=-1}
+function guideGo(k){const n=GI+k;if(n<0)return;if(n>=GUIDE.length){sfx('start');return guideClose(true)}sfx('tap');GI=n;guideDraw()}
+function guideDraw(){let el=document.getElementById('dzg');const G=GUIDE[GI],last=GI===GUIDE.length-1;
+  if(!el){el=document.createElement('div');el.id='dzg';el.className='dz dzg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);
+    el.addEventListener('pointerdown',e=>{GX=[e.clientX,e.clientY]});
+    el.addEventListener('pointerup',e=>{if(!GX)return;const dx=e.clientX-GX[0],dy=e.clientY-GX[1];GX=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)guideGo(dx<0?(GI<GUIDE.length-1?1:0):-1)})}
+  el.setAttribute('aria-label','怎麼玩：'+G.t);
+  el.innerHTML=`<div class="dzg-box"><div class="dzg-hd"><span>${G.e}</span><small>${GI+1} / ${GUIDE.length}</small><button type="button" data-act="dzGX">${last?'關閉':'跳過'}</button></div>
+   <div class="dzg-art" aria-hidden="true">${G.a()}</div><h2>${G.t}</h2><p>${G.d}</p>
+   <div class="dzg-dots" aria-hidden="true">${GUIDE.map((_,i)=>`<i class="${i===GI?'on':''}"></i>`).join('')}</div>
+   <div class="dzg-ft"><button type="button" class="dzg-b" data-act="dzGP" ${GI?'':'disabled'}>← 上一張</button><button type="button" class="dzg-b pri" data-act="dzGN">${last?'⚔️ 我會了！':'下一張 →'}</button></div></div>`;
+  const b=el.querySelector('.pri');if(b)try{b.focus({preventScroll:true})}catch(e){}}
+document.addEventListener('keydown',e=>{if(GI<0)return;if(e.key==='ArrowRight')guideGo(1);else if(e.key==='ArrowLeft')guideGo(-1);else if(e.key==='Escape')guideClose(true);else return;e.preventDefault()});
+/* 範圍的按鈕：第幾單元放大、名字放小，手機一排放兩個 */
+const uLabel=u=>{const t=X.unitTag(u.name),n=String(u.name).slice(t.length).trim();return n?`<b>${esc(t)}</b><small>${esc(n)}</small>`:`<b>${esc(u.name)}</b>`};
 function vSetup(){const s=C.setup;const L=!!s.local;const ch=subjChoices(C.me.sid).filter(x=>x.n>=8);
-  if(!ch.length)return `${head(L?'同一台平板雙人':'開房間','dzBack')}<div class="dz-panel"><p>你的科目還沒有開放足夠的單元（每科至少要 8 題）。等老師開放更多單元再來比吧！</p></div>`;
+  if(!ch.length)return `${head(L?'同一台平板雙人':s.bot?'🤖 跟電腦比':'開房間','dzBack')}<div class="dz-panel"><p>你的科目還沒有開放足夠的單元（每科至少要 8 題）。等老師開放更多單元再來比吧！</p></div>`;
   const cur=s.subj?ch.find(x=>x.subj===s.subj):null;const n=cur?cntOf(s.subj,cur.pub,s.units):0;
   const others=L?X.kids().filter(x=>x.id!==C.me.sid).sort((a,b)=>(b.school===C.me.school)-(a.school===C.me.school)||String(a.name).localeCompare(String(b.name),'zh-Hant')):[];
   const g=s.g;const oppMixed=L&&s.p2&&g&&cur&&g.pub!==cur.pub;const gunits=oppMixed?openUnits(s.subj,g.pub):[];const n2=oppMixed?cntOf(s.subj,g.pub,g.units):0;
   const oppBad=L&&s.p2&&cur&&g&&!g.pub;
   const ready=cur&&n>=8&&(!L||(s.p2&&!oppBad&&(!oppMixed||n2>=8)));
-  return `${head(L?'同一台平板雙人':'開房間','dzBack')}
-  <div class="dz-panel dz-set">${L?`<div><h3>對手是誰？（${esc(C.me.name)} 先答第一題）</h3><div class="dz-chips">${others.map(x=>`<button class="dz-chip ${s.p2&&s.p2.sid===x.id?'on':''}" data-act="dzP2" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="dz-chip ${s.p2&&s.p2.sid==='guest'?'on':''}" data-act="dzP2" data-v="guest">訪客</button></div><p class="small muted">選了名字，這場的成績和錯題會給老師看。訪客用你的版本出題。</p></div>`:''}
+  return `${head(L?'同一台平板雙人':s.bot?'🤖 跟電腦比':'開房間','dzBack')}
+  <div class="dz-panel dz-set">${L?`<div><h3>對手是誰？（${esc(C.me.name)} 先答第一題）</h3><div class="dz-chips">${others.map(x=>`<button class="dz-chip ${s.p2&&s.p2.sid===x.id?'on':''}" data-act="dzP2" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="dz-chip ${s.p2&&s.p2.sid==='guest'?'on':''}" data-act="dzP2" data-v="guest">訪客</button></div></div>`:''}
   <div><h3>科目</h3><div class="dz-chips">${ch.map(x=>`<button class="dz-chip ${s.subj===x.subj?'on':''}" data-act="dzSubj" data-v="${x.subj}">${x.subj}<small>${esc(x.pub)}版</small></button>`).join('')}</div></div>
-  ${cur?`<div><div class="spread"><h3>${L&&oppMixed?esc(C.me.name)+' 的範圍':'範圍'}</h3><button class="btn ghost sm" data-act="dzAllU">${s.units.length===cur.units.length?'全部取消':'全選（總複習）'}</button></div><div class="dz-chips">${cur.units.map(u=>`<button class="dz-chip ${s.units.includes(u.id)?'on':''}" data-act="dzUnit" data-v="${esc(u.id)}">${esc(u.name)}</button>`).join('')}</div><p class="small muted">只列出老師已經開放的單元。選一個就是單元決鬥，全選就是總複習。目前 ${n} 題可以出。</p></div>`:''}
-  ${oppMixed?`<div><div class="spread"><h3>${esc(s.p2.name)} 的範圍（${esc(g.pub)}版）</h3><button class="btn ghost sm" data-act="dzLAll">${g.units.length===gunits.length?'全部取消':'全選（總複習）'}</button></div>${gunits.length?`<div class="dz-chips">${gunits.map(u=>`<button class="dz-chip ${g.units.includes(u.id)?'on':''}" data-act="dzLUnit" data-v="${esc(u.id)}">${esc(u.name)}</button>`).join('')}</div>`:''}<p class="small muted">${esc(s.p2.name)} 的學校用 ${esc(g.pub)}版，各考各的版本，只看答對答錯。目前 ${n2} 題可以出。</p></div>`:''}
+  ${cur?`<div><div class="spread"><h3>${L&&oppMixed?esc(C.me.name)+' 的範圍':'範圍'}</h3><button class="btn ghost sm" data-act="dzAllU">${s.units.length===cur.units.length?'全部取消':'全選（總複習）'}</button></div><div class="dz-chips dz-us">${cur.units.map(u=>`<button class="dz-chip ${s.units.includes(u.id)?'on':''}" data-act="dzUnit" data-v="${esc(u.id)}">${uLabel(u)}</button>`).join('')}</div><p class="small muted">目前 ${n} 題可以出。</p></div>`:''}
+  ${oppMixed?`<div><div class="spread"><h3>${esc(s.p2.name)} 的範圍（${esc(g.pub)}版）</h3><button class="btn ghost sm" data-act="dzLAll">${g.units.length===gunits.length?'全部取消':'全選（總複習）'}</button></div>${gunits.length?`<div class="dz-chips dz-us">${gunits.map(u=>`<button class="dz-chip ${g.units.includes(u.id)?'on':''}" data-act="dzLUnit" data-v="${esc(u.id)}">${uLabel(u)}</button>`).join('')}</div>`:''}<p class="small muted">${esc(s.p2.name)} 用 ${esc(g.pub)}版，各考各的。目前 ${n2} 題可以出。</p></div>`:''}
   <div><h3>比賽時間</h3><div class="dz-chips">${MINS.map(m=>`<button class="dz-chip ${s.mins===m?'on':''}" data-act="dzMins" data-v="${m}">${m} 分鐘</button>`).join('')}</div></div>
-  <button class="btn dz-go" data-act="dzCreate" ${ready&&!C.busy?'':'disabled'}>${L?'⚔️ 開始決鬥':'🏝️ 建立房間'}</button>${!cur?'<p class="small muted">先選一個科目。</p>':n<8?'<p class="small muted">至少要 8 題才能開始，再多選一些單元。</p>':L&&!s.p2?'<p class="small muted">先選對手。</p>':oppBad?'<p class="small muted">'+esc(s.p2.name)+' 的學校這一科還沒有開放的單元，換一科或換對手。</p>':oppMixed&&n2<8?'<p class="small muted">'+esc(s.p2.name)+' 的範圍至少要 8 題。</p>':''}</div>`}
+  <button class="btn dz-go" data-act="dzCreate" ${ready&&!C.busy?'':'disabled'}>${L||s.bot?'⚔️ 開始決鬥':'🏝️ 建立房間'}</button>${!cur?'<p class="small muted">先選一個科目。</p>':n<8?'<p class="small muted">至少要 8 題才能開始，再多選一些單元。</p>':L&&!s.p2?'<p class="small muted">先選對手。</p>':oppBad?'<p class="small muted">'+esc(s.p2.name)+' 的學校這一科還沒有開放的單元，換一科或換對手。</p>':oppMixed&&n2<8?'<p class="small muted">'+esc(s.p2.name)+' 的範圍至少要 8 題。</p>':''}</div>`}
 function vJoin(){return `${head('加入房間','dzBack')}
   <div class="dz-panel dz-joinbox"><p class="muted">輸入房主平板上的 4 位數代碼</p><div class="dz-jcode">${[0,1,2,3].map(i=>`<i>${esc(C.joinBuf[i]||'')}</i>`).join('')}</div>${C.busy?'<p class="small muted">尋找房間中…</p>':''}<div class="pinpad">${['1','2','3','4','5','6','7','8','9','清除','0','⌫'].map(k=>`<button data-act="dzJKey" data-k="${k}">${k}</button>`).join('')}</div></div>`}
 function vGSetup(){const R=C.R,g=C.gset;const units=openUnits(R.subj,g.pub);const n=cntOf(R.subj,g.pub,g.units);
   return `${head('加入房間 '+esc(C.code),'dzGBack')}
   <div class="dz-panel dz-set"><p>${esc(R.P[0].name)} 開了一場 <b>${esc(R.subj)}</b> 決鬥（${esc(R.pub)}版）。你的學校用 <b>${esc(g.pub)}版</b>，所以各考各的版本，只看答對答錯。選你的範圍：</p>
-  <div><div class="spread"><h3>你的範圍</h3><button class="btn ghost sm" data-act="dzGAll">${g.units.length===units.length?'全部取消':'全選（總複習）'}</button></div><div class="dz-chips">${units.map(u=>`<button class="dz-chip ${g.units.includes(u.id)?'on':''}" data-act="dzGUnit" data-v="${esc(u.id)}">${esc(u.name)}</button>`).join('')}</div><p class="small muted">只列出老師已經開放的單元。目前 ${n} 題可以出。</p></div>
+  <div><div class="spread"><h3>你的範圍</h3><button class="btn ghost sm" data-act="dzGAll">${g.units.length===units.length?'全部取消':'全選（總複習）'}</button></div><div class="dz-chips dz-us">${units.map(u=>`<button class="dz-chip ${g.units.includes(u.id)?'on':''}" data-act="dzGUnit" data-v="${esc(u.id)}">${uLabel(u)}</button>`).join('')}</div><p class="small muted">目前 ${n} 題可以出。</p></div>
   <button class="btn dz-go" data-act="dzGJoin" ${n>=8&&!C.busy?'':'disabled'}>⚔️ 加入決鬥</button>${n<8?'<p class="small muted">至少要 8 題，再多選一些單元。</p>':''}</div>`}
 function vWait(){const R=C.R;if(!R)return '<p class="muted">連線中…</p>';const P=R.P||[];
   return `${head('決鬥房間','dzQuit','← 離開')}
@@ -154,7 +190,10 @@ async function create(){const s=C.setup;const cur=subjChoices(C.me.sid).find(x=>
     C.local=true;C.lh=null;document.body.classList.add('dz-local');C.code='';C.roomId=C.me.sid+'_L'+Date.now().toString(36);
     C.R={code:'',at:Date.now(),status:'wait',local:true,subj:s.subj,pub:cur.pub,mixed:p2.pub!==cur.pub,units:s.units.slice(),mins:s.mins,qms:qms(s.subj),P:[pInit(C.me),pInit(p2)],sids:[C.me.sid,p2.sid],land:{},r:null,ev:null,log:[],flash:null,startAt:0,endAt:0};
     C.tick=setInterval(hostTick,250);startGame();render();return}
-  if(!db())return X.toast('這台平板沒有連到雲端，只能玩「同一台平板雙人」');
+  if(s.bot){C.code='';C.roomId=C.me.sid+'_B'+Date.now().toString(36);C.gSeen=0;
+    C.R={code:'',at:Date.now(),status:'wait',bot:1,subj:s.subj,pub:cur.pub,mixed:false,units:s.units.slice(),mins:s.mins,qms:qms(s.subj),P:[pInit(C.me),pInit({name:BOT.name,sid:'bot',av:BOT.av,school:'',pub:cur.pub,units:s.units})],sids:[C.me.sid],land:{},r:null,ev:null,log:[],flash:null,startAt:0,endAt:0};
+    C.tick=setInterval(hostTick,250);startGame();render();return}
+  if(!db())return X.toast('這台平板沒有連到雲端，可以玩「同一台平板雙人」或「跟電腦比」');
   C.busy=true;render();
   let code='',ok=false;
   for(let k=0;k<8&&!ok;k++){code=String(1000+rnd(9000));try{const q=await db().collection('duel').where('code','==',code).get();ok=!q.docs.some(d=>{const R=d.data()||{};return R.status!=='end'&&Date.now()-(R.hb||R.at||0)<3*3600e3})}catch(e){ok=true}}
@@ -176,14 +215,34 @@ function buildPools(){const R=C.R;C.pools=[0,1].map(i=>poolOf(R.subj,pubFor(R,i)
 function hostTick(){const R=C.R;if(!R)return;const now=Date.now();
   if(R.status!=='play'){if(R.status==='wait'&&!C.local&&now-C.lastPush>HB_MS)push();return tickUI()}
   const QM=R.qms||30000;
+  if(R.bot)botTick(now);
   if(!R.r){if(now>=R.startAt)nextRound()}
   else if(!R.r.done&&R.local){const r=R.r,t=r.turn;
     if(!r.fbAt){if(r.ans[t]){r.fbAt=now;push()}else if(now-r.at>QM){r.fbAt=now-FB_MS+4000;r.tout=true;push()}}
     else if(r.go||now-r.fbAt>FB_MS){if(r.step===1)resolve();else{r.step=1;r.turn=1-t;r.at=now;r.fbAt=0;r.go=false;r.tout=false;const p=R.P[r.turn];if(p.freezeNext){p.freezeNext=false;p.frozenUntil=now+FREEZE_MS}push()}}}
   else if(!R.r.done){const got=R.r.ans.filter(Boolean).length;const gone=C.gSeen&&now-C.gSeen>LOST_MS;if(got>=2||(got>=1&&gone&&R.r.ans[0])||now-R.r.at>QM)resolve()}
-  else if(now-R.r.doneAt>(R.local?RESL_MS:RES_MS)||R.r.go2){if(now>=R.endAt)finish();else nextRound()}
+  else if(now-R.r.doneAt>(R.bot?(R.r.res&&R.r.res[0]&&R.r.res[0].ok?RESL_MS:FB_MS):R.local?RESL_MS:RES_MS)||R.r.go2){if(now>=R.endAt)finish();else nextRound()}
   if(!C.local&&now-C.lastPush>HB_MS)push();
   tickUI()}
+/* 電腦的一回合：先想要不要用道具，再作答。會不會、想多久都在出題時就決定，不看比分，所以不會放水也不會突然變強。
+   學生先答完的話，電腦很快就把答案交出來（不讓學生乾等），但算「誰比較快」還是用它原本要想的時間。 */
+function botTick(now){const R=C.R,r=R.r,p=R.P[1],o=R.P[0];if(!r||r.done)return;
+  let B=C.bt;if(!B||B.n!==r.n||B.id!==C.roomId){const it=itemFor(1)||{},[a,b]=BOT.sec[it.type]||[8,18];
+    B=C.bt={id:C.roomId,n:r.n,ok:Math.random()<BOT.acc,ms:Math.round((a+Math.random()*(b-a))*1000),item:now+1500+rnd(3500),fz:false,hand:0};
+    if(!B.ok&&it.type==='mc'){const w=it.opts.filter((_,i)=>i!==it.a);B.a=w[rnd(w.length)]}else B.a=B.ok&&it.type?X.rightText(it):''}
+  if(now>=B.item){B.item=Infinity;botItem()}
+  if(r.ans[1])return;
+  if(now<p.frozenUntil){if(!B.fz){B.fz=true;B.ms+=p.frozenUntil-now}return}
+  if(r.ans[0]&&!B.hand)B.hand=now+700+rnd(1300);
+  if(now-r.at>=B.ms||(B.hand&&now>=B.hand)){applyAct(1,{t:'ans',n:r.n,ok:B.ok,a:B.a,ms:B.ms});push()}}
+function botItem(){const R=C.R,r=R.r,p=R.P[1],o=R.P[0];const has=k=>p.items.includes(k);let did=false;
+  if(p.shop&&p.items.length<4){const want=['steal','shield','freeze','dice'].filter(k=>!has(k)&&p.score>=ITEMS[k].cost+10);if(want.length){applyAct(1,{t:'buy',k:want[rnd(want.length)]});did=true}}
+  const use=k=>{applyAct(1,{t:'use',k});did=true};
+  if(has('steal')&&o.score>=15&&!o.items.includes('shield'))use('steal');
+  else if(has('freeze')&&!r.ans[0]&&hnow()>=o.frozenUntil)use('freeze');
+  else if(has('dice')&&!p.dbl&&!p.stuck&&!p.boss)use('dice');
+  else if(has('swap')&&o.pos-p.pos>=8)use('swap');
+  if(did)push()}
 function drawQ(i){if(!C.decks[i]||!C.decks[i].length)C.decks[i]=X.shuffle(C.pools[i]);return C.decks[i].pop()}
 function x2(){const R=C.R,n=R.r?R.r.n:0;return (R.ev&&R.ev.k==='tide'&&n<=R.ev.until)||Date.now()>=R.endAt-60000}
 function nextRound(){const R=C.R;const n=(R.r?R.r.n:0)+1;const now=Date.now();
@@ -259,12 +318,12 @@ function applyAct(i,a){const R=C.R;if(!R||R.status!=='play')return;const p=R.P[i
     addLog(I.ic+' '+p.name+' '+m.join(''));flash(p.name+' 使出 '+I.ic+I.n+'！'+m.join(''),I.ic)}
   else if(a.t==='quit'){addLog(p.name+' 離開了比賽');finish()}}
 async function finish(){const R=C.R;if(!R||R.status==='end')return;R.status='end';
-  const F=R.P.map((p,i)=>{if(!p)return null;let land=0;for(const k in R.land)if(R.land[k].o===i)land+=LANDV[R.land[k].lv];return {name:p.name,sid:p.sid,av:p.av,school:p.school,pub:p.pub||R.pub,us:p.us||{},score:p.score,land,total:p.score+land,ok:p.ok,n:p.n,best:p.best,wrong:p.wrong||[]}});
+  const F=R.P.map((p,i)=>{if(!p)return null;let land=0;for(const k in R.land)if(R.land[k].o===i)land+=LANDV[R.land[k].lv];return {name:p.name,sid:p.sid,av:p.av,school:p.school,pub:p.pub||R.pub,us:p.us||{},score:p.score,land,total:p.score+land,ok:p.ok,n:p.n,best:p.best,wrong:p.sid==='bot'?[]:p.wrong||[]}});
   let win='';if(F[1]){const a=F[0],b=F[1];const k=x=>x.total*1e4+Math.round(x.ok/Math.max(1,x.n)*1000);win=k(a)>k(b)?a.name:k(b)>k(a)?b.name:''}
   R.final={P:F,win};push();clearInterval(C.tick);C.tick=null;C.phase='end';
   pushLive(true);
   const trial=X.isTrialSid(R.P[0].sid);
-  if(db()&&!trial&&F[0]&&F[1]&&F.some(p=>p.n>0)){try{await db().doc('duelres/'+R.P[0].sid+'_'+R.at).set({at:Date.now(),code:R.code||'',subj:R.subj,pub:R.pub,mixed:!!R.mixed,units:R.units,mins:R.mins,local:!!R.local,P:F.filter(Boolean),win})}catch(e){console.warn('duelres',e)}}
+  if(db()&&!trial&&F[0]&&F[1]&&F.some(p=>p.n>0)){try{await db().doc('duelres/'+R.P[0].sid+'_'+R.at).set({at:Date.now(),code:R.code||'',subj:R.subj,pub:R.pub,mixed:!!R.mixed,units:R.units,mins:R.mins,local:!!R.local,bot:R.bot?1:0,P:F.filter(Boolean),win})}catch(e){console.warn('duelres',e)}}
   if(C.local&&db()&&!trial){db().doc('duel/'+C.roomId).delete().catch(()=>{})}
   render()}
 
@@ -312,7 +371,7 @@ function bigFlash(t,ic){const f=document.createElement('div');f.className='dz-fl
 /* 老師後台「即時狀況」：每回合更新一次這位學生（只寫自己的，不寫對手的） */
 function pushLive(done){const R=C.R;if(!R||!db()||!C.me)return;const me=C.local?0:myIdx();const p=R.P[me];if(!p||p.sid!==C.me.sid||X.isTrialSid(p.sid))return;
   if(!done&&Date.now()-(C.liveAt||0)<4000)return;C.liveAt=Date.now();const o=R.P[1-me];const r=R.r;const it=r?itemFor(me):null;
-  try{X.save('live/'+p.sid,{sid:p.sid,name:p.name,school:p.school||'',subj:R.subj,pub:pubFor(R,me),unit:'⚔️ 雙人決鬥場',mode:'duel',game:'⚔️ 決鬥'+(o?' vs '+o.name:''),type:R.local?'同一台平板':'兩台平板',qi:r?r.n:0,qn:'',answered:p.n,correct:p.ok,recent:[],qtext:it?String(qText(it)).slice(0,40):'',q:'',qts:r?r.at:Date.now(),ts:Date.now(),done:!!done,lw:null,score:p.score,lives:null})}catch(e){}}
+  try{X.save('live/'+p.sid,{sid:p.sid,name:p.name,school:p.school||'',subj:R.subj,pub:pubFor(R,me),unit:'⚔️ 雙人決鬥場',mode:'duel',game:'⚔️ 決鬥'+(o?' vs '+o.name:''),type:R.bot?'跟電腦比':R.local?'同一台平板':'兩台平板',qi:r?r.n:0,qn:'',answered:p.n,correct:p.ok,recent:[],qtext:it?String(qText(it)).slice(0,40):'',q:'',qts:r?r.at:Date.now(),ts:Date.now(),done:!!done,lw:null,score:p.score,lives:null})}catch(e){}}
 
 /* ---------- 比賽畫面 ---------- */
 function vPlay(){const R=C.R;if(!R)return '';const me=myIdx();const P=R.P;
@@ -331,7 +390,7 @@ function renderLocal(){const R=C.R,P=R.P,r=R.r,t=r?r.turn:0;const el=X.$('#app')
     'dzl-side':`<div data-p="${t}" class="dz-stack">${qPanelL()}</div>${[0,1].map(i=>P[i].shop?`<div data-p="${i}">${shopPanel(i)}</div>`:'').join('')}`};
   for(const k in parts)if(C.lh[k]!==parts[k]){C.lh[k]=parts[k];const x=document.getElementById(k);if(x)x.innerHTML=parts[k]}}
 function fbHTML(it,ok,label){return `<div class="dz-fb ${ok?'ok':'no'}"><b>${label}</b>${ok?'':`<div>正確答案：<b>${esc(X.rightText(it))}</b></div>`}${it.exp?`<div class="small">💡 ${esc(it.exp)}</div>`:''}</div>`}
-function newQ(it){return {t0:Date.now(),order:X.shuffle(it.opts?it.opts.map((_,i)=>i):[]),s:'',n:'',d:'',f:'n',sel:[],done:null}}
+function newQ(it){return {t0:Date.now(),order:X.shuffle(it.opts?it.opts.map((_,i)=>i):[]),s:'',w:'',n:'',d:'',f:it.ans&&it.ans.mix?'w':'n',sel:[],done:null}}
 function qPanelL(){const R=C.R,r=R.r;
   if(!r)return `<div class="dz-q center"><div class="dz-cd" data-tick="cd">準備…</div><p class="muted">輪流作答，${esc(R.P[0].name)} 先答</p></div>`;
   if(r.done&&r.res){const rs=r.res;return `<div class="dz-q"><h3>第 ${r.n} 回合結果${r.mult>1?' <span class="dz-evb hot">得分 ×2</span>':''}</h3>${[0,1].map(i=>`<div class="dz-rres ${rs[i].ok?'ok':'no'}"><b>${esc(R.P[i].name)}</b><div>${rs[i].msgs.map(esc).join('<br>')}</div></div>`).join('')}<button class="btn dz-next" data-act="dzNext2">下一回合 ▶</button></div>`}
@@ -345,14 +404,14 @@ function qPanelL(){const R=C.R,r=R.r;
 function evBadge(){const R=C.R;const n=R.r?R.r.n:0;const on=[];if(R.ev&&n<=R.ev.until&&(R.ev.k==='tide'||R.ev.k==='fog'))on.push(`<span class="dz-evb">${R.ev.ic} ${esc(R.ev.n)}</span>`);if(R.status==='play'&&R.endAt&&hnow()>=R.endAt-60000)on.push('<span class="dz-evb hot">🔥 最後衝刺 ×2</span>');return on.join('')}
 function pcard(p,i,me){if(!p)return '<div class="dz-pcard"></div>';const st=[];if(p.boss)st.push(`<span class="dz-st boss">🐙 章魚 ${'❤️'.repeat(Math.max(0,p.boss.hp))}</span>`);if(p.stuck)st.push('<span class="dz-st">⏳ 流沙</span>');if(p.dbl)st.push('<span class="dz-st">🎲×2</span>');if(hnow()<p.frozenUntil)st.push('<span class="dz-st ice">❄️ 冰凍</span>');if(p.shop)st.push('<span class="dz-st">🏪 小賣店</span>');
   const items=p.items.map(k=>{const I=ITEMS[k];if(!I)return '';const usable=(C.local||i===me)&&k!=='shield'&&C.R.status==='play';return usable?`<button class="dz-itm" data-act="dzUse" data-k="${k}" title="${esc(I.n)}：${esc(I.d)}">${I.ic}<small>${I.n}</small></button>`:`<span class="dz-itm" title="${esc(I.n)}">${I.ic}<small>${I.n}</small></span>`}).join('');
-  return `<div class="dz-pcard p${i} ${i===me?'me':''}"><div class="row">${avH(p.av,'sm')}<div style="min-width:0;flex:1"><b>${esc(p.name)}${i===me?(C.local?'<em>作答中</em>':'<em>你</em>'):''}</b><div class="dz-sc">${p.score}<small> 分</small></div></div></div><div class="dz-sts">${st.join('')}</div><div class="dz-itms">${items||'<span class="small muted">沒有道具</span>'}</div></div>`}
+  return `<div class="dz-pcard p${i} ${i===me?'on':''}"><div class="row">${avH(p.av,'sm')}<div style="min-width:0;flex:1"><b>${esc(p.name)}${i===me?(C.local?'<em>作答中</em>':'<em>你</em>'):''}</b><div class="dz-sc">${p.score}<small> 分</small></div></div></div><div class="dz-sts">${st.join('')}</div><div class="dz-itms">${items||'<span class="small muted dz-noit">沒有道具</span>'}</div></div>`}
 function cellRC(i){if(i<=6)return [7-i,1];if(i<=12)return [1,i-5];if(i<=18)return [i-11,7];return [7,25-i]}
 function boardInner(){const R=C.R;let h='';CELLS.forEach((c,i)=>{const [r,col]=cellRC(i);const L=R.land[i];const tok=[0,1].filter(k=>R.P[k]&&C.disp[k]===i).map(k=>`<span class="dz-tok t${k}">${avH(R.P[k].av,'tk')}</span>`).join('');
   h+=`<div class="dz-cell c-${c.t} ${L?'own o'+L.o:''}" style="grid-row:${r};grid-column:${col}"><span class="ci">${c.ic}</span><span class="cn">${esc(c.n)}</span>${L?`<span class="lv">${LV[L.lv]}</span>`:''}${tok}</div>`});
   const r=R.r;h+=`<div class="dz-center"><div class="dz-ct">${R.ev&&r&&r.n<=R.ev.until?`${R.ev.ic} ${esc(R.ev.n)}`:'🏝️ 決鬥中'}</div><div class="dz-cl">${(R.log||[]).slice(-3).map(l=>`<div>${esc(l)}</div>`).join('')}</div></div>`;return h}
 function qPanel(){const R=C.R,r=R.r,me=myIdx();
-  if(!r)return `<div class="dz-q center"><div class="dz-cd" data-tick="cd">準備…</div><p class="muted">${R.mixed?'兩台會同時出題，各考各的版本':'兩台會同時出同一題'}</p></div>`;
-  if(r.done&&r.res){const rs=r.res;return `<div class="dz-q"><h3>第 ${r.n} 回合結果${r.mult>1?' <span class="dz-evb hot">得分 ×2</span>':''}</h3>${[me,1-me].filter(i=>R.P[i]&&rs[i]).map(i=>`<div class="dz-rres ${rs[i].ok?'ok':'no'}"><b>${esc(R.P[i].name)}${i===me?'（你）':''}</b><div>${rs[i].msgs.map(esc).join('<br>')}</div></div>`).join('')}${ansExplain(me)}<p class="small muted">下一題準備中…</p></div>`}
+  if(!r)return `<div class="dz-q center"><div class="dz-cd" data-tick="cd">準備…</div><p class="muted">${R.bot?'你和電腦同時答同一題，比誰快又準':R.mixed?'兩台會同時出題，各考各的版本':'兩台會同時出同一題'}</p></div>`;
+  if(r.done&&r.res){const rs=r.res;return `<div class="dz-q"><h3>第 ${r.n} 回合結果${r.mult>1?' <span class="dz-evb hot">得分 ×2</span>':''}</h3>${[me,1-me].filter(i=>R.P[i]&&rs[i]).map(i=>`<div class="dz-rres ${rs[i].ok?'ok':'no'}"><b>${esc(R.P[i].name)}${i===me?'（你）':''}</b><div>${rs[i].msgs.map(esc).join('<br>')}</div></div>`).join('')}${ansExplain(me)}${R.bot?'<button class="btn dz-next" data-act="dzNext2">下一題 ▶</button>':'<p class="small muted">下一題準備中…</p>'}</div>`}
   const it=itemFor(me);if(!it)return '<div class="dz-q">題目載入中…</div>';
   const qk=qkey(r.n,me);const q=C.qs[qk]||(C.qs[qk]=newQ(it));
   const P=R.P[me];const opp=R.P[1-me];const oppAns=r.ans[1-me];const mine=r.ans[me];
@@ -364,7 +423,7 @@ function aHTML(it,q){
   if(it.type==='mc'||it.type==='listen'){const big=it.opts.every(o=>String(o).length<=3);return `<div class="dz-opts">${q.order.map(i=>`<button class="dz-opt ${big?'big':''}" data-act="dzPick" data-i="${i}">${esc(it.opts[i])}</button>`).join('')}</div>`}
   if(it.type==='multi')return `<div class="small muted">符合的全部點起來，不能漏也不能多</div><div class="dz-mchips">${it.items.map((x,i)=>`<button class="dz-mchip ${q.sel.includes(i)?'on':''}" data-act="dzTog" data-i="${i}">${esc(x)}</button>`).join('')}</div><button class="btn" data-act="dzCheck" ${q.sel.length?'':'disabled'}>送出</button>`;
   if(it.type==='num'){const fr=it.ans.t==='frac';const keys=['7','8','9','4','5','6','1','2','3',fr?'':'.','0','⌫'];
-    const box=fr?`<div class="dz-frac"><button class="dz-nbox ${q.f==='n'?'on':''}" data-act="dzNF" data-f="n">${esc(q.n)||'&nbsp;'}</button><i></i><button class="dz-nbox ${q.f==='d'?'on':''}" data-act="dzNF" data-f="d">${esc(q.d)||'&nbsp;'}</button></div>`:`<div class="row"><span class="dz-nbox on wide">${esc(q.s)||'&nbsp;'}</span>${it.ans.u?`<b>${esc(it.ans.u)}</b>`:''}</div>`;
+    const box=fr?`<div class="row">${it.ans.mix?`<button class="dz-nbox dz-w ${q.f==='w'?'on':''}" data-act="dzNF" data-f="w" aria-label="整數">${esc(q.w)||'<span class="muted">整數</span>'}</button>`:''}<div class="dz-frac"><button class="dz-nbox ${q.f==='n'?'on':''}" data-act="dzNF" data-f="n">${esc(q.n)||'&nbsp;'}</button><i></i><button class="dz-nbox ${q.f==='d'?'on':''}" data-act="dzNF" data-f="d">${esc(q.d)||'&nbsp;'}</button></div>${it.ans.u?`<b>${esc(it.ans.u)}</b>`:''}</div>`:`<div class="row"><span class="dz-nbox on wide">${esc(q.s)||'&nbsp;'}</span>${it.ans.u?`<b>${esc(it.ans.u)}</b>`:''}</div>`;
     return `<div class="dz-numw">${box}<div class="dz-keypad">${keys.map(k=>k?`<button data-act="dzKey" data-k="${k}">${k}</button>`:'<span></span>').join('')}</div><button class="btn" data-act="dzCheck" ${(fr?q.n&&q.d:q.s)?'':'disabled'}>送出</button></div>`}
   return ''}
 function ansExplain(i){const it=itemFor(i);if(!it)return '';return `<div class="small muted">正確答案：<b style="color:var(--good)">${esc(X.rightText(it))}</b>${it.exp?'・'+esc(it.exp):''}</div>`}
@@ -397,10 +456,12 @@ function resume(id){const R=C.resume.find(x=>x.id===id);if(!R)return;const me=C.
 
 const DA={
   dzLeave:()=>leave(),
+  dzGuide:()=>{sfx('tap');guideOpen()},dzGN:()=>guideGo(1),dzGP:()=>guideGo(-1),dzGX:()=>guideClose(true),
   dzBack:()=>{C.phase='lobby';render();findResume()},
-  dzHost:(e,local)=>{sfx('tap');const ch=subjChoices(C.me.sid).filter(x=>x.n>=8);const s={subj:null,units:[],mins:8,local:!!local,p2:null,g:null};
+  dzHost:(e,local,bot)=>{sfx('tap');const ch=subjChoices(C.me.sid).filter(x=>x.n>=8);const s={subj:null,units:[],mins:8,local:!!local,bot:!!bot,p2:null,g:null};
     if(ch.length===1){s.subj=ch[0].subj;s.units=ch[0].units.map(u=>u.id)}C.setup=s;C.phase='setup';render()},
   dzLocal:e=>DA.dzHost(e,true),
+  dzBot:e=>DA.dzHost(e,false,true),
   dzP2:e=>{sfx('tap');const s=C.setup,v=e.dataset.v;const st=v==='guest'?null:X.stuById(v);s.p2=st?{sid:st.id,name:st.name,school:st.school,av:X.avCode(st.id)}:{sid:'guest',name:'訪客',school:'',av:'a:12'};gDef();render()},
   dzLUnit:e=>{sfx('tap');const g=C.setup.g,v=e.dataset.v;g.units=g.units.includes(v)?g.units.filter(x=>x!==v):g.units.concat(v);render()},
   dzLAll:()=>{const s=C.setup,g=s.g;const all=openUnits(s.subj,g.pub).map(u=>u.id);g.units=g.units.length===all.length?[]:all;render()},
@@ -427,13 +488,14 @@ const DA={
   dzKey:e=>{const w=who(e);if(!canAnswer(w))return;const it=curItem(w);const q=myQ(w);sfx('tap');const fr=it.ans.t==='frac';const f=fr?q.f:'s';let v=q[f];const k=e.dataset.k;if(k==='⌫')v=v.slice(0,-1);else if(k==='.'){if(!v.includes('.'))v=(v||'0')+'.'}else if(v.length<10)v=(v==='0'?'':v)+k;q[f]=v;render()},
   dzCheck:e=>{const w=who(e);if(!canAnswer(w))return;const it=curItem(w);const q=myQ(w);
     if(it.type==='multi'){if(!q.sel.length)return;const a=q.sel.slice().sort((x,y)=>x-y),b=it.ans.slice().sort((x,y)=>x-y);submit(a.length===b.length&&a.every((x,i)=>x===b[i]),q.sel.map(i=>it.items[i]).join('、'),w)}
+    else if(it.ans.t==='frac'&&it.ans.mix){if(!q.n||!q.d)return;const a=it.ans,iw=+q.w||0,n=+q.n,d=+q.d;submit(d>0&&(iw*d+n)*a.d===(a.w*a.d+a.n)*d,(iw?iw+'又':'')+q.n+'/'+q.d+(a.u?' '+a.u:''),w)}
     else if(it.ans.t==='frac'){if(!q.n||!q.d)return;const n=+q.n,d=+q.d;const g=(a,b)=>b?g(b,a%b):a;submit(d>0&&n*it.ans.d===d*it.ans.n&&(!it.ans.simp||g(n,d)===1),q.n+'/'+q.d,w)}
     else{if(!q.s)return;const x=parseFloat(q.s);submit(isFinite(x)&&Math.abs(x-it.ans.v)<1e-9,q.s+(it.ans.u||''),w)}},
   dzSay:e=>{const it=curItem(who(e));if(it)X.say(it.say)},
   dzBuy:e=>{const w=who(e);const p=C.R&&C.R.P[w];const I=ITEMS[e.dataset.k];if(!p||!I||!p.shop||p.score<I.cost||p.items.length>=4)return;sfx('sticker');act({t:'buy',k:e.dataset.k},w);X.toast('買了 '+I.ic+I.n)},
   dzUse:e=>{const w=who(e);const p=C.R&&C.R.P[w];if(!p||p.items.indexOf(e.dataset.k)<0)return;act({t:'use',k:e.dataset.k},w)},
   dzNext:()=>{const r=C.R&&C.R.r;if(C.local&&r&&!r.done&&(r.fbAt||r.ans[r.turn])){sfx('tap');r.go=true;hostTick()}},
-  dzNext2:()=>{const r=C.R&&C.R.r;if(C.local&&r&&r.done){sfx('tap');r.go2=true;hostTick()}},
+  dzNext2:()=>{const r=C.R&&C.R.r;if((C.local||C.R&&C.R.bot)&&r&&r.done){sfx('tap');r.go2=true;hostTick()}},
   dzAgain:()=>{const s=C.setup;dropEnded();cleanup();reset0();C.setup=s;C.phase=s?'setup':'lobby';render()},
   dzHome:()=>{dropEnded();cleanup();reset0();C.phase='lobby';render();findResume()},
 };
@@ -448,7 +510,7 @@ function vEnd(){const R=C.R;const F=R&&R.final;if(!F)return '<p class="muted">�
     return `<div class="dz-head">${back}</div><div class="dz-panel dz-res"><div class="dz-crown">${F.win?'👑':'🤝'}</div><h1>${F.win?esc(F.win)+' 獲勝！':'平手！'}</h1><div class="dz-vs">${cards}</div><button class="btn dz-go" data-act="dzAgain">🔄 再比一場</button></div>
   <div class="dz-wr">${F.P.filter(Boolean).map(p=>`<div class="dz-panel"><h3>${esc(p.name)} 答錯的題目</h3>${wrongList(p,false)}</div>`).join('')}</div>`}
   if(!C.saved){C.saved=true;if(iWin){sfx('win');setTimeout(()=>{try{X.confetti()}catch(e){}},200)}else if(F.win)sfx('lose');else sfx('ok',1)}
-  return `<div class="dz-head">${back}</div><div class="dz-panel dz-res"><div class="dz-crown">${iWin?'👑':F.win?'🏝️':'🤝'}</div><h1>${F.win?(iWin?'你贏了！':esc(F.win)+' 獲勝！'):'平手！'}</h1><div class="dz-vs">${cards}</div>${!iWin&&F.win?'<p class="muted">差一點點！看看下面答錯的題目，下次一定更強。</p>':''}</div>
+  return `<div class="dz-head">${back}</div><div class="dz-panel dz-res"><div class="dz-crown">${iWin?'👑':F.win?'🏝️':'🤝'}</div><h1>${F.win?(iWin?'你贏了！':esc(F.win)+' 獲勝！'):'平手！'}</h1><div class="dz-vs">${cards}</div>${!iWin&&F.win?'<p class="muted">看看下面答錯的題目，學會了再來挑戰！</p>':''}${R.bot?'<button class="btn dz-go" data-act="dzAgain">🔄 再比一場</button>':''}</div>
   ${mine?`<div class="dz-panel"><h3>你這場答錯的題目</h3>${wrongList(mine,true)}</div>`:''}`}
 
 /* ---------- 老師後台：⚔️ 決鬥場 ---------- */
@@ -470,9 +532,9 @@ function tView(){const S=X.S;const d=tDraft();const sch=X.schoolsList().filter(s
     <div class="small muted">${R.local?'同一台平板':'代碼 '+esc(R.code)}・${R.mins} 分鐘${left?'・還剩 '+Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0'):''}</div>
     ${P.map((p,i)=>{if(!p)return '<div class="small muted">等待對手…</div>';const it=r&&!r.done?itemBy(R.subj,pubFor(R,i),qkFor(r,i)):null;const a=r&&r.ans&&r.ans[i];
       return `<div class="dz-trow">${avH(p.av,'sm')}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b> <span class="small muted">${esc(p.school||'')}</span><div class="small">${p.score} 分・答對 ${p.ok}/${p.n}${p.boss?'・🐙':''}</div>${it?`<div class="small muted dz-tq">${a?(a.ok?'✅ ':'❌ '):'✏️ '}${esc(String(qText(it)).slice(0,50))}</div>`:''}</div></div>`}).join('')}</div>`}).join('')}</div>`:'<p class="muted">現在沒有進行中的決鬥。</p>';
-  const rows=(S.dres||[]).slice(0,80).map(r=>{const P=r.P||[];return `<tr class="click" data-act="dzTOpen" data-id="${esc(r.id)}"><td>${new Date(r.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.subj)}・${esc(r.mixed?P.map(p=>p.pub).join(' vs '):r.pub)}${r.local?'・同平板':''}</td><td>${P.map(p=>`${esc(p.name)} <b>${p.total}</b>`).join(' vs ')}</td><td>${esc(r.win||'平手')}</td><td>${P.map(p=>Math.round((p.ok/Math.max(1,p.n))*100)+'%').join(' / ')}</td></tr>`}).join('');
+  const rows=(S.dres||[]).slice(0,80).map(r=>{const P=r.P||[];return `<tr class="click" data-act="dzTOpen" data-id="${esc(r.id)}"><td>${new Date(r.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.subj)}・${esc(r.mixed?P.map(p=>p.pub).join(' vs '):r.pub)}${r.bot?'・跟電腦比':r.local?'・同平板':''}</td><td>${P.map(p=>`${esc(p.name)} <b>${p.total}</b>`).join(' vs ')}</td><td>${esc(r.win||'平手')}</td><td>${P.map(p=>Math.round((p.ok/Math.max(1,p.n))*100)+'%').join(' / ')}</td></tr>`}).join('');
   const open=T.open?(S.dres||[]).find(r=>r.id===T.open):null;
-  const det=open?`<div class="card stack" style="margin-top:14px"><div class="spread"><h3>${esc((open.P||[]).map(p=>p.name).join(' vs '))}</h3><button class="btn ghost sm" data-act="dzTClose">收起</button></div>${(open.P||[]).map(p=>`<div><b>${esc(p.name)}</b> <span class="small">（${esc(p.pub||'')}版）</span> <span class="muted small">分數 ${p.score}＋地產 ${p.land}＝${p.total}・答對 ${p.ok}/${p.n}・最長連對 ${p.best||0}</span>
+  const det=open?`<div class="card stack" style="margin-top:14px"><div class="spread"><h3>${esc((open.P||[]).map(p=>p.name).join(' vs '))}</h3><button class="btn ghost sm" data-act="dzTClose">收起</button></div>${(open.P||[]).filter(p=>p.sid!=='bot').map(p=>`<div><b>${esc(p.name)}</b> <span class="small">（${esc(p.pub||'')}版）</span> <span class="muted small">分數 ${p.score}＋地產 ${p.land}＝${p.total}・答對 ${p.ok}/${p.n}・最長連對 ${p.best||0}</span>
     ${p.us&&Object.keys(p.us).length?`<div class="small" style="margin-top:4px">${Object.entries(p.us).map(([u,v])=>`<span class="pill ${v[0]/Math.max(1,v[1])>=.8?'p-good':v[0]/Math.max(1,v[1])>=.5?'p-warn':'p-bad'}">${esc(u)} ${v[0]}/${v[1]}</span>`).join(' ')}</div>`:''}
     ${(p.wrong||[]).length?`<ul class="small">${p.wrong.map(w=>`<li>${w.u?`<span class="muted">［${esc(w.u)}］</span>`:''}${esc(w.q)}<br><span style="color:var(--bad)">答：${esc(w.a||'沒作答')}</span>　<span style="color:var(--good)">正解：${esc(w.r)}</span></li>`).join('')}</ul>`:'<p class="small muted">全部答對！</p>'}</div>`).join('')}</div>`:'';
   return `${set}<div class="spread" style="margin:18px 0 8px"><h3>進行中</h3><button class="btn ghost sm" data-act="dzTClean">清掉舊房間</button></div>${liveH}
@@ -501,19 +563,55 @@ const CSS=`
  --c-start:#3E3216;--c-boss:#3E1C24;--c-shop:#173A28;--c-chest:#3B3317;--c-portal:#2B2445;--c-trap:#352E24;--c-chance:#163247;--ice-bg:#163247;--ice:#8FD0FF}}
 :root[data-theme="dark"] .dz{--sea1:#14485C;--sea2:#0A2430;--sand:#2B2A22;--sandl:#4A4530;--land:#1C3320;--landl:#3D6A40;--gold:#F0C04A;
  --c-start:#3E3216;--c-boss:#3E1C24;--c-shop:#173A28;--c-chest:#3B3317;--c-portal:#2B2445;--c-trap:#352E24;--c-chance:#163247;--ice-bg:#163247;--ice:#8FD0FF}
-.dz{display:grid;gap:14px}
+.dz,.dz-play{display:grid;gap:14px;min-width:0}
 .dz-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dz-head h1{font-size:28px}
 .dz-panel{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;display:grid;gap:12px;min-width:0}
 .dz-note{padding:10px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-weight:600;font-size:15px}
 .dz-conn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--bad-bg);color:var(--bad);font-weight:700;font-size:15px;animation:popin .3s}
-.dz-lobby{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.dz-lobby{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .dz-card{display:grid;gap:6px;justify-items:start;text-align:left;padding:22px;border-radius:24px;min-height:170px;color:#fff;box-shadow:0 10px 24px -12px rgba(0,0,0,.45);animation:rise .4s both;transition:transform .15s}
 .dz-card .ic{font-size:50px;line-height:1}.dz-card b{font-size:24px}.dz-card span:last-child{opacity:.92;font-size:15px}
-.dz-card.host{background:linear-gradient(150deg,#F49A3E,#E8643C)}.dz-card.join{background:linear-gradient(150deg,#4FB3D9,#2C79C9)}.dz-card.local{background:linear-gradient(150deg,#4CC27E,#1D9A57)}
+.dz-card.host{background:linear-gradient(150deg,#F49A3E,#E8643C)}.dz-card.join{background:linear-gradient(150deg,#4FB3D9,#2C79C9)}.dz-card.local{background:linear-gradient(150deg,#4CC27E,#1D9A57)}.dz-card.bot{background:linear-gradient(150deg,#9A7BE8,#5E43B8)}
 .dz-card:active{transform:scale(.97)}
 .dz-resume{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:left;padding:14px 18px;border-radius:18px;background:var(--good-bg);border:2px solid var(--good);color:var(--ink);font-size:17px}
 .dz-resume span{font-size:28px}.dz-resume small{color:var(--muted);flex-basis:100%;padding-left:40px}
-.dz-rules ul{margin:4px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px}.dz-rules b{color:var(--accent)}
+.dz-how{justify-self:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--surface);border:2px solid var(--line);font-size:17px;font-weight:800;color:var(--ink);box-shadow:var(--shadow)}
+.dz-us{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}.dz-us .dz-chip{display:grid;justify-items:start;align-content:center;gap:0;padding:6px 14px;text-align:left;min-width:0}.dz-us .dz-chip b{font-size:16px}.dz-us .dz-chip small{max-width:100%;font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dzg{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(8,34,50,.62);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.dzg-box{width:min(500px,100%);max-height:100%;overflow:auto;background:var(--surface);color:var(--ink);border-radius:28px;padding:16px 18px 18px;display:grid;gap:12px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,30,50,.7);animation:popin .25s}
+.dzg-hd{display:flex;align-items:center;gap:10px}.dzg-hd span{font-size:14px;font-weight:800;color:#fff;background:var(--p0);border-radius:99px;padding:3px 12px}.dzg-hd small{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}.dzg-hd button{margin-left:auto;min-height:44px;padding:0 14px;border-radius:99px;font-size:15px;font-weight:700;color:var(--muted);background:none}
+.dzg-art{position:relative;height:clamp(180px,32vh,250px);border-radius:22px;overflow:hidden;display:grid;place-items:center;padding:12px;color:#15302E;background:radial-gradient(120% 60% at 50% 118%,#FFE9B8 0 46%,#F1D48F 47% 50%,transparent 51%),linear-gradient(#C9F0FB,#6CC5E4 70%,#4FB3D9)}
+.dzg h2{font-size:25px;line-height:1.25}.dzg p{font-size:17px;line-height:1.6;color:var(--ink);min-height:3.2em}
+.dzg-dots{display:flex;justify-content:center;gap:7px}.dzg-dots i{width:8px;height:8px;border-radius:9px;background:var(--line);transition:width .2s}.dzg-dots i.on{width:24px;background:var(--p0)}
+.dzg-ft{display:grid;grid-template-columns:auto 1fr;gap:10px}.dzg-b{min-height:54px;padding:0 18px;border-radius:18px;background:var(--sunk);border:2px solid var(--line);font-size:17px;font-weight:800;color:var(--ink)}.dzg-b[disabled]{visibility:hidden}.dzg-b.pri{background:linear-gradient(180deg,#F49A3E,#E8643C);border:0;color:#fff;font-size:19px;box-shadow:0 8px 18px -8px #E8643C}.dzg-b:active{transform:scale(.97)}
+.gr{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}.dzg-art{align-content:center;row-gap:16px}
+.gt{position:relative;flex:none;width:clamp(58px,17vw,76px);aspect-ratio:1;border-radius:16px;background:#E8F6DC;border:3px solid #B6DC9C;display:grid;place-content:center;justify-items:center;gap:2px;box-shadow:0 5px 0 rgba(20,80,110,.16)}
+.gt i{font-style:normal;font-size:30px;line-height:1}.gt small{font-size:11px;font-weight:700;color:#4B6260;white-space:nowrap}
+.gt.c-start{background:#FFE9B8;border-color:#E2A21B}.gt.c-chance{background:#DDF1FF;border-color:#2C79C9}.gt.c-chest{background:#FFF1C9;border-color:#C9A227}.gt.c-shop{background:#E2F5EA;border-color:#1D9A57}.gt.own{border-color:#E8643C;background:#FFE7DC}
+.gk .dz-av{border-radius:18px;width:52px;height:52px;font-size:30px;background:var(--av,#D6E8FF)}.gk.g0 .dz-av{box-shadow:0 0 0 4px #fff,0 0 0 8px #E8643C}.gk.g1 .dz-av{box-shadow:0 0 0 4px #fff,0 0 0 8px #2C79C9}
+.gb{display:inline-block;padding:4px 13px;border-radius:99px;background:#fff;font-size:17px;font-weight:900;box-shadow:0 4px 12px -4px rgba(0,50,80,.4);white-space:nowrap}.gb.ok{color:#1D8A4E}.gb.bad{color:#D2443F}.gb.ice{color:#1E6FA8}.gb.pay{color:#B06A00;font-size:15px}.gb.hot{background:#D2443F;color:#fff}
+.ga{font-style:normal;font-size:24px;font-weight:900;color:#0F4E6E}
+.g-die{font-size:44px;line-height:1;animation:gdie 2.8s ease-in-out infinite}
+@keyframes gdie{0%,12%{transform:rotate(0)}38%,100%{transform:rotate(720deg)}}
+.g-path{--w:calc(clamp(58px,17vw,76px) + 10px)}.g-path .gk{position:absolute;left:calc(50% - var(--w)*1.5 - 26px);bottom:-14px;transform:scale(.8);animation:ghop 2.8s ease-in-out infinite}
+@keyframes ghop{0%,36%{transform:translate(0,0) scale(.8)}42%{transform:translate(calc(var(--w)*.5),-26px) scale(.8)}48%,52%{transform:translate(var(--w),0) scale(.8)}58%{transform:translate(calc(var(--w)*1.5),-26px) scale(.8)}64%,68%{transform:translate(calc(var(--w)*2),0) scale(.8)}74%{transform:translate(calc(var(--w)*2.5),-26px) scale(.8)}80%,100%{transform:translate(calc(var(--w)*3),0) scale(.8)}}
+.g-up{gap:6px}.g-lv{display:grid;justify-items:center;gap:10px;animation:gpop 3s calc(var(--i)*.45s) both infinite}
+@keyframes gpop{0%{transform:scale(.6);opacity:0}10%{transform:scale(1.12);opacity:1}16%,100%{transform:none;opacity:1}}
+.g-get{gap:14px}.g-col{display:grid;gap:8px}.g-col .gt{width:66px}.g-card{display:grid;gap:12px;padding:12px 14px;border-radius:18px;background:#fff;border:3px solid #E8643C;box-shadow:0 8px 20px -8px rgba(0,50,80,.45);text-align:left}.g-card .row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}.g-card b{font-size:18px;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-its{display:flex;gap:8px}.g-its span{position:relative;width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:#F3F7F6;border:2px solid #D2E0DD;font-size:25px}.g-its .hit{border-color:#E2A21B;animation:ghit 1.6s infinite}.g-tap{position:absolute;left:18px;top:26px;font-style:normal;font-size:32px;animation:gtap 1.6s infinite}
+@keyframes ghit{0%,45%,100%{box-shadow:0 0 0 0 rgba(226,162,27,.7)}60%{box-shadow:0 0 0 9px rgba(226,162,27,0);transform:scale(.93)}}@keyframes gtap{0%,100%{transform:translateY(12px)}50%{transform:none}}
+.gv{display:grid;grid-template-columns:1fr minmax(64px,1fr) 1fr;align-items:center;width:100%}.gp{position:relative;display:grid;justify-items:center;gap:12px;min-height:132px;align-content:center}.gp>b:not(.gb){font-size:16px}.gp .gb{position:absolute;top:-2px}.gp .gk .dz-av{width:62px;height:62px;border-radius:20px;font-size:36px}.gm{display:grid;place-items:center}.gm i{font-style:normal;font-size:46px}
+.g-sh{position:absolute;right:2px;top:44px;font-style:normal;font-size:50px;z-index:1;filter:drop-shadow(0 4px 6px rgba(0,50,80,.35));animation:gsh 2s infinite}@keyframes gsh{0%,38%,62%,100%{transform:scale(1)}48%{transform:scale(1.25)}}
+.g-bounce{animation:gbn 2s infinite}@keyframes gbn{0%{transform:translateX(56px);opacity:0}15%{opacity:1}45%{transform:translateX(-26px)}70%{transform:translate(34px,-38px) rotate(24deg);opacity:1}85%,100%{transform:translate(52px,-54px) rotate(40deg);opacity:0}}
+.g-fly{animation:gfl 2.4s infinite}@keyframes gfl{0%{transform:translateX(-52px) rotate(0);opacity:0}15%{opacity:1}42%{transform:translateX(56px) rotate(300deg);opacity:1}48%,100%{transform:translateX(60px) rotate(320deg);opacity:0}}
+.g-ice{position:absolute;top:30px;width:86px;height:86px;border-radius:26px;background:linear-gradient(140deg,rgba(255,255,255,.85),rgba(140,205,250,.72));border:3px solid #fff;animation:gic 2.4s infinite}.gp:has(.g-ice) .gb{animation:gic 2.4s infinite}@keyframes gic{0%,40%{opacity:0}48%,92%{opacity:1}100%{opacity:0}}
+.g-bird{animation:gbd 2.6s ease-in-out infinite}@keyframes gbd{0%{transform:translateX(-64px)}42%{transform:translate(62px,-8px)}46%{transform:translate(62px,-8px) scaleX(-1)}90%,100%{transform:translateX(-64px) scaleX(-1)}}
+.g-late{animation:glt 2.6s infinite}@keyframes glt{0%,76%{opacity:0;transform:translateY(10px)}84%,97%{opacity:1;transform:none}100%{opacity:0}}
+.g-swap{--w:calc(clamp(58px,17vw,76px) + 10px)}.g-swap .gk{position:absolute;bottom:-16px;transform:scale(.72)}.g-s0{left:calc(50% - var(--w)*1.5 - 26px);animation:gs0 3s ease-in-out infinite}.g-s1{left:calc(50% + var(--w)*.5 - 26px);animation:gs1 3s ease-in-out infinite}
+@keyframes gs0{0%,30%{transform:scale(.72)}50%{transform:translate(var(--w),-54px) scale(.72)}66%,100%{transform:translate(calc(var(--w)*2),0) scale(.72)}}@keyframes gs1{0%,30%{transform:scale(.72)}50%{transform:translate(calc(var(--w)*-1),26px) scale(.72)}66%,100%{transform:translate(calc(var(--w)*-2),0) scale(.72)}}
+.g-sw{position:absolute;top:-52px;left:50%;margin-left:-20px;font-style:normal;font-size:38px;line-height:1;animation:gdie 3s infinite}
+.g-dbl{gap:16px}.g-num{width:70px;height:70px;border-radius:18px;display:grid;place-items:center;background:#fff;border:4px solid #E2A21B;font-size:40px;font-weight:900;box-shadow:0 7px 0 rgba(20,80,110,.18)}.g-num.big{width:92px;height:92px;font-size:56px;color:#E8643C;border-color:#E8643C;animation:gbg 1.8s infinite}.gx{font-size:32px;font-weight:900;color:#0F4E6E}@keyframes gbg{0%,100%{transform:scale(1)}50%{transform:scale(1.12) rotate(-4deg)}}
+.g-end{display:grid;justify-items:center;gap:10px}.g-win{font-size:56px;line-height:1;animation:bob 2.4s ease-in-out infinite}.g-sum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}.g-end .hot{animation:pulse 1.4s infinite}
 .dz-set{gap:18px}.dz-set h3{font-size:17px;margin-bottom:8px}
 .dz-chips{display:flex;flex-wrap:wrap;gap:8px}
 .dz-chip{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px;border-radius:14px;background:var(--sunk);border:2px solid var(--line);font-weight:600;font-size:16px}
@@ -539,8 +637,8 @@ const CSS=`
 .dz-top>div[data-p]{display:grid;min-width:0}.dz-top>div[data-p]>.dz-pcard{height:100%;align-content:start}
 .dz-pcard{padding:10px 12px;border-radius:18px;background:var(--surface);border:2.5px solid var(--line);display:grid;gap:6px;min-width:0;box-shadow:var(--shadow)}
 .dz-pcard.p0{border-color:color-mix(in srgb,var(--p0) 55%,transparent)}.dz-pcard.p1{border-color:color-mix(in srgb,var(--p1) 55%,transparent)}
-.dz-pcard.p0.me{border-color:var(--p0);box-shadow:0 0 0 3px color-mix(in srgb,var(--p0) 25%,transparent)}.dz-pcard.p1.me{border-color:var(--p1);box-shadow:0 0 0 3px color-mix(in srgb,var(--p1) 25%,transparent)}
-.dz-l .dz-pcard{opacity:.7}.dz-l .dz-pcard.me{opacity:1}
+.dz-pcard.p0.on{border-color:var(--p0);box-shadow:0 0 0 3px color-mix(in srgb,var(--p0) 25%,transparent)}.dz-pcard.p1.on{border-color:var(--p1);box-shadow:0 0 0 3px color-mix(in srgb,var(--p1) 25%,transparent)}
+.dz-l .dz-pcard{opacity:.7}.dz-l .dz-pcard.on{opacity:1}
 .dz-pcard b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dz-pcard b em{font-style:normal;font-size:12px;margin-left:6px;padding:1px 8px;border-radius:99px;color:#fff;vertical-align:2px}
 .dz-pcard.p0 b em{background:var(--p0)}.dz-pcard.p1 b em{background:var(--p1)}
@@ -578,8 +676,8 @@ const CSS=`
 .dz-opt.big{font-size:26px;text-align:center}.dz-opt:active{border-color:var(--accent);transform:scale(.98)}
 .dz-mchips{display:flex;flex-wrap:wrap;gap:8px}
 .dz-mchip{min-width:64px;min-height:52px;padding:4px 14px;border-radius:12px;border:2px solid var(--line);background:var(--sunk);font-size:19px;font-weight:700}.dz-mchip.on{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--sunk))}
-.dz-numw{display:grid;gap:10px;justify-items:start}
-.dz-nbox{min-width:110px;min-height:52px;padding:4px 14px;border-radius:12px;border:2.5px solid var(--line);background:var(--sunk);font-size:26px;font-weight:700;display:grid;place-items:center}.dz-nbox.on{border-color:var(--accent)}.dz-nbox.wide{min-width:180px}
+.dz-numw{display:grid;gap:10px;justify-items:start}.dz-numw>.btn{min-width:204px;min-height:50px;font-size:19px}
+.dz-nbox{min-width:110px;min-height:52px;padding:4px 14px;border-radius:12px;border:2.5px solid var(--line);background:var(--sunk);font-size:26px;font-weight:700;display:grid;place-items:center}.dz-nbox.on{border-color:var(--accent)}.dz-nbox.wide{min-width:180px}.dz-nbox.dz-w{min-width:84px;min-height:66px;font-size:22px}
 .dz-frac{display:grid;justify-items:center;gap:4px}.dz-frac i{display:block;width:130px;height:3px;background:var(--ink)}
 .dz-keypad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.dz-keypad button{height:50px;border-radius:12px;background:var(--sunk);border:1.5px solid var(--line);font-size:22px;font-weight:700}
 .dz-ice{padding:18px;border-radius:14px;background:var(--ice-bg);color:var(--ice);font-weight:700;text-align:center;font-size:18px}.dz-ice.fog{background:var(--sunk);color:var(--muted)}
@@ -595,7 +693,7 @@ const CSS=`
 .dz-foot{display:flex;justify-content:center}
 .dz-flash{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:70;display:grid;justify-items:center;gap:6px;padding:22px 30px;border-radius:24px;background:rgba(10,50,70,.92);color:#fff;box-shadow:0 20px 60px -10px rgba(0,60,90,.6);text-align:center;max-width:min(560px,90vw);animation:popin .35s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
 .dz-flash span{font-size:60px}.dz-flash b{font-size:21px}
-.dz-res{justify-items:center;text-align:center;padding:26px}.dz-crown{font-size:66px;animation:bob 2.4s ease-in-out infinite}.dz-res h1{font-size:36px}
+.dz-res{justify-items:center;text-align:center;padding:26px}.dz-crown{font-size:66px;animation:bob 2.4s ease-in-out infinite}.dz-res h1{font-size:36px}.dz-res .dz-go{justify-self:center;min-width:220px}
 .dz-wl{margin:0;padding-left:20px;display:grid;gap:12px;font-size:15px}.dz-wl .bad{color:var(--bad)}.dz-wl .good{color:var(--good)}
 .dz-wr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 .dz-tlive{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -608,15 +706,20 @@ const CSS=`
 .wh-duel{flex:none;display:flex;align-items:center;gap:6px;height:52px;padding:0 16px 0 12px;border-radius:999px;border:1.5px solid #fff;background:linear-gradient(120deg,#F49A3E,#E8643C);color:#fff;font-size:22px;box-shadow:var(--sh);animation:pulse 2.4s ease-in-out infinite}
 .wh-duel b{font-size:16px;font-weight:900}
 body.induel #chatw,body.induel #tlock,body.induel #fsbtn{display:none!important}
-@media (max-width:860px){.dz-grid{grid-template-columns:1fr}.dz-boardw{max-width:520px}}
-@media (max-width:560px){.dz-top{grid-template-columns:1fr 1fr}.dz-mid{grid-column:1/-1;grid-row:1;grid-auto-flow:column;justify-content:center;gap:10px}.dz-timer{font-size:26px}.dz-sc{font-size:22px}.dz-bigcode{font-size:58px}.dz-keypad{grid-template-columns:repeat(3,56px)}}
-@media (prefers-reduced-motion: reduce){.dz *{animation:none!important;transition:none!important}}
+/* 手機、直放平板：題目放在棋盤上面，不用往下滑才能作答 */
+@media (max-width:860px){.dz-grid{grid-template-columns:1fr}.dz-side{order:-1}.dz-boardw{max-width:430px}}
+@media (max-width:560px){.dz-lobby{grid-template-columns:1fr;gap:12px}.dz-card{grid-template-columns:auto 1fr;column-gap:16px;row-gap:2px;align-content:center;min-height:104px;padding:14px 18px}.dz-card .ic{grid-row:1/3;align-self:center;font-size:46px}.dz-card b{font-size:22px;align-self:end}.dz-card span:last-child{align-self:start}
+.dz-set{gap:14px}.dz-us{grid-template-columns:1fr 1fr;gap:8px}.dz-us .dz-chip{padding:5px 11px}.dz-set>.dz-go{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));justify-self:stretch;z-index:2}
+.dz-play{gap:10px}.dz-pcard{padding:7px 9px;gap:4px}.dz-pcard .dz-av.sm{width:34px;height:34px;font-size:20px}.dz-pcard b em{font-size:11px;padding:0 6px;margin-left:4px}.dz-noit{display:none}.dz-sts:empty,.dz-itms:not(:has(.dz-itm)){display:none}.dz-turn{padding:6px 10px;font-size:17px}.dz-turn .dz-av.sm{width:30px;height:30px;font-size:18px}.dz-q{padding:12px}.dz-boardw{max-width:310px}.dz-cell .cn{display:none}.dz-cell .ci{font-size:20px}
+.dz-top{grid-template-columns:1fr 1fr;gap:8px}.dz-mid{grid-column:1/-1;grid-row:1;grid-auto-flow:column;justify-content:center;gap:10px}.dz-timer{font-size:26px}.dz-sc{font-size:22px}.dz-bigcode{font-size:58px}.dz-numw{justify-items:stretch}.dz-keypad{grid-template-columns:repeat(3,1fr)}.dz-numw>.btn{min-width:0;width:100%}.dz-nbox.wide{flex:1}
+.dz-res{padding:20px 12px}.dz-res .dz-crown{font-size:52px}.dz-res h1{font-size:29px}.dz-res .dz-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:stretch}.dz-res .dz-vsx{display:none}.dz-res .dz-pc{min-width:0;padding:14px 6px;align-content:start}.dz-res .dz-pc.win{transform:none}}
+@media (prefers-reduced-motion: reduce){.dz *{animation:none!important;transition:none!important}.g-bounce{opacity:1!important}}
 `;
 function injectCSS(){if(document.getElementById('dz-css'))return;const s=document.createElement('style');s.id='dz-css';s.textContent=CSS;document.head.appendChild(s)}
 
 function banner(sid){const c=dcfg();return `<button class="dz-ban" data-act="duelOpen" data-id="${esc(sid)}"><span class="ic">⚔️</span><span class="tx"><b>雙人決鬥場開放中！</b><small>找同學一起比，複習學過的單元${c.mode==='sched'&&c.to?'・開到 '+fmtD(c.to):''}</small></span><em>進入 ▶</em></button>`}
 window.IDUEL={init(api){X=api;injectCSS()},banner,enter,render:()=>render(),visible,openNow,statusLine,A:Object.assign({},DA,TA),teacherView:tView,
   /* 離開決鬥場畫面（例如被切到別頁）時收掉計時器和監聽 */
-  leaveView(){if(C.tick||C.unsub.length){if(C.role==='h'&&C.R&&C.R.status==='wait'){C.R.status='end';push()}cleanup();C.phase='lobby';C.R=null}document.body.classList.remove('induel')},
+  leaveView(){guideClose(false);if(C.tick||C.unsub.length){if(C.role==='h'&&C.R&&C.R.status==='wait'){C.R.status='end';push()}cleanup();C.phase='lobby';C.R=null}document.body.classList.remove('induel')},
   _C:C,_it:i=>itemFor(i),_X:()=>X};
 })();

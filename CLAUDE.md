@@ -21,6 +21,7 @@
 
 - 數學加強題放在 `island/bank_math2.js`（每題有 `x2:1`，單元「已學會」只看原本的題目）。改題目後要跑 `node --test test/math2.test.mjs`，它會把每題答案重算一次；檔案的 `?v=` 要在 `island/index.html` 和 `parent.html` 一起改。
 - 單元遊戲 `island/mgame.html` 由學習島用 iframe 打開，成績用 postMessage 傳回來存在 `stu/{學生}.mg`，老師後台「🎮 單元遊戲」看。改遊戲時不要拿掉 `tell(...)`，並把 `island/index.html` 的 `MGV` 版本號一起改。
+- 決鬥場 `island/duel.js`：玩法說明是第一次進去才出現的圖卡（`GUIDE`，看過記在 `stu/{學生}.gd`），改規則時圖卡要一起改；「跟電腦比」的強度在最上面的 `BOT`（答對率、作答秒數），固定強度、不看比分，不要加放水。改檔後 `island/index.html` 的 `duel.js?v=` 要換。
 
 ## AI 協作分工
 
