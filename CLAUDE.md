@@ -23,6 +23,11 @@
 - 單元遊戲 `island/mgame.html` 由學習島用 iframe 打開，成績用 postMessage 傳回來存在 `stu/{學生}.mg`，老師後台「🎮 單元遊戲」看。改遊戲時不要拿掉 `tell(...)`，並把 `island/index.html` 的 `MGV` 版本號一起改。
 - 決鬥場 `island/duel.js`：玩法說明是第一次進去才出現的圖卡（`GUIDE`，看過記在 `stu/{學生}.gd`），改規則時圖卡要一起改；「跟電腦比」的強度在最上面的 `BOT`（答對率、作答秒數），固定強度、不看比分，不要加放水。改檔後 `island/index.html` 的 `duel.js?v=` 要換。
 
+- 寒假遊戲空間 `camp/`：講義上的 QR code 是 `camp/?t=zh1` … `zh5`，網址不能變。做好新版的主題有自己的資料夾（`camp/zh1/`＝草船借箭皮影戲：自己玩、雙人對戰、全班比賽），在 `camp/index.html` 的 `CAMP_NEW` 寫上線時間，到了就自動轉過去；老師開「試玩新版本」可以先玩。
+  - `camp/zh1/index.html` 是打包好的檔案，不要直接改。改 `camp/zh1/src/`，照 `camp/zh1/src/README.md` 重新打包。
+  - 全班比賽：房間 `camp_rooms/zh1` 只有老師寫；學生只聽房間、不互相讀資料，由老師的畫面統計名次再寫回房間（省 Firestore 免費額度）。學生寫的欄位要符合 `firestore.rules` 的 `campPlayer`。
+  - 自己玩的成績每台裝置一天一筆：`camp_players/zh1_{裝置代號}s`，`sess` 是日期（例如 20270121）。
+
 ## AI 協作分工
 
 - Codex 負責檢查、規劃和圖片生成。

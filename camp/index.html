@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arice 遊戲空間</title>
 <link rel="icon" type="image/png" href="../island/icon-192.png">
+<script src="../lib/preview.js?v=1797020000"></script>
+<script>/* 換成新版的主題（自己的頁面：皮影戲等畫風，單人、雙人、全班比賽）。上線時間 2027/1/21 台灣時間；老師開「試玩新版本」可以先玩 */
+var CAMP_NEW={zh1:Date.UTC(2027,0,20,16)};
+function campNew(t,room){var q=new URLSearchParams(location.search);location.replace(t+'/'+(q.get('play')==='1'?'?play=1':room?'?r=1':''))}
+(function(){var t=new URLSearchParams(location.search).get('t');if(CAMP_NEW[t]&&(Date.now()>=CAMP_NEW[t]||window.ARPV))campNew(t)})();</script>
 <script src="../lib/firebase-app-compat.js"></script>
 <script src="../lib/firebase-auth-compat.js"></script>
 <script src="../lib/firebase-firestore-compat.js"></script>
@@ -82,7 +87,7 @@ const BANKS={
     ['「從容」的相反詞是：',['慌張','鎮定','安靜','高興']],
     ['「推辭」的相近詞是：',['拒絕','答應','推動','辭典']],
     ['「周瑜（　）諸葛亮的才智，想找機會害他。」該填：',['嫉妒','羨慕','佩服','感謝']],
-    ['「諸葛亮說會起霧，第三天（　）起了大霧。」該填：',['果然','居然','竟然','忽然']],
+    ['「諸葛亮說會起霧，第三天（　）起了大霧。」該填：',['果然','居然','竟然','雖然']],
     ['「曹操怕霧中有（　），不敢派兵出戰。」該填：',['埋伏','埋怨','埋頭','埋葬']],
     ['諸葛亮的計畫能成功，下面哪一個「不是」原因？',['曹操事先答應送箭','算準會起大霧','料到曹操多疑','魯肅守信用']],
   ]}
@@ -106,7 +111,9 @@ let room=null,host=false,started=false;
 firebase.auth().onAuthStateChanged(u=>{if(started)return;started=true;
   host=!!u&&(u.email||'').toLowerCase()===String(window.ARICE_TEACHER).toLowerCase()&&P.get('play')!=='1';
   if(!T)return topics();
-  R().onSnapshot(s=>{room=s.exists?s.data():null;if(host)watchPlayers();host?hostView():playView()},()=>{app.innerHTML='<div class="card">連不上，請確認網路後重新整理。</div>'});
+  R().onSnapshot(s=>{room=s.exists?s.data():null;
+    if(room&&room.mode==='boat'){if(room.st!=='end'&&Date.now()-room.sess<108e5)return campNew(T,1);room=null} /* 老師開了新版的全班比賽：學生掃同一個 QR code 就跟過去 */
+    if(host)watchPlayers();host?hostView():playView()},()=>{app.innerHTML='<div class="card">連不上，請確認網路後重新整理。</div>'});
   setInterval(()=>{host?hostTick():playTick()},250)});
 
 function topics(){app.innerHTML=`<h1>Arice 遊戲空間</h1>${host?`<p class="mut">選一個主題開始（學生掃講義上的 QR code 會直接進到那個主題）。</p>
