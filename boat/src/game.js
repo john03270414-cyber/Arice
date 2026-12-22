@@ -1,6 +1,6 @@
 // 草船借箭 — a playable shadow-puppet scene. Drag the straw boat under Cao Cao's volleys, turn it when one side is full,
 // beat the drum (answer a question) to draw an arrow storm, and be gone before sunrise.
-import { makeGL } from './gl.js';
+import { makeGL, makeFlat } from './gl.js';
 import { canvas, piece, drawPiece, fill, cut, cutLine, ink, within, smooth, poly, meander, coin, cloud, plum, beadLine, DYE } from './carve.js';
 import { clamp, lerp, seg, ss, eio, eo, ei, vnoise, hash, mulberry } from './lib.js';
 import { buildChars, drawChar, REST, mul, T as tM, S as sM } from './puppet.js';
@@ -496,8 +496,8 @@ function loop(n) { requestAnimationFrame(loop); if (document.hidden) { last = n;
   if (last && !TEST) { frames++; if (n - last > 27) slow++; if (frames === 90) { if (slow > 38 && RES > .4) { RES *= .7; resize(); } frames = slow = 0; } } last = n; update(dt); render(); }
 (async () => {
   try { await Promise.all([document.fonts.load('700 48px Kai', '草船借箭'), document.fonts.load('700 48px WenKai', '0123'), document.fonts.ready]); } catch (e) { }
-  GL = makeGL(cv); CH = buildChars(); SC = buildScenery(); ST = buildStage(); SP.title = solidP(ST.title); bake(); resize(); addEventListener('resize', resize); G.time = DUR; hud();
+  const can = !QP.has('flat') && (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })(); GL = can ? makeGL(cv) : makeFlat(cv); CH = buildChars(); SC = buildScenery(); ST = buildStage(); SP.title = solidP(ST.title); bake(); resize(); addEventListener('resize', resize); G.time = DUR; hud();
   let boatURL = ''; initRace({ idle: () => G.st === 'title', rank: () => { lastHud = ''; }, fog: by => { if (G.st !== 'play') return; G.fogT = 5; say('霧', `${by} 放來一陣大霧！`.replace(/[&<>]/g, ''), 3.4); sfx.gong(.5); }, stop: () => { if (G.st === 'play') { G.over = 1; finish(); } }, abort: () => { if (G.st !== 'card') leaveAll(); $('title').hidden = true; G.st = 'card'; }, menu, review, count, go: () => start('race'), score: () => G, boat: () => boatURL ||= (() => { const [c, g] = canvas(200, 106); g.imageSmoothingQuality = 'high'; g.drawImage(SP.mini.c, 0, 0, 200, 106); return c.toDataURL(); })() });
   document.body.classList.add('ready'); if ($('bestv')) { if (G.best) $('bestv').textContent = `最佳紀錄 ${G.best.toLocaleString('en-US')} 枝`; }
   window.GAME = { G, QS, update, render, start, drum, turn, answer, resize, CAP, fire, race, net, get CHARGE() { return CHG; }, get X() { return [X0, X1]; } }; if (!TEST) requestAnimationFrame(loop); else { render(); } window.READY = true;
-})();
+})().catch(e => { console.error(e); $('load').innerHTML = '這台裝置打不開這個遊戲。<br>請把系統或瀏覽器更新後再試一次。'; });

@@ -1,5 +1,5 @@
 // 全班比賽: the pupil's waiting room and result, and the teacher's big screen.
-import { net, connect, live, put, mine, open, upd, practice, today, myName, setName } from './net.js';
+import { net, connect, signIn, live, put, mine, open, upd, practice, today, myName, setName } from './net.js';
 import QS from './q1.json';
 const $ = id => document.getElementById(id), PER = 66, N = v => (v * PER).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,21 +15,22 @@ function room() {
   $('m-race').classList.toggle('lit', !!r && r.st !== 'end');
   if (net.err && race.view) return panel(`<h1>連不上網路</h1><p class="why">請檢查網路，再重新整理一次。</p><button class="go" data-a="leave">回選單</button>`);
   if (window.CAMP.join && r && r.st !== 'end' && !race.view && !race.auto && API.idle()) { race.auto = 1; race.view = 'join'; document.getElementById('title').hidden = true; }      // came in through the room's QR code
-  if (!race.view) return; if (race.view === 'play' && r && r.sess !== race.sess) { race.view = 'join'; API.abort(); } pupil();
+  if (!race.view || race.view === 'login') return; if (race.view === 'play' && r && r.sess !== race.sess) { race.view = 'join'; API.abort(); } pupil();
   if (r && race.view === 'play') { const i = (r.top || []).findIndex(p => p.i === net.pid); race.rank = i + 1; race.of = (r.top || []).length; API.rank(race.rank, race.of);
     const f = (r.fog || {})[net.pid]; if (f && f.k > seenFog) { seenFog = f.k; API.fog(f.by); } if (r.st === 'end') API.stop(); }
 }
 export function openRace() { if (net.teacher) { const r = live(); tab = r && r.st !== 'end' ? '' : 'home'; race.view = 'host'; return host(); } race.view = 'join'; pupil(); }
-const panel = h => { const e = $('race'); if (e._h === h && !e.hidden) return; e._h = h; e.innerHTML = `<div class="scroll">${h}</div>`; e.hidden = false; };
+const panel = h => { const e = $('race'); if (e._h === h && !e.hidden) return false; e._h = h; e.innerHTML = `<div class="scroll">${h}</div>`; e.hidden = false; return true; };
 export function leave() { race.view = ''; race.sess = 0; $('race').hidden = true; $('race')._h = ''; $('host').hidden = true; API.menu(); }
 
 // ———— pupil ————
 function pupil() {
   const r = live(), v = race.view;
   if (v === 'join') {
+    if (net.ready && (!r || r.st === 'end') && !race.rename && !myName()) return panel(`<h1>還沒有比賽</h1><p class="why">等老師按「開全班比賽」，這裡會自動出現。</p><button class="go" data-a="leave">先自己玩</button><p class="tip"><button class="lite" data-a="teacher">我是老師，我要開比賽</button></p>`);
     if (!myName() || race.rename) return askName('加入比賽', () => { race.rename = false; pupil(); });
     if (!net.ready) return panel(`<h1>連線中……</h1>`);
-    if (!r || r.st === 'end') return panel(`<h1>還沒有比賽</h1><p class="why">等老師按「開全班比賽」，這裡會自動出現。</p><button class="go" data-a="leave">先自己玩</button>`);
+    if (!r || r.st === 'end') return panel(`<h1>還沒有比賽</h1><p class="why">等老師按「開全班比賽」，這裡會自動出現。</p><button class="go" data-a="leave">先自己玩</button><p class="tip"><button class="lite" data-a="teacher">我是老師，我要開比賽</button></p>`);
     if (race.sess !== r.sess) { race.sess = r.sess; race.ans = {}; race.fogs = 0; race.done = false; seenFog = 0; race.late = r.st === 'go'; mine().then(d => { if (d && d.sess === r.sess && d.ans && d.ans.z) { race.view = 'done'; race.done = true; race.mine = d.sc; pupil(); } else { put({ sess: r.sess }); if (r.st === 'go') begin(); } }); return panel(`<h1>${esc(myName())}</h1><p class="why">準備上船……</p>`); }
     if (r.st === 'lobby') return panel(`<p class="lab">船長</p><h1>${esc(myName())}</h1><p class="why">上船了！現在有 <b>${r.cnt || 1}</b> 條船，等老師喊出發。</p><p class="tip">答對題目，會放一陣大霧飄到排在你前面的人那裡！</p><div class="two"><button class="lite" data-a="rename">換名字</button><button class="lite" data-a="leave">先自己玩</button></div>`);
     if (r.st === 'go') begin();
@@ -42,8 +43,14 @@ function pupil() {
 const list = (top, n, me) => `<ol class="top">${top.slice(0, n).map((p, i) => `<li${p.i === me ? ' class="me"' : ''}><i>${i + 1}</i><span>${esc(p.n)}</span><b>${N(p.s)}</b></li>`).join('')}</ol>`;
 function begin() { if (race.view === 'play' || wait) return; $('race').hidden = true; $('race')._h = ''; wait = 1; API.count(() => { wait = 0; race.view = 'play'; API.go(); }); }
 export function askName(title, then) {
-  panel(`<h1>${title}</h1><p class="why">寫你的名字，老師才知道是誰。</p><input id="nm" maxlength="12" autocomplete="off" placeholder="例如：王小明"><button class="go" id="nmok">好了</button>${race.view ? '<button class="lite" data-a="leave">回選單</button>' : ''}`);
+  const fresh = panel(`<h1>${title}</h1><p class="why">寫你的名字，老師才知道是誰。</p><input id="nm" maxlength="12" autocomplete="off" placeholder="例如：王小明"><button class="go" id="nmok">好了</button>${race.view ? '<button class="lite" data-a="leave">回選單</button>' : ''}`);
+  if (!fresh) return;                                  // someone else joined while this pupil is still typing: leave the box alone
   const i = $('nm'); i.value = myName(); const go = () => { const v = i.value.trim().slice(0, 12); if (!v) return i.focus(); setName(v); $('race').hidden = true; $('race')._h = ''; then(); }; $('nmok').onclick = go; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+}
+function login() {
+  race.view = 'login'; panel(`<h1>老師登入</h1><p class="why">輸入你的 Arice 老師密碼。這台裝置登入一次就會記住。</p><input id="pw" type="password" autocomplete="current-password" placeholder="密碼"><p class="tip" id="pwm"></p><button class="go" id="pwok">登入</button><button class="lite" data-a="leave">回選單</button>`);
+  const i = $('pw'), b = $('pwok'), go = async () => { if (!i.value) return i.focus(); b.disabled = true; $('pwm').textContent = '登入中……'; try { await signIn(i.value); $('race').hidden = true; $('race')._h = ''; openRace(); } catch (e) { b.disabled = false; const c = String(e && e.code || ''); $('pwm').textContent = /too-many/.test(c) ? '試太多次了，等幾分鐘再試。' : /network/.test(c) ? '連不上網路，再試一次。' : '密碼不對，再試一次。'; i.value = ''; i.focus(); } };
+  b.onclick = go; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; i.focus();
 }
 const send = z => { const g = API.score(); last = Date.now(); race.sent = g.got; return put({ sess: race.sess, sc: Math.min(50000, g.got), ok: g.ok, n: g.n, ans: { ...race.ans, ...(race.fogs ? { f: race.fogs } : {}), ...(z ? { z: 1 } : {}) } }); };
 export function answered(i, ok) { race.ans[i] = ok ? 1 : 0; if (race.view === 'play') { if (ok) race.fogs++; send(); } }
@@ -67,7 +74,7 @@ function hostTick() {
 }
 function finishRace() { const top = ranked().map(p => ({ i: p.pid, n: p.name, s: p.sc, z: p.ans && p.ans.z ? 1 : 0 })); sentTop = ''; upd({ st: 'end', top, cnt: top.length }); }
 function qr() { try { const q = window.qrcode(0, 'M'); q.addData(joinURL()); q.make(); return q.createSvgTag({ cellSize: 1, margin: 2, scalable: true }); } catch (e) { return ''; } }
-const joinURL = () => location.origin + location.pathname.replace(/[^/]+\/(index\.html)?$/, '') + '?t=' + window.CAMP.t;
+const joinURL = () => location.origin + location.pathname.replace(/index\.html$/, '');
 function host() {
   if (!net.teacher || race.view !== 'host') return; const el = $('host'), r = live(), P = ranked(); el.hidden = false; const set = h => { if (el._h !== h) { const y = (el.querySelector('.hb') || {}).scrollTop || 0; el._h = h; el.innerHTML = h; const b = el.querySelector('.hb'); if (b) b.scrollTop = y; } };
   const head = (t, b) => `<header><h1>${t}</h1><nav>${b}</nav></header>`, boat = `<img src="${API.boat()}" alt="">`;
@@ -83,4 +90,4 @@ function host() {
 }
 async function loadDay() { try { const P = (await practice(today())).sort((a, b) => b.sc - a.sc); race.day = P.length ? `<table><thead><tr><th>名字</th><th>最多借到</th><th>答對</th><th>玩幾次</th><th>答錯的題目</th></tr></thead><tbody>${P.map(p => `<tr><td>${esc(p.name)}</td><td>${N(p.sc)} 枝</td><td>${p.ok}／${p.n}</td><td>${(p.ans && p.ans.p) || 1}</td><td>${Object.entries(p.ans || {}).filter(([k, v]) => /^\d+$/.test(k) && !v && QS[k]).map(([k]) => esc(QS[k][0])).join('<br>') || '沒有'}</td></tr>`).join('')}</tbody></table>` : '<p class="why">今天還沒有人自己練習。</p>'; } catch (e) { race.day = '<p class="why">讀取失敗，請再試一次。</p>'; } host(); }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
-  if (k === 'leave') { tab = ''; leave(); } else if (k === 'rename') { race.rename = true; pupil(); } else if (k === 'new') { tab = ''; sentTop = ''; open(); } else if (k === 'start') upd({ st: 'go', go: Date.now() }); else if (k === 'stop') finishRace(); else if (k === 'home') { tab = 'home'; host(); } else if (k === 'day') { tab = 'day'; race.day = ''; host(); loadDay(); } else if (k === 'back') { tab = 'home'; host(); } });
+  if (k === 'leave') { tab = ''; leave(); } else if (k === 'teacher') login(); else if (k === 'rename') { race.rename = true; pupil(); } else if (k === 'new') { tab = ''; sentTop = ''; open(); } else if (k === 'start') upd({ st: 'go', go: Date.now() }); else if (k === 'stop') finishRace(); else if (k === 'home') { tab = 'home'; host(); } else if (k === 'day') { tab = 'day'; race.day = ''; host(); loadDay(); } else if (k === 'back') { tab = 'home'; host(); } });

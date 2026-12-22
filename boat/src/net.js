@@ -7,7 +7,7 @@ export const net = { on: !!CAMP, ready: false, teacher: false, room: null, pid: 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
 export const myName = () => ls.get('camp-name') || '';
 export const setName = v => ls.set('camp-name', v);
-let fs = null, onRoom = () => { }, onPlayers = () => { }, un = null, unS = 0;
+let fb = null, fs = null, onRoom = () => { }, onPlayers = () => { }, un = null, unS = 0;
 const R = () => fs.doc('camp_rooms/' + T), D = (s = '') => fs.doc('camp_players/' + T + '_' + net.pid + s);
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
 
@@ -17,12 +17,14 @@ export async function connect(roomCb, playersCb) {
   if (CAMP.pid) net.pid = CAMP.pid;
   try {
     const L = CAMP.lib; await script(L + 'firebase-app-compat.js'); await Promise.all([script(L + 'firebase-auth-compat.js'), script(L + 'firebase-firestore-compat.js'), script(L + 'config.js?v=1794384737'), script(L + 'qrcode.js?v=1')]);
-    const fb = window.firebase; fb.initializeApp(window.ARICE_FIREBASE); if (window.CAMP_TEST) window.CAMP_TEST(fb);
+    fb = window.firebase; fb.initializeApp(window.ARICE_FIREBASE); if (window.CAMP_TEST) window.CAMP_TEST(fb);
     fs = fb.firestore(); try { fs.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) { }
     await new Promise(ok => { const u = window.CAMP_TEST_USER !== undefined ? (ok(window.CAMP_TEST_USER), null) : fb.auth().onAuthStateChanged(u => { ok(u); }); net.unauth = u; }).then(u => { net.teacher = !!u && (u.email || '').toLowerCase() === String(window.ARICE_TEACHER).toLowerCase() && !CAMP.play; });
     R().onSnapshot(s => { net.room = s.exists ? s.data() : null; net.ready = true; net.err = ''; if (net.teacher) watch(); onRoom(net.room); }, () => { net.err = '連不上網路'; onRoom(null); });
   } catch (e) { net.err = '連不上網路'; onRoom(null); }
 }
+// the teacher can sign in right here; the browser remembers it
+export async function signIn(pw) { await fb.auth().signInWithEmailAndPassword(window.ARICE_TEACHER, pw); net.teacher = true; watch(); onRoom(net.room); }
 export const live = () => {
   const r = net.room; return r && r.mode === 'boat' && r.sess && Date.now() - r.sess < 108e5 ? r : null;                 // a room left open is forgotten after three hours
  };

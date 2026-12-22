@@ -8,6 +8,7 @@ const view=s=>s.doc?{d:store.get(s.doc)||null}:{q:[...store].filter(([p,d])=>mat
 const push=s=>{reads+=s.doc?1:1;s.page.evaluate(([id,v])=>window.__fire(id,v),[s.id,view(s)]).catch(()=>{})};
 exports.stats=()=>({writes,reads,denied});exports.store=store;
 exports.attach=async(ctx,{teacher})=>{await ctx.exposeBinding('__fs',async({page},op,a)=>{
+  if(op==='login'){if(a.m==='john03270414@gmail.com'&&a.p==='right-pass'){teacher=true;return true}return false}
   if(op==='sub'){const s={...a,page};subs.push(s);reads+=a.doc?1:view(s).q.length;return view(s)}
   if(op==='unsub'){const i=subs.findIndex(s=>s.page===page&&s.id===a);if(i>=0)subs.splice(i,1);return}
   if(op==='get'){reads+=1;return view(a)}

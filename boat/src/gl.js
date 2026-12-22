@@ -107,3 +107,14 @@ export function makeGL(cv) {
   }
   return { render, gl, size };
 }
+
+// Older tablets without WebGL2: the same lamps, painted as soft gradients behind the hides
+export function makeFlat(cv) {
+  const g = cv.getContext('2d');
+  return { flat: true, gl: null, size() { }, render(tr, o) {
+    const W = cv.width, H = cv.height, [cx, cy, z] = o.cam, tot = o.lamps.reduce((s, l) => s + l[2], 0), tone = v => { const f = (k, m) => Math.round(255 * Math.min(1, 1.12 * (1 - Math.exp(-v * k * m)))); return `${f(1, 1.5)},${f(.8, 1.5)},${f(.56, 1.5)}`; };
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(${tone(.34 * tot * o.expo)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighten';
+    for (const [x, y, I] of o.lamps) { const X = (x - cx) * z + W / 2, Y = (y - cy) * z + H / 2, R = o.sigB * z * 2.2, q = g.createRadialGradient(X, Y, 0, X, Y, R); for (const u of [0, .2, .4, .6, .8, 1]) q.addColorStop(u, `rgb(${tone((.34 * tot + I * Math.exp(-u * u * 2.42)) * o.expo)})`); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = 'multiply'; g.drawImage(tr, 0, 0); const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .45, W / 2, H / 2, Math.hypot(W, H) * .56); v.addColorStop(0, '#fff'); v.addColorStop(1, '#b98d5c'); g.fillStyle = v; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+  } };
+}
