@@ -81,7 +81,9 @@ function leave(){dropEnded();cleanup();document.body.classList.remove('induel');
 
 /* ---------- 畫面 ---------- */
 let lastHTML='';
+let shownPhase='';
 function render(){const el=X.$('#app');if(!el)return;document.body.classList.add('induel');
+  if(C.phase!==shownPhase){shownPhase=C.phase;window.scrollTo(0,0)} /* 換畫面回到最上面，不然手機往下滑過再換頁，「返回」會被蓋住 */
   if(C.local&&C.phase==='play'&&C.R){renderLocal();tickUI();return}
   let h='';
   if(C.phase==='lobby')h=vLobby();else if(C.phase==='setup')h=vSetup();else if(C.phase==='join')h=vJoin();else if(C.phase==='gsetup')h=vGSetup();else if(C.phase==='wait')h=vWait();else if(C.phase==='play')h=vPlay();else if(C.phase==='end')h=vEnd();

@@ -39,7 +39,10 @@
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(900px 440px at 50% -120px,rgba(170,24,32,.30),transparent 70%),radial-gradient(700px 500px at 110% 110%,rgba(80,20,70,.22),transparent 70%),var(--bg);
-  padding:12px max(16px,env(safe-area-inset-right,0px)) 90px max(16px,env(safe-area-inset-left,0px))}
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 90px max(16px,env(safe-area-inset-left,0px))}
+/* 老師試玩的「新版本預覽中」標籤：固定一行、頁面往下讓開，不壓到最上面的按鈕（老師 12/22） */
+html #ar-pv{width:max-content;max-width:calc(100vw - 16px);white-space:nowrap}body:has(.gbar) #ar-pv{display:none}
+html.ar-preview body{padding-top:calc(54px + env(safe-area-inset-top,0px))}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
 #app{position:relative;z-index:1;max-width:1040px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -157,11 +160,11 @@ h1,h2,.serif{font-family:var(--serif);font-weight:900;letter-spacing:.06em}
 .arena .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .arena .tags span{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 /* game frame */
-.gbar{position:fixed;left:0;right:0;top:0;z-index:20;height:52px;display:flex;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,#1A0F16,#120A10);border-bottom:1px solid #3A1C22;box-shadow:0 6px 20px -8px rgba(0,0,0,.8)}
+.gbar{position:fixed;left:0;right:0;top:0;z-index:20;height:calc(52px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,#1A0F16,#120A10);border-bottom:1px solid #3A1C22;box-shadow:0 6px 20px -8px rgba(0,0,0,.8)}
 .gbar .t{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gbar .t small{color:var(--muted);font-weight:400;margin-left:8px}
-.gframe{position:fixed;left:0;right:0;top:52px;bottom:0;width:100%;height:calc(100% - 52px);border:0;z-index:19;background:#0B0710}
-.gload{position:fixed;inset:52px 0 0 0;z-index:21;display:grid;place-items:center;text-align:center;background:#0B0710}
+.gframe{position:fixed;left:0;right:0;top:calc(52px + env(safe-area-inset-top,0px));bottom:0;width:100%;height:calc(100% - 52px - env(safe-area-inset-top,0px));border:0;z-index:19;background:#0B0710}
+.gload{position:fixed;inset:calc(52px + env(safe-area-inset-top,0px)) 0 0 0;z-index:21;display:grid;place-items:center;text-align:center;background:#0B0710}
 .gload .door{font-size:72px;animation:pulse 1.2s ease-in-out infinite}
 body.ingame{overflow:hidden}
 body.ingame .tlock,body.ingame .fsbtn{display:none}
