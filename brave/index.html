@@ -36,7 +36,7 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B0710;--surface:#17111B;--ink:#F0E6DA}}
 :root[data-theme="dark"]{--bg:#0B0710;--surface:#17111B;--ink:#F0E6DA}
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg);min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))} /* iOS 26 主畫面開啟時底部黑邊（WebKit 301108），說明見 island/index.html */
 body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(900px 440px at 50% -120px,rgba(170,24,32,.30),transparent 70%),radial-gradient(700px 500px at 110% 110%,rgba(80,20,70,.22),transparent 70%),var(--bg);
   padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 90px max(16px,env(safe-area-inset-left,0px))}

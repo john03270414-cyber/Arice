@@ -46,6 +46,7 @@
   --zh:#F07B6B; --ma:#62A6F0; --so:#E2B23F; --sc:#5BC783; --en:#A58BEA; --lock:#5E7472; --shadow:0 1px 0 rgba(0,0,0,.3); color-scheme:dark}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink)}
+html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))} /* iOS 26 從主畫面開啟時，畫面會短少一條狀態列的高度，底部露出黑邊（WebKit 301108）；整頁撐到螢幕高，固定的地圖和選單才會到底 */
 body{font-family:var(--font);font-size:17px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(12px + env(safe-area-inset-top,0px)) 90px;-webkit-tap-highlight-color:transparent}
 /* 老師試玩的「新版本預覽中」標籤：固定一行，頁面往下讓開，不壓到最上面的「回去」按鈕（老師 12/22 決鬥場回報）；新地圖上本來就不顯示 */
 html #ar-pv{width:max-content;max-width:calc(100vw - 16px);white-space:nowrap}
@@ -493,8 +494,13 @@ body:has(.stu-v2) #ar-home,body:has(.stu-v2) #fsbtn,body:has(.stu-v2) #ar-pv,bod
 .wh-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .wh-act button{position:relative;background:#eef4f6;color:var(--ink);border:0;border-radius:999px;padding:9px 15px;font-weight:900;font-size:14px}
 .wh-tip{margin-top:12px;font-size:13px;font-weight:700;color:var(--sub)}
+@media (min-width:701px) and (max-width:1000px){.walk-top .m2-chips{position:absolute;right:-168px;top:122px}} /* 直放的 iPad：「小島」放到小地圖下面，公告才有位置 */
 @media (max-width:700px){
   .walk-top{right:calc(12px + env(safe-area-inset-right,0px))}
+  /* 上排放不下四樣：「小島」移到小地圖下面；有決鬥場時，公告縮成一顆 📢（按了看全文） */
+  .walk-top .m2-chips{position:absolute;right:0;top:142px}
+  .walk-top .wh-duel~.walk-marquee{position:relative;flex:0 0 48px;height:48px;padding:0;justify-content:center;font-size:21px}
+  .walk-top .wh-duel~.walk-marquee .mq-view{position:absolute;inset:0;opacity:0}.walk-top .wh-duel~.walk-marquee .mq-x{display:none}
   .wh-toggle{height:48px}.wh-toggle .wh-av{width:38px;height:38px;font-size:22px}.wh-toggle b{max-width:5.5em;font-size:16px}
   .walk canvas.walk-map{top:calc(70px + env(safe-area-inset-top,0px));width:108px;height:76px;border-width:2.5px;border-radius:16px}
   .wh-sheet{left:0;right:0;top:auto;bottom:0;width:auto;max-height:84%;border-radius:28px 28px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));animation-name:whUp}
@@ -2352,17 +2358,19 @@ function w3Pick(e,cv){const r=cv.getBoundingClientRect();
     if(b&&b[0]<230){if(WALK.near===b[1])A.walkEnter({dataset:{s:b[1].subj||'',f:b[1].fac||'',m:(b[1].subj&&walkLock(S.view.sid,b[1].subj))||''}});
       else walkGoTo(b[1]);return}
     WALK.tx=gx;WALK.ty=gy}}
-/* 畫面模式：map 新地圖／2d 省電 2D／3d。新地圖沒開放時只有省電 2D 和 3D，預設省電 2D（iPad 跑 3D 不穩）。
-   學生在「我的島」選單按一下就換下一種，選擇記在這台裝置上。 */
+/* 畫面模式：map 新地圖／2d 省電 2D／3d。新地圖開放後只在「新地圖」和「省電 2D」兩個之間切換（老師 12/22：按到一半跑出舊的 3D 島很奇怪）；
+   新地圖沒開放時才有省電 2D 和 3D，預設省電 2D（iPad 跑 3D 不穩）。
+   選擇記在這台裝置上；老師試玩和學生分開記，老師在班上平板試過 2D，學生打開還是新地圖。 */
 const WMODE={map:['🗺️','新地圖'],'2d':['🖼️','省電 2D'],'3d':['🏝️','3D']};
-const walkModes=()=>(mapOn()?['map','2d','3d']:['2d','3d']).filter(m=>m!=='3d'||!WALK.no3d); /* 3D 載入失敗過，這次就不再輪到 3D */
-function walkModeFor(){const ms=walkModes();let p='';try{p=localStorage.getItem('island-walk-mode')||''}catch(e){}
+const walkModeKey=()=>window.ARPV?'island-walk-pv':'island-walk-v2';
+const walkModes=()=>(mapOn()?['map','2d']:['2d','3d']).filter(m=>m!=='3d'||!WALK.no3d); /* 3D 載入失敗過，這次就不再輪到 3D */
+function walkModeFor(){const ms=walkModes();let p='';try{p=localStorage.getItem(walkModeKey())||''}catch(e){}
   if(ms.includes(p))return WALK.mode=p;if(WALK.modePick&&ms.includes(WALK.mode))return WALK.mode; /* 學生自己選過就照他選的；沒選過，老師打開新地圖時下次重畫就換成新地圖 */
   return WALK.mode=ms[0]}
 function walkModeBtn(sid){const b=document.getElementById('walkMode');if(!b)return;const ms=walkModes(),nx=ms[(ms.indexOf(WALK.mode)+1)%ms.length];b.hidden=ms.length<2;
   b.textContent=WMODE[nx][0]+' 換成'+WMODE[nx][1];b.setAttribute('aria-label','畫面現在是'+(WMODE[WALK.mode]||WMODE['2d'])[1]+'，按一下換成'+WMODE[nx][1]);
-  b.onclick=()=>{WALK.mode=nx;WALK.modePick=1;try{localStorage.setItem('island-walk-mode',nx)}catch(e){}walkHudSet(false);initWalk(sid)}}
-const M2V='20261222a';
+  b.onclick=()=>{WALK.mode=nx;WALK.modePick=1;try{localStorage.setItem(walkModeKey(),nx)}catch(e){}walkHudSet(false);initWalk(sid)}}
+const M2V='20261222b';
 function m2Load(){if(window.M2&&M2.ready)return Promise.resolve();if(m2Load.p)return m2Load.p;
   const one=f=>new Promise((ok,no)=>{const el=document.createElement('script');el.src='map2d/'+f+'.js?v='+M2V;el.onload=ok;el.onerror=()=>{el.remove();no(new Error(f))};document.head.appendChild(el)});
   return m2Load.p=one('tiles').then(()=>one('map')).then(()=>one('home')).then(()=>{M2.init({S,A,esc,toast,SFX,render:()=>render(),go,kids,stuById,avatar,walkLock,walkKid,noticesFor,masteredCount,isTrialSid,save,saveStu,stuDoc,ymd,WALK,todayPick,mapMode,

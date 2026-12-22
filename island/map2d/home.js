@@ -178,7 +178,7 @@ function tView(){const esc=api.esc,d=tDraft(),c=mcfg(),S=api.S;
   const dirty=JSON.stringify(d)!==JSON.stringify(cur);const on=api.mapOnFor();
   const full=api.stuFull();
   const set=`<div class="card stack"><div class="spread"><h3>🗺️ 新地圖（2D 像素島）</h3><span class="pill ${on?'p-good':'p-none'}">${on?'學生現在看得到新地圖':'學生現在看不到新地圖'}</span></div>
-   <p class="small muted">12/26 10:00 起學生進島就是新地圖。想先關掉，選「先不開放」再按存設定，學生會改用「省電 2D」。學生也可以在「我的島」選單換成省電 2D 或 3D。老師試玩一律看得到新地圖。${full?'':'（12/26 10:00 之前，學生還看不到）'}</p>
+   <p class="small muted">12/26 10:00 起學生進島就是新地圖。想先關掉，選「先不開放」再按存設定，學生會改用「省電 2D」。學生也可以在「我的島」選單換成省電 2D，再按一下就換回新地圖。老師試玩一律看得到新地圖。${full?'':'（12/26 10:00 之前，學生還看不到）'}</p>
    <div class="row">${[['off','先不開放'],['sched','從某天開始'],['open',full?'開放':'12/26 起開放']].map(([k,n])=>`<button class="btn ${d.mode===k?'':'ghost'} sm" data-act="m2TMode" data-v="${k}">${n}</button>`).join('')}</div>
    ${d.mode==='sched'?`<div class="row"><label>從 <input type="date" data-m2t="from" value="${esc(d.from)}"></label><span class="small muted">那天 00:00 起打開</span></div>`:''}
    <div class="row"><button class="btn sm ${d.foot?'':'ghost'}" data-act="m2TFoot">${d.foot?'✅':'⬜'} 地圖上顯示今天來過的同學（名字＋練哪一科）</button></div>
