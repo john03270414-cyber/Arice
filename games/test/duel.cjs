@@ -10,12 +10,10 @@ const { serve, chrome } = require('./pw.cjs'), fs = require('fs');
     const bs = await p.$$('[data-r]'); await bs[0].tap(); await bs[1].tap(); await p.waitForFunction(() => GAME.G.st === 'play', null, { timeout: 9000 });
     // 兩根手指同時點：各點自己那一半
     const cdp = await c.newCDPSession(p), port = h > w; const A = port ? [w * .5, h * .75] : [w * .25, h * .5], B = port ? [w * .5, h * .25] : [w * .75, h * .5];
-    const before = await p.evaluate(() => KF.S.L.map(l => l.air));
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: A[0], y: A[1], id: 1 }, { x: B[0], y: B[1], id: 2 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await p.evaluate(() => { GAME.step(1 / 30); }); const after = await p.evaluate(() => KF.S.L.map(l => l.air > 0));
-    console.log(k, '兩人同時跳：', JSON.stringify(after));
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: A[0], y: A[1], id: 1 }, { x: B[0], y: B[1], id: 2 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await p.evaluate(() => { GAME.step(1 / 30); }); if (L === 'sun') console.log(k, '兩人同時跳：', JSON.stringify(await p.evaluate(() => KF.S.L.map(l => l.air > 0))));
     await p.evaluate(L => DRIVE(L, 12, .8), L); await p.evaluate(() => GAME.draw()); await p.screenshot({ path: `${out}/${k}_2play.png` });
-    await p.evaluate(() => { for (let i = 0; i < 900 && !GAME.Q.cur; i++) { BOTS.sun(.9, 0); BOTS.sun(.9, 1); GAME.step(1 / 30); } GAME.draw(); }); await p.waitForTimeout(600); await p.screenshot({ path: `${out}/${k}_3ask.png` });
+    await p.evaluate(L => { for (let i = 0; i < 900 && !GAME.Q.cur; i++) { BOTS[L](.9, 0); BOTS[L](.9, 1); GAME.step(1 / 30); } GAME.draw(); }, L); await p.waitForTimeout(600); await p.screenshot({ path: `${out}/${k}_3ask.png` });
     await p.evaluate(L => DRIVE(L, 200, .8), L); await p.evaluate(() => { for (let i = 0; i < 200 && GAME.G.st !== 'end'; i++) GAME.step(1 / 30); }); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${k}_4end.png` });
     console.log(k, await p.evaluate(() => [GAME.G.st, GAME.SCENE.duelRes().join(':'), document.querySelector('#end .rank') && document.querySelector('#end .rank').textContent].join(' ')));
     await c.close();

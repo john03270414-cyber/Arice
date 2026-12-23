@@ -11,8 +11,6 @@ function bakeAll(q) {
   S.spr.rock = [rockSprite(120, 90, q, 4), rockSprite(100, 76, q, 5)];
   S.title = titleSprite(q);
 }
-// 用 pattern 畫會重複的長條，接縫才不會有線
-function tile(g, t, x, y, s, w) { if (!t.pat || t.pat.g !== g) { t.pat = g.createPattern(t.c, 'repeat-x'); t.pat.g = g; } const k = s / t.q; t.pat.setTransform(new DOMMatrix([k, 0, 0, k, x, y])); g.fillStyle = t.pat; g.fillRect(0, y, w, t.H * s); }
 // 天色：早上藍天 → 下午金黃 → 傍晚橘紅
 const SKY = [[0, '#6cc4ff', '#c4ecff'], [.55, '#79c8ff', '#ffe9b8'], [.8, '#ff9f6b', '#ffd78f'], [1, '#e8607a', '#ffb36b']];
 function skyAt(u) { let i = 0; while (i < SKY.length - 2 && u > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], k = clamp((u - a[0]) / (b[0] - a[0])); const mix = (c1, c2) => { const p = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16)); const A = p(c1), B = p(c2); return `rgb(${A.map((v, j) => Math.round(lerp(v, B[j], k))).join(',')})`; }; return [mix(a[1], b[1]), mix(a[2], b[2])]; }
@@ -70,7 +68,6 @@ function drawView(g, p, v) {
   if (title && S.title && G.st === 'title') { const k = Math.min(v.w * .9 / 760, v.h * (PORT ? .28 : .3) / 330, 1.2), tw = 760 * k, th = 330 * k, bounce = Math.sin(S.Tt * 8) * 4; g.drawImage(S.title, v.w / 2 - tw / 2, v.h * (PORT ? .07 : .03) + bounce, tw, th); }
   if (G.mode === 'duel' && G.st !== 'title') duelBoard(g, p, v, l);
 }
-function star(g, x, y, r, rot, col) { g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, rr = i % 2 ? r * .45 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = OL; g.lineWidth = 2; g.stroke(); g.restore(); }
 function river(g, x0, x1, gy, s, r, t) {
   const w = x1 - x0, k = 1 - (r.dry || 0) * .9, d = 52 * s;
   // 河岸往下挖

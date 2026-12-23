@@ -16,7 +16,7 @@ const NAMES = ['王小明', '陳怡君', '林冠宇', '張雅婷', '黃志豪', 
   let hitSeen = 0;
   for (let k = 0; k < 80; k++) {
     const R = await Promise.all(S.map((p, i) => p.evaluate(([L, sk]) => DRIVE(L, 3, sk), [L, .95 - .8 * i / NP])));
-    hitSeen += (await Promise.all(S.map(p => p.evaluate(() => !!(KF.S.L[0].dust > 0))))).filter(Boolean).length;
+    hitSeen += (await Promise.all(S.map(p => p.evaluate(() => { const l = KF.S.L[0]; return !!(l.dust > 0 || l.rain > 0 || l.hitT > 0); })))).filter(Boolean).length;
     await Tp.waitForTimeout(600);
     if (k === 10) { await shot(Tp, 't_live'); await shot(S[0], 's_play'); console.log('中途：', R.map(r => `${r.sc}(${r.rank}/${r.of})`).join(' ')); }
     if (R.every(r => r.st !== 'play')) break;

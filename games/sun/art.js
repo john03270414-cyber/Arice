@@ -1,6 +1,6 @@
 // ———— 夸父追日：卡通動畫風。夸父往西（畫面左邊）追太陽，點一下跨過山丘，到河邊答題喝水 ————
 MUS = { notes: [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3], mel: [0, 2, 4, -1, 4, 5, 4, 2, 3, -1, 2, 0, 1, -1, -1, -1, 2, 4, 5, -1, 7, 5, 4, -1, 5, 4, 2, 1, 0, -1, -1, -1], step: .22, fast: .15, voice: 'pluck', beat: 4, extra(st, t, h) { if (st % 4 === 2) osc(h ? 330 : 262, t, .08, .05, 'triangle', h ? 330 : 262); } };
-const OL = '#3b2416', SKIN = '#f0aa6e', SKIN2 = '#cf8352', HAIR = '#2e1f18', FUR = '#d9913f', FUR2 = '#8f5521', SASH = '#e8452f', STAFF = '#9a6430', SNK = '#ffd23f', SNK2 = '#e0a21b';
+const SKIN = '#f0aa6e', SKIN2 = '#cf8352', HAIR = '#2e1f18', FUR = '#d9913f', FUR2 = '#8f5521', SASH = '#e8452f', STAFF = '#9a6430', SNK = '#ffd23f', SNK2 = '#e0a21b';
 const V = 330, SUNV = .93, LI = 55, SPAN = 13;                 // 跑速（單位／秒）、太陽速度（倍）、一里幾單位、幾秒一條河
 const DAY = { solo: 150, race: 120, duel: 90 }, DMAX = 4600, D0 = 2100, FIG = 330;
 const sfx = {
@@ -15,45 +15,6 @@ const sfx = {
   grow(i) { if (!AC) return; const t = NOW() + i * .1; osc(523.3 * Math.pow(2, (i % 7) / 7), t, .25, .1, 'triangle', 523.3 * Math.pow(2, (i % 7) / 7)); },
   boing() { if (!AC) return; const t = NOW(); osc(180, t, .3, .2, 'sine', 420); }
 };
-// ———— 卡通畫具：粗外框、一層陰影 ————
-const P2 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
-function outlined(g, path, fill, lw = 5, ol = OL) { g.beginPath(); path(g); g.lineJoin = g.lineCap = 'round'; if (lw) { g.lineWidth = lw * 2; g.strokeStyle = ol; g.stroke(); } g.fillStyle = fill; g.fill(); }
-// 一條手腳（有粗細、兩頭圓），先描邊再上色
-function tubePath(P, W) {
-  const n = P.length, L = [], R = [], N = [];
-  for (let i = 0; i < n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d; N.push([nx, ny]); L.push([P[i][0] + nx * W[i] / 2, P[i][1] + ny * W[i] / 2]); R.push([P[i][0] - nx * W[i] / 2, P[i][1] - ny * W[i] / 2]); }
-  return g => { g.moveTo(L[0][0], L[0][1]); for (let i = 1; i < n; i++) g.lineTo(L[i][0], L[i][1]); const ae = Math.atan2(N[n - 1][1], N[n - 1][0]); g.arc(P[n - 1][0], P[n - 1][1], W[n - 1] / 2, ae, ae - Math.PI, true); for (let i = n - 1; i >= 0; i--) g.lineTo(R[i][0], R[i][1]); const as = Math.atan2(N[0][1], N[0][0]); g.arc(P[0][0], P[0][1], W[0] / 2, as + Math.PI, as, true); g.closePath(); };
-}
-// 折線變平滑（一段拆成幾個點），給 tubePath 用
-function smooth(P, k = 4) { const out = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], c0 = i ? P2(P[i - 1], a, .5) : a, c1 = P2(a, b, .5); for (let j = 0; j < k; j++) { const u = j / k; out.push(i ? [lerp(lerp(c0[0], a[0], u), lerp(a[0], c1[0], u), u), lerp(lerp(c0[1], a[1], u), lerp(a[1], c1[1], u), u)] : P2(a, c1, u)); } } out.push(P[P.length - 1]); return out; }
-function limbC(g, pts, w0, w1, fill, lw = 5, shade = null) { const P = smooth(pts, 5), W = P.map((_, i) => lerp(w0, w1, i / (P.length - 1)) * (1 + .12 * Math.sin(Math.PI * i / (P.length - 1)))); outlined(g, tubePath(P, W), fill, lw); if (shade) { g.save(); g.beginPath(); tubePath(P, W)(g); g.clip(); g.translate(W[0] * .3, W[0] * .12); g.globalAlpha = .9; g.beginPath(); tubePath(P.map(([x, y]) => [x + W[0] * .35, y]), W)(g); g.fillStyle = shade; g.fill(); g.globalAlpha = 1; g.restore(); } }
-function blob(g, x, y, rx, ry, k, seed, fill, lw = 4, ol = OL, rot = 0) { outlined(g, q => { for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = 1 + .14 * Math.sin(a * k + seed) + .06 * Math.sin(a * (k + 3) + seed * 2); const px = x + Math.cos(a + rot) * rx * r, py = y + Math.sin(a + rot) * ry * r; i ? q.lineTo(px, py) : q.moveTo(px, py); } q.closePath(); }, fill, lw, ol); }
-function cloud(g, x, y, w, seed) { const R = mulberry(seed), n = 4 + Math.floor(R() * 2), B = []; for (let i = 0; i < n; i++) { const u = i / (n - 1); B.push([x + (u - .5) * w * .72, y - Math.sin(Math.PI * u) * w * .13 - R() * w * .05, w * (.15 + Math.sin(Math.PI * u) * .1 + R() * .04)]); }
-  const path = (dy, k) => { g.beginPath(); B.forEach(([bx, by, r]) => { g.moveTo(bx + r * k, by + dy); g.arc(bx, by + dy, r * k, 0, TAU); }); g.moveTo(x + w * .46, y + w * .06 + dy); g.ellipse(x, y + w * .06 + dy, w * .46, w * .09, 0, 0, TAU); };
-  g.fillStyle = 'rgba(70,120,190,.18)'; path(w * .05, 1); g.fill(); g.fillStyle = '#ffffff'; path(0, 1); g.fill(); g.fillStyle = 'rgba(205,225,250,.8)'; g.save(); g.beginPath(); g.rect(x - w, y + w * .05, w * 2, w); g.clip(); path(0, 1); g.fill(); g.restore(); }
-// ———— 山、地面（可以無縫接的長條） ————
-// 週期 P 的稜線：幾個整數倍頻率的正弦加起來，頭尾自然接得起來
-function ridge(P, seed, amp, peaks) { const R = mulberry(seed), H = []; for (let k = 0; k < 7; k++) H.push([peaks[k] || 0, R() * TAU]); const raw = x => { let y = 0; H.forEach(([a, ph], k) => { y += a * Math.sin(TAU * (k + 1) * x / P + ph); }); return y; };
-  let lo = 1e9, hi = -1e9; for (let x = 0; x < P; x += 4) { const y = raw(x); lo = Math.min(lo, y); hi = Math.max(hi, y); } return x => lerp(-amp, amp * .3, (raw(x) - lo) / (hi - lo)); }
-// 每一份都畫三次（-P、0、+P），切邊的東西才接得起來
-const wrapDraw = (g, P, f) => { for (const o of [-P, 0, P]) { g.save(); g.translate(o, 0); f(); g.restore(); } };
-function hillTile(P, H, base, f, c1, c2, rim, seed, q, opts = {}) {
-  const [c, g] = canvas(P * q, H * q); g.scale(q, q); const R = mulberry(seed), top = x => base + f(x);
-  const gr = g.createLinearGradient(0, base - 220, 0, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
-  const shape = q => { q.moveTo(-20, H); for (let x = -20; x <= P + 20; x += 6) q.lineTo(x, top(x)); q.lineTo(P + 20, H); q.closePath(); };
-  g.fillStyle = gr; g.beginPath(); shape(g); g.fill();
-  // 山坡上的光：沿稜線的一條亮邊，背光那面加深
-  g.save(); g.beginPath(); shape(g); g.clip();
-  g.strokeStyle = rim; g.lineWidth = opts.rimW || 7; g.beginPath(); for (let x = -20; x <= P + 20; x += 6) { const y = top(x) + (opts.rimW || 7) * .6; x === -20 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
-  if (opts.shade) { g.fillStyle = opts.shade; g.fill(); g.translate(-34, -10); g.fillStyle = gr; g.beginPath(); shape(g); g.fill(); g.translate(34, 10); g.strokeStyle = rim; g.lineWidth = opts.rimW || 7; g.beginPath(); for (let x = -20; x <= P + 20; x += 6) { const y = top(x) + (opts.rimW || 7) * .6; x === -20 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
-  g.restore();
-  if (opts.line) { g.strokeStyle = opts.line; g.lineWidth = opts.lw || 3; g.beginPath(); for (let x = -20; x <= P + 20; x += 6) { x === -20 ? g.moveTo(x, top(x)) : g.lineTo(x, top(x)); } g.stroke(); }
-  if (opts.trees) { const n = opts.trees; for (let i = 0; i < n; i++) { const x = R() * P, y = top(x) + 6 + R() * 26, s = (opts.treeS || 1) * (.7 + R() * .5), round = R() < (opts.round || .5); wrapDraw(g, P, () => round ? roundTree(g, x, y, s, opts) : pineTree(g, x, y, s, opts)); } }
-  if (opts.snow) { g.save(); g.beginPath(); shape(g); g.clip(); g.fillStyle = '#f7f9ff'; g.beginPath(); g.moveTo(-20, -10); for (let x = -20; x <= P + 20; x += 8) g.lineTo(x, base - opts.snow + 10 * Math.sin(x * .09) + 6 * Math.sin(x * .23)); g.lineTo(P + 20, -10); g.closePath(); g.fill(); g.restore(); }
-  return { c, P, H, q, base };
-}
-function roundTree(g, x, y, s, o) { g.fillStyle = o.trunk || '#7a5233'; g.fillRect(x - 3 * s, y - 16 * s, 6 * s, 18 * s); blob(g, x, y - 30 * s, 18 * s, 17 * s, 5, x, o.leaf || '#5fae4e', o.treeLw == null ? 2.5 : o.treeLw, o.tol || '#2f5d2a'); g.fillStyle = o.leaf2 || '#86c96a'; g.beginPath(); g.ellipse(x - 6 * s, y - 37 * s, 7 * s, 5 * s, -.4, 0, TAU); g.fill(); }
-function pineTree(g, x, y, s, o) { g.fillStyle = o.trunk || '#7a5233'; g.fillRect(x - 2.5 * s, y - 12 * s, 5 * s, 14 * s); outlined(g, q => { q.moveTo(x, y - 56 * s); q.lineTo(x + 15 * s, y - 26 * s); q.lineTo(x + 9 * s, y - 26 * s); q.lineTo(x + 19 * s, y - 8 * s); q.lineTo(x - 19 * s, y - 8 * s); q.lineTo(x - 9 * s, y - 26 * s); q.lineTo(x - 15 * s, y - 26 * s); q.closePath(); }, o.pine || '#3f8f5a', o.treeLw == null ? 2.5 : o.treeLw, o.tol || '#24502f'); }
 function groundTile(P, q, seed) {
   const H = 360, [c, g] = canvas(P * q, H * q); g.scale(q, q); const R = mulberry(seed);
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#8ccf5a'); gr.addColorStop(.12, '#78bd4c'); gr.addColorStop(.13, '#d9b77e'); gr.addColorStop(1, '#c49a5e'); g.fillStyle = gr; g.fillRect(0, 0, P, H);
@@ -89,7 +50,6 @@ function rockSprite(w, h, q, seed) {
 }
 // ———— 夸父 ————
 // 本地座標：腳底在 (0,0)，往左（-x）是前方；ph 是 0~1 的跑步相位
-function limb(o, a, l) { return [o[0] - Math.sin(a) * l, o[1] + Math.cos(a) * l]; }
 function snake(g, P, w) { const Q = smooth(P, 3); outlined(g, tubePath(Q, Q.map((_, i) => lerp(w, w * .55, i / (Q.length - 1)))), SNK, 2.5); const h = P[P.length - 1]; outlined(g, q => q.ellipse(h[0], h[1] + 2, w * .9, w * 1.05, 0, 0, TAU), SNK, 2.5); g.fillStyle = OL; g.beginPath(); g.arc(h[0] - w * .35, h[1] + 1, 1.6, 0, TAU); g.arc(h[0] + w * .35, h[1] + 1, 1.6, 0, TAU); g.fill(); }
 // face: run（咬牙往前衝）、thirsty（吐舌頭流汗）、happy（喝飽了瞇眼笑）、ouch（撞到）、wow（追上太陽）、tired
 function kuafu(g, ph, st, t, s = 1, seed = 3) {

@@ -1,5 +1,9 @@
 // 各課的電腦玩家：sk 是程度（.1 弱 ～ .95 強）；在頁面裡執行
 window.BOTS = {
+  mackay(sk, p = 0) {
+    const l = KF.S.L[p]; if (l.pull) { if (l.pull.plan == null) l.pull.plan = .5 + (Math.random() * 2 - 1) * (.5 - .4 * sk); const P = l.pull; if (Math.abs(P.u - P.plan) < .04) { P.plan = null; KF.pullTap(l, p); } return; }
+    const c = l.seat; if (c && c.st === 'sit' && c.sx === 0 && !l.act) { c.wait = (c.wait || 0) + 1; if (c.wait > (1 - sk) * 40 + 6) { c.wait = 0; const right = Math.random() < .55 + .45 * sk; KF.tool(l, p, (c.ill === 'tooth') === right ? 'pliers' : 'powder'); } }
+  },
   sun(sk, p = 0) {
     const l = KF.S.L[p]; const ob = l.ob.find(o => !o.res && KF.core(o)[1] > l.d);
     if (ob && l.air === 0 && !l.drink) { const c = (KF.core(ob)[0] + KF.core(ob)[1]) / 2 - l.d; if (ob['plan' + p] == null) ob['plan' + p] = Math.random() < (1 - sk) * .4 ? -9999 : 165 + (Math.random() * 2 - 1) * (240 - 210 * sk); if (c <= ob['plan' + p]) { ob['plan' + p] = -9999; GAME.SCENE.tap(p); } }

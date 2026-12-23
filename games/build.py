@@ -35,7 +35,11 @@ def build(name):
 <script>window.CAMP={{t:'{M['t']}',lib:'lib/',play:/[?&]play=1/.test(location.search),join:true}}</script>
 <style>@font-face{{font-family:KaiN;font-weight:400;font-display:swap;src:url(names.woff2) format("woff2");unicode-range:U+4E00-9FFF}}</style>
 </head>'''
-    page = page.replace('__KAI__', kai).replace('</head>', head, 1).replace('__JS__', js.replace('</script', '<\\/script'))
+    page = page.replace('__KAI__', kai).replace('__JS__', js.replace('</script', '<\\/script'))
+    # 預覽版（claude.ai 頁面）：沒有 Firebase，所以沒有全班比賽
+    os.makedirs('/home/claude/preview', exist_ok=True)
+    open(f'/home/claude/preview/{name}.html', 'w', encoding='utf-8').write(page.replace('<title>' + M['title'] + '</title>', '<title>' + M['title'] + '</title>\n<meta name="claude:search" content="' + M['search'] + '">', 1))
+    page = page.replace('</head>', head, 1)
     os.makedirs(out, exist_ok=True); open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(page)
     lib = os.path.join(out, 'lib'); os.makedirs(lib, exist_ok=True)
     for f in os.listdir(os.path.join(ROOT, 'boat', 'lib')): shutil.copy(os.path.join(ROOT, 'boat', 'lib', f), lib)
