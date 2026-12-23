@@ -2,7 +2,7 @@
 const { serve, chrome, MISS } = require('./pw.cjs'), mock = require('./mock.cjs'), fs = require('fs');
 const NAMES = ['王小明', '陳怡君', '林冠宇', '張雅婷', '黃志豪', '李欣怡', '吳承恩', '劉子涵', '蔡宜蓁', '楊博翔', '許家豪', '鄭雅文'];
 (async () => {
-  const L = process.argv[2] || 'sun', NP = +(process.argv[3] || 6), DIR = { sun: 'sun', mackay: 'mackay', canal: 'canal', vote: 'vote' }[L], T = { sun: 'zh2', mackay: 'zh3', canal: 'zh4', vote: 'zh5' }[L], out = '/tmp/race_' + L; fs.mkdirSync(out, { recursive: true });
+  const L = process.argv[2] || 'sun', NP = +(process.argv[3] || 6), DIR = { sun: 'sun', mackay: 'mackay', canal: 'canal', vote: 'vote', boat: 'boat' }[L], T = { sun: 'zh2', mackay: 'zh3', canal: 'zh4', vote: 'zh5', boat: 'zh1' }[L], out = '/tmp/race_' + L; fs.mkdirSync(out, { recursive: true });
   const srv = await serve(8123, true), b = await chrome(), errs = [];
   const mk = async (teacher, vp) => { const c = await b.newContext({ viewport: vp, hasTouch: !teacher }); await mock.attach(c, { teacher }); await c.addInitScript({ path: __dirname + '/bots.js' }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.goto(`http://localhost:8123/${DIR}/?test=1`); await p.waitForFunction('window.READY===true', null, { timeout: 60000 }); await p.waitForTimeout(500); return p; };
   const Tp = await mk(true, { width: 1366, height: 768 }), shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
@@ -16,7 +16,7 @@ const NAMES = ['王小明', '陳怡君', '林冠宇', '張雅婷', '黃志豪', 
   let hitSeen = 0;
   for (let k = 0; k < 80; k++) {
     const R = await Promise.all(S.map((p, i) => p.evaluate(([L, sk]) => DRIVE(L, 3, sk), [L, .95 - .8 * i / NP])));
-    hitSeen += (await Promise.all(S.map(p => p.evaluate(() => { const l = KF.S.L[0]; return !!(l.dust > 0 || l.rain > 0 || l.hitT > 0); })))).filter(Boolean).length;
+    hitSeen += (await Promise.all(S.map(p => p.evaluate(() => { const l = KF.S.L[0]; return !!(l.dust > 0 || l.rain > 0 || l.hitT > 0 || l.fog > 0); })))).filter(Boolean).length;
     await Tp.waitForTimeout(600);
     if (k === 10) { await shot(Tp, 't_live'); await shot(S[0], 's_play'); console.log('中途：', R.map(r => `${r.sc}(${r.rank}/${r.of})`).join(' ')); }
     if (R.every(r => r.st !== 'play')) break;

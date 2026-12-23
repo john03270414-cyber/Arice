@@ -1,0 +1,9 @@
+/* 草船借箭：卡通動畫風 */
+#title .board{background:#fffaf0f2;color:#2a2a3a;border:3px solid #3b2416;box-shadow:0 5px 0 #3b2416}#title .board:after{display:none}
+.go{border:3px solid #3b2416;box-shadow:0 5px 0 #3b2416,0 10px 20px #0003!important}.go:active{box-shadow:0 1px 0 #3b2416!important}
+.scroll,.qcard{border:3px solid #3b2416;box-shadow:0 8px 0 #3b2416,0 18px 40px #0004}.scroll:before,.qcard:before{display:none}
+.qo button{border-width:3px;border-color:#e3cfa6;border-radius:14px}.qo i{border-radius:50%;background:#d8402e}
+.rank{border:3px solid #3b2416;border-radius:12px}
+#hud .board,#say{border:2px solid #0e2340}#hud .board:after,#say:after{display:none}#say i{border-radius:50%;background:#d8402e}
+#pop{color:#d8402e;text-shadow:3px 0 0 #fff,-3px 0 0 #fff,0 3px 0 #fff,0 -3px 0 #fff,2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 7px 0 #3b2416}
+.playing #say{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 84px)}.duel #say{display:none}

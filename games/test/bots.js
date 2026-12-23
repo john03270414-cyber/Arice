@@ -4,6 +4,14 @@ window.BOTS = {
     const l = KF.S.L[p]; if (l.pull) { if (l.pull.plan == null) l.pull.plan = .5 + (Math.random() * 2 - 1) * (.5 - .4 * sk); const P = l.pull; if (Math.abs(P.u - P.plan) < .04) { P.plan = null; KF.pullTap(l, p); } return; }
     const c = l.seat; if (c && c.st === 'sit' && c.sx === 0 && !l.act) { c.wait = (c.wait || 0) + 1; if (c.wait > (1 - sk) * 40 + 6) { c.wait = 0; const right = Math.random() < .55 + .45 * sk; KF.tool(l, p, (c.ill === 'tooth') === right ? 'pliers' : 'powder'); } }
   },
+  boat(sk, p = 0) {
+    const l = KF.S.L[p]; l.botT = (l.botT || 0) - 1; const cur = l.load[l.side].length;
+    if (cur >= KF.CAP - 1 && l.load[1 - l.side].length < KF.CAP && !l.turn && Math.random() < .04 + sk * .3) KF.turn(l);
+    if (l.charge >= KF.CHG && Math.random() < .01 + sk * .1) KF.drum(p);
+    if (l.botT > 0) return; l.botT = Math.round(2 + (1 - sk) * 16);
+    const a = l.arr.filter(a => !a.fall && l.t >= a.t0 - .3).sort((a, b) => a.t0 + a.T - b.t0 - b.T).slice(0, 8); if (!a.length) return;
+    const x = a.reduce((s, q) => s + q.tx, 0) / a.length; l.tx = Math.min(KF.X1, Math.max(KF.X0, x + (Math.random() * 2 - 1) * (1 - sk) * 260));
+  },
   canal(sk, p = 0) {
     const l = KF.S.L[p]; l.botT = (l.botT || 0) - 1; if (l.botT > 0) return; l.botT = Math.round(3 + (1 - sk) * 18); l.kb = 0;
     const fs = l.items.filter(o => o.k === 'field' && !o.done && !o.miss && o.y + o.h > l.y + 12 && o.y < l.y + 300).sort((a, b) => a.y - b.y);

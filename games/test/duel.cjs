@@ -1,7 +1,7 @@
 // node duel.cjs sun —— 雙人對戰：兩個人同時用手指點，兩種方向，玩到結束
 const { serve, chrome } = require('./pw.cjs'), fs = require('fs');
 (async () => {
-  const L = process.argv[2] || 'sun', DIR = { sun: 'sun', mackay: 'mackay', canal: 'canal', vote: 'vote' }[L], out = '/tmp/duel_' + L; fs.mkdirSync(out, { recursive: true });
+  const L = process.argv[2] || 'sun', DIR = { sun: 'sun', mackay: 'mackay', canal: 'canal', vote: 'vote', boat: 'boat' }[L], out = '/tmp/duel_' + L; fs.mkdirSync(out, { recursive: true });
   const srv = await serve(8123, true), b = await chrome(), errs = [];
   for (const [k, w, h] of [['L', 1180, 820], ['P', 820, 1180], ['pP', 390, 844]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); await c.addInitScript({ path: __dirname + '/bots.js' }); const p = await c.newPage(); p.on('pageerror', e => errs.push(k + ' ' + e.message));

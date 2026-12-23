@@ -42,8 +42,9 @@ def build(name):
     page = page.replace('</head>', head, 1)
     os.makedirs(out, exist_ok=True); open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(page)
     lib = os.path.join(out, 'lib'); os.makedirs(lib, exist_ok=True)
-    for f in os.listdir(os.path.join(ROOT, 'boat', 'lib')): shutil.copy(os.path.join(ROOT, 'boat', 'lib', f), lib)
-    shutil.copy(os.path.join(ROOT, 'boat', 'names.woff2'), out)
+    if os.path.abspath(out) != os.path.abspath(os.path.join(ROOT, 'boat')):  # 第 1 課自己就是 boat/，不用複製
+        for f in os.listdir(os.path.join(ROOT, 'boat', 'lib')): shutil.copy(os.path.join(ROOT, 'boat', 'lib', f), lib)
+        shutil.copy(os.path.join(ROOT, 'boat', 'names.woff2'), out)
     shutil.rmtree(tmp)
     print(name, '->', M['dir'], f'{len(page)//1024} KB, font {len(kai)*3//4//1024} KB, {len(txt)} chars')
 if __name__ == '__main__':

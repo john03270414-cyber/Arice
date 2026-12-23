@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await ex('window.__errs=[];window.addEventListener("error",e=>window.__errs.push(e.message));window.addEventListener("unhandledrejection",e=>window.__errs.push(String(e.reason)))');
     await sleep(1500); await shot('0title');
     console.log(await ex(`GAME.start('solo'); for (let i=0;i<150;i++) GAME.step(1/30); GAME.draw(); return GAME.G.st`)); await sleep(500); await shot('1play');
-    console.log('ask', await ex(`for (let i=0;i<600&&!GAME.Q.cur;i++){BOTS_SUN(); GAME.step(1/30);} GAME.draw(); return !!GAME.Q.cur`.replace('BOTS_SUN()', '0'))); await sleep(800); await shot('2ask');
+    console.log('ask', await ex(`for (let i=0;i<600&&!GAME.Q.cur;i++){BOTS_SUN(); GAME.step(1/30); if (window.KF && KF.CHG && i===60){ KF.S.L[0].charge=KF.CHG; KF.drum(0); }} GAME.draw(); return !!GAME.Q.cur`.replace('BOTS_SUN()', '0'))); await sleep(800); await shot('2ask');
     console.log('pick', await ex(`const A=GAME.Q.cur; A.t0-=1000; GAME.pickQ(A.o.findIndex(o=>o.ok),0); return A.done>0`)); await sleep(400); await shot('3ans');
     console.log('end', await ex(`GAME.closeQ(); let n=0; while(GAME.G.st!=='end'&&n++<30*400){ if(GAME.Q.cur){const A=GAME.Q.cur; if(A.done) GAME.closeQ(); else {A.t0-=1000; GAME.pickQ(0,0);} } GAME.step(1/30);} return GAME.G.st+' '+GAME.SCENE.score()`)); await sleep(800); await shot('4end');
     await ex(`GAME.menu(); GAME.openDuel()`); await sleep(800); await shot('5duel');
