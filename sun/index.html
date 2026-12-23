@@ -904,7 +904,7 @@ function draw() { cx.setTransform(1, 0, 0, 1, 0, 0); SCENE.render(cx); }
   initRace({ idle: () => G.st === 'title', hold: () => { G.st = 'card'; }, rank: () => { lastHud = ''; }, hit: by => { if (G.st === 'play') SCENE.hit(by); }, stop: () => { if (G.st === 'play') SCENE.stop(); }, abort: () => { if (G.st !== 'card') leaveAll(); $('title').hidden = true; G.st = 'card'; }, menu, review, count, go: () => start('race'), score: () => ({ sc: SCENE.score(), ok: G.ok, n: G.n }), icon: () => SCENE.icon() });
   document.body.classList.add('ready'); if (G.best) $('bestv').textContent = `最佳紀錄 ${fmt(G.best * (CFG.per || 1))} ${CFG.unit}`;
   window.GAME = { G, Q, QS, SCENE, start, openDuel, askFor, pickQ, closeQ, step, draw, race, net, menu, get VP() { return VP; } };
-  if (!TEST) requestAnimationFrame(loop); else draw(); window.READY = true;
+  if (!TEST || QP.has('live')) requestAnimationFrame(loop); else draw(); window.READY = true;
 })().catch(e => { console.error(e); $('load').innerHTML = '這台裝置打不開這個遊戲。<br>請把系統或瀏覽器更新後再試一次。'; });
 
 })();</script></body></html>
