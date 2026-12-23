@@ -20,7 +20,7 @@
 - 頭像代碼（`lib/avatar.js` 的 `x:` 代碼）存在學生資料裡：新增選項只能接在原清單**最後面**，不能新增分類或改順序，否則舊代碼會讀錯。隨機和預設頭像不要抽到季節限定選項（`items` 第三格標 `1`），預設頭像才不會變。
 
 - 數學加強題放在 `island/bank_math2.js`（每題有 `x2:1`，單元「已學會」只看原本的題目）。改題目後要跑 `node --test test/math2.test.mjs`，它會把每題答案重算一次；檔案的 `?v=` 要在 `island/index.html` 和 `parent.html` 一起改。
-- 單元遊戲 `island/mgame.html` 由學習島用 iframe 打開，成績用 postMessage 傳回來存在 `stu/{學生}.mg`，老師後台「🎮 單元遊戲」看。改遊戲時不要拿掉 `tell(...)`，並把 `island/index.html` 的 `MGV` 版本號一起改。
+- 單元遊戲 `island/mgame.html` 由學習島用 iframe 打開，成績用 postMessage 傳回來存在 `stu/{學生}.mg`，老師後台「🎮 單元遊戲」看。改遊戲時不要拿掉 `tell(...)`，並把 `island/index.html` 的 `MGV` 版本號一起改。12/26 10:00 前學生玩的是舊版 `mgame-old.html`（上線後可以刪掉）。圖在 `island/assets/games/`（`cov-*` 封面、`s/*` 小物件，大小和腳底位置寫在 `mgame.html` 的 `SP`）；底圖用 `layer()` 畫一次就留著，只換上面會動的部分，平板才不會閃。網址加 `&t=1` 會多出 `window.MGT` 可以直接跳關檢查，`?selftest=1` 跑自我檢查。
 - 決鬥場 `island/duel.js`：玩法說明是第一次進去才出現的圖卡（`GUIDE`，看過記在 `stu/{學生}.gd`），改規則時圖卡要一起改；「跟電腦比」的強度在最上面的 `BOT`（答對率、作答秒數），固定強度、不看比分，不要加放水。改檔後 `island/index.html` 的 `duel.js?v=` 要換。
 
 - 地理動畫館 `island/geo.html`：24 支動畫放在 `island/geo/ep-*.js`（`G.add('代號',{...})`），畫圖工具在 `art.js`、立體地圖在 `tw3d.js`、播放器在 `core.js`。學習島用 iframe 打開，看完和「考考你」的結果用 postMessage 傳回來，存在 `stu/{學生}.geo`，老師後台「🎬 地理動畫」看。改檔後，`geo.html` 裡的 `?v=` 和 `island/ui3.js` 的 `GEOV` 一起換。

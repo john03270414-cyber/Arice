@@ -2482,7 +2482,7 @@ const MG={'數學|康軒|U9':['land','🏡','圈地大亨','圈出客人要的�
      mg[遊戲]＝{n 玩幾次, b 最高分, s 最多幾顆星, ls 上次分數, l 上次時間, p 過關數, f 沒過的關數, tr 答錯次數, lf{第幾關:沒過次數}, w[最近沒過的 8 關]}
      不算進題數、學會、點數、學習之星。
    - 12/26 10:00 起要先在這個單元練 10 題才能玩（老師後台可以關掉，存在 cfg/mg.gate）。 */
-const MGV='20261222a',MG_NEED=10;
+const MGV='20261224a',MG_NEED=10;
 const mgKey=g=>g.replace('&v=','-');
 const mgGateOn=()=>islFullOn()&&(S.mgCfg||{}).gate!==false;
 const mgRec=(sid,k)=>((stuDoc(sid).mg||{})[k])||null;
@@ -2491,7 +2491,7 @@ function mgCard(subj,pub,uid,sid){const g=MG[subj+'|'+pub+'|'+uid];if(!g)return 
   const note=lock?`先練習 ${MG_NEED} 題就能玩，還差 ${MG_NEED-n} 題`:trial&&mgGateOn()?`學生要先練 ${MG_NEED} 題才能玩，老師試玩不用`:'挑戰最高分！';
   return `<div class="sec-h" style="margin-top:22px"><h2>🎮 遊戲</h2><span class="muted">${note}</span></div><div class="gtiles"><button type="button" class="gtile" data-act="mgOpen" data-u="${esc(uid)}" ${lock?'disabled':''}><img class="gi" src="assets/games/${g[0].split('&')[0]}.png" alt="" width="64" height="64" style="border-radius:22%"><b>${g[2]}</b><span class="small" style="opacity:.9">${lock?'🔒 先練習再玩':g[3]}</span><span class="gs">${r&&r.n?'★'.repeat(r.s||0)+'☆'.repeat(3-(r.s||0))+` <small>最高 ${r.b||0} 分</small>`:''}</span></button></div>`}
 function mgOpen(sid,subj,pub,uid){const g=MG[subj+'|'+pub+'|'+uid];if(!g||S.mg||S.geo)return;const k=mgKey(g[0]),r=mgRec(sid,k);
-  const el=document.createElement('div');el.className='mgov';el.innerHTML=`<iframe title="${esc(g[2])}" allow="autoplay" src="mgame.html?r=${MGV}&embed=1&b=${(r&&r.b)||0}&g=${g[0]}"></iframe>`;
+  const el=document.createElement('div');el.className='mgov';el.innerHTML=`<iframe title="${esc(g[2])}" allow="autoplay" src="${islFullOn()?'mgame':'mgame-old'}.html?r=${MGV}&embed=1&b=${(r&&r.b)||0}&g=${g[0]}"></iframe>`;
   document.body.appendChild(el);document.documentElement.classList.add('mgon');
   S.mg={el,sid,subj,pub,uid,uname:(unitsOf(subj,pub).find(u=>u.id===uid)||{}).name||'',k,name:g[2],trial:isTrialSid(sid),run:null};try{XBGM.sync('play')}catch(e){}
   const f=el.querySelector('iframe');f.onload=()=>{try{f.contentWindow.focus()}catch(e){}}}

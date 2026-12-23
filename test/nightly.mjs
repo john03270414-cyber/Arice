@@ -9,7 +9,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SITE = 'https://john03270414-cyber.github.io/Arice/';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PAGES = ['index.html', 'island/index.html', 'island/geo.html', 'brave/index.html', 'parent.html', 'accounts.html', 'points.html', 'roster-fix.html'];
+const PAGES = ['index.html', 'island/index.html', 'island/geo.html', 'island/mgame.html', 'brave/index.html', 'parent.html', 'accounts.html', 'points.html', 'roster-fix.html'];
 const OUT = process.argv[2] || path.join(ROOT, 'test', 'reports');
 const bad = [], ok = [];
 const fail = (s) => bad.push(s), pass = (s) => ok.push(s);
