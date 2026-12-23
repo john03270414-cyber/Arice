@@ -1,0 +1,17 @@
+// 各課的電腦玩家：sk 是程度（.1 弱 ～ .95 強）；在頁面裡執行
+window.BOTS = {
+  sun(sk, p = 0) {
+    const l = KF.S.L[p]; const ob = l.ob.find(o => !o.res && KF.core(o)[1] > l.d);
+    if (ob && l.air === 0 && !l.drink) { const c = (KF.core(ob)[0] + KF.core(ob)[1]) / 2 - l.d; if (ob['plan' + p] == null) ob['plan' + p] = Math.random() < (1 - sk) * .4 ? -9999 : 165 + (Math.random() * 2 - 1) * (240 - 210 * sk); if (c <= ob['plan' + p]) { ob['plan' + p] = -9999; GAME.SCENE.tap(p); } }
+  }
+};
+// 跑 sec 秒：題目出現就依程度作答
+window.DRIVE = (lesson, sec, sk) => {
+  const G = GAME.G; let w = 0;
+  for (let i = 0; i < sec * 30 && G.st === 'play'; i++) {
+    const A = GAME.Q.cur;
+    if (A) { if (w++ < 8) { GAME.step(1 / 30); continue; } w = 0; if (A.done) GAME.closeQ(); else { A.t0 -= 1000; A.panels.forEach((P, n) => { if (P.pick < 0) GAME.pickQ(A.o.findIndex(o => o.ok === (Math.random() < sk)), n); }); } continue; }
+    BOTS[lesson](sk, 0); if (G.mode === 'duel') BOTS[lesson](sk * .7, 1); GAME.step(1 / 30);
+  }
+  return { st: G.st, sc: GAME.SCENE.score(), ok: G.ok, n: G.n, view: GAME.race.view, rank: GAME.race.rank, of: GAME.race.of };
+};

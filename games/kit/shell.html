@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>__TITLE__</title>
+<style>
+@font-face{font-family:Kai;font-weight:400;font-display:block;src:url(data:font/woff2;base64,__KAI__) format('woff2')}
+:root{__THEME__}
+__CSS__
+</style></head><body>
+<canvas id="cv"></canvas><div id="load">__LOADING__</div>
+<div id="hud"><div class="board" id="h1"><small id="h1l"></small><b id="h1v"></b></div><div class="board mid" id="h2"><small id="h2l"></small><b id="h2v"></b><div class="track"><div id="h2b"></div></div></div><div class="board" id="h3"><small id="h3l"></small><b id="h3v"></b></div></div>
+__EXTRA__
+<div id="pop" aria-hidden="true"></div><div id="say" class="board" role="status"></div>
+<div id="title"><p class="board">__TAGLINE__</p><div class="menu"><button class="go" id="go">自己玩</button><button class="go alt" id="m-duel">雙人對戰</button><button class="go alt" id="m-race" hidden>全班比賽</button></div><div id="bestv"></div></div>
+<div id="duel" hidden></div><div id="race" class="sheet" hidden></div><div id="host" hidden></div><div id="ask" hidden></div>
+<button id="mute" class="board" aria-label="關聲音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<div id="end" class="sheet" hidden></div>
+<script>__JS__</script></body></html>
