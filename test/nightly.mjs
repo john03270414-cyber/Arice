@@ -9,7 +9,7 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SITE = 'https://john03270414-cyber.github.io/Arice/';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PAGES = ['index.html', 'island/index.html', 'brave/index.html', 'parent.html', 'accounts.html', 'points.html', 'roster-fix.html'];
+const PAGES = ['index.html', 'island/index.html', 'island/geo.html', 'brave/index.html', 'parent.html', 'accounts.html', 'points.html', 'roster-fix.html'];
 const OUT = process.argv[2] || path.join(ROOT, 'test', 'reports');
 const bad = [], ok = [];
 const fail = (s) => bad.push(s), pass = (s) => ok.push(s);
@@ -46,7 +46,7 @@ if (!bad.some((s) => s.startsWith('頁面錯誤'))) pass(`頁面：${PAGES.lengt
 // 3. 題庫格式：每個 bank*.js 載入後逐題檢查
 const ctx = { window: {} }; vm.createContext(ctx);
 // 照 island/index.html 裡 <script src> 的順序載入（圖檔、地圖要比題庫先載）
-const order = [...readFileSync(path.join(ROOT, 'island/index.html'), 'utf8').matchAll(/<script src="([^"?]+\.js)/g)].map((m) => m[1]).filter((f) => !f.includes('/') && f !== 'qart.js' && f !== 'duel.js');
+const order = [...readFileSync(path.join(ROOT, 'island/index.html'), 'utf8').matchAll(/<script src="([^"?]+\.js)/g)].map((m) => m[1]).filter((f) => !f.includes('/') && f !== 'qart.js' && f !== 'duel.js' && f !== 'en_play.js');
 for (const f of order) {
   try { vm.runInContext(readFileSync(path.join(ROOT, 'island', f), 'utf8'), ctx, { filename: f }); }
   catch (e) { fail(`題庫：${f} 載入失敗（${e.message}）`); }

@@ -23,6 +23,9 @@
 - 單元遊戲 `island/mgame.html` 由學習島用 iframe 打開，成績用 postMessage 傳回來存在 `stu/{學生}.mg`，老師後台「🎮 單元遊戲」看。改遊戲時不要拿掉 `tell(...)`，並把 `island/index.html` 的 `MGV` 版本號一起改。
 - 決鬥場 `island/duel.js`：玩法說明是第一次進去才出現的圖卡（`GUIDE`，看過記在 `stu/{學生}.gd`），改規則時圖卡要一起改；「跟電腦比」的強度在最上面的 `BOT`（答對率、作答秒數），固定強度、不看比分，不要加放水。改檔後 `island/index.html` 的 `duel.js?v=` 要換。
 
+- 地理動畫館 `island/geo.html`：24 支動畫放在 `island/geo/ep-*.js`（`G.add('代號',{...})`），畫圖工具在 `art.js`、立體地圖在 `tw3d.js`、播放器在 `core.js`。學習島用 iframe 打開，看完和「考考你」的結果用 postMessage 傳回來，存在 `stu/{學生}.geo`，老師後台「🎬 地理動畫」看。改檔後，`geo.html` 裡的 `?v=` 和 `island/ui3.js` 的 `GEOV` 一起換。
+- 學習島新版內頁 `island/ui3.js`＋`ui3.css`（12/26 10:00 開放，`islFullOn()` 判斷）：科目航線圖、單元四站、重點卡、練習、結果、學習檔案、小遊戲封面。只管畫面，出題和存成績還是 `island/index.html`。題目對到哪支動畫寫在 `EPU`（關鍵字）和 `EPQ`（直接指定）。圖在 `island/assets/ui/`。改檔後 `island/index.html` 的 `ui3.js?v=`、`ui3.css?v=` 要換。
+
 - 寒假遊戲：學習島寒假可能會關，所以每課遊戲都是**自己的網頁**，不用學習島、不用先登入、也沒有「老師先試」的開關（老師指定的）。需要的檔案都放在自己的資料夾（`boat/lib/` 是 Firebase 和 QR code 的副本）。
   - `boat/`＝國語 1 草船借箭（皮影戲：自己玩、雙人對戰、全班比賽）。老師在頁面裡用 Arice 老師密碼登入就能開全班比賽。
   - 講義上的 QR code 是 `camp/?t=zh1` … `zh5`，網址不能變；`camp/index.html` 的 `CAMP_NEW` 會轉到那一課的網頁。
