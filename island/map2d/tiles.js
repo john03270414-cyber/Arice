@@ -1,6 +1,7 @@
 /* 學習島 2D 新地圖：圖塊美術＋地圖配置（M2.T）
    - 一套自己畫的 16×16 像素圖塊（不混別的素材），全部用程式畫在畫布上，不用下載圖片檔。
-   - 地圖 64×44 格：中央廣場、五科館、決鬥場、碼頭（去「我的小島」）、池塘、樹林。
+   - 地圖 64×44 格：中央廣場、五科館、地理動畫館、決鬥場、碼頭（去「我的小島」）、池塘、樹林。
+   - 海岸、池塘、路的轉角是 smoothGround() 把格子模糊後畫圓的；能不能走還是看格子。
    - 這個檔案只負責「長什麼樣子」和「哪裡能走」；走路、點擊、同學、貝殼在 map.js / plaza.js / home.js。 */
 (function(){
 'use strict';
@@ -35,6 +36,8 @@ const SUBJ=[
   {subj:'英語',name:'英語小屋',c:'#7656BE',x:46,y:9,style:'cottage'},
   {subj:'社會',name:'社會博物館',c:'#B98000',x:13,y:25,style:'museum'},
   {subj:'自然',name:'自然實驗室',c:'#2A9550',x:46,y:25,style:'lab'}];
+/* 地理動畫館：社會博物館和廣場中間 */
+const CINE={x:20,y:25,name:'地理動畫館',c:'#1C6C8C',style:'cine'};
 const BW=5,BH=4;
 function build(){
   const ground=new Uint8Array(MW*MH),solid=new Uint8Array(MW*MH),keep=new Uint8Array(MW*MH),objs=[],flowers=[];
@@ -60,6 +63,8 @@ function build(){
     reserve(b.x-1,b.y-2,b.x+BW,b.y+BH+1);objs.push({k:'bld',x:b.x,y:b.y,w:BW,h:BH,i,style:b.style});
     doors.push({id:'s'+i,kind:'subj',subj:b.subj,name:b.name,c:b.c,dx,dy,rx:b.x,ry:b.y,rw:BW,rh:BH})});
   /* 數學館門口接到大路：門 (32,9) 正好在路上 */
+  {const b=CINE,dx=b.x+2,dy=b.y+BH;rect(b.x-1,b.y-1,b.x+BW,b.y+BH,G.G);block(b.x,b.y,BW,BH);ground[at(dx,dy)]=G.P;keep[at(dx,dy)]=1;objs.push({k:'cine',x:b.x,y:b.y,w:BW,h:BH});
+    doors.push({id:'geo',kind:'geo',up:21,name:b.name,c:b.c,dx,dy,rx:b.x,ry:b.y,rw:BW,rh:BH})}
   /* 決鬥場（廣場西邊） */
   rect(15,17,21,21,G.G);block(16,18,BW,BH);ground[at(18,22)]=G.P;reserve(15,16,21,23);
   objs.push({k:'arena',x:16,y:18,w:BW,h:BH});
@@ -81,6 +86,7 @@ function build(){
   for(let y=18;y<=26;y++)for(let x=40;x<=49;x++){const dx=(x+.5-44.5)/4.3,dy=(y+.5-22)/3.1;if(dx*dx+dy*dy<1){ground[at(x,y)]=G.W;solid[at(x,y)]=1;keep[at(x,y)]=1}}
   reserve(39,17,50,26);objs.push({k:'lily',x:42,y:21},{k:'lily',x:46,y:22},{k:'lily',x:44,y:20});
   for(const[x,y]of[[40,25],[48,19]]){objs.push({k:'rock',x,y});solid[at(x,y)]=1}
+  for(const[x,y]of[[41,24],[40,20],[48,24],[47,18],[43,25]])if(ground[at(x,y)]!==G.W)objs.push({k:'reed',x,y});
   /* 水和沙灘不能走水 */
   for(let i=0;i<MW*MH;i++)if(ground[i]===G.W)solid[i]=1;
   /* 石頭（沙灘上） */
@@ -187,6 +193,7 @@ function drawFountain(c,x,y,t){const X=x*T,Y=y*T;px(c,'rgba(0,0,0,.15)',X+1,Y+44
   px(c,P.stone3,X+3,Y+5,42,2);px(c,P.stone2,X+19,Y+19,10,12);px(c,P.stone,X+20,Y+18,8,10);
   const ph=t==null?0:Math.floor(t/180)%3;px(c,P.water3,X+21,Y+12-ph,6,8);px(c,P.foam,X+23,Y+10-ph,2,4);
   for(let i=0;i<4;i++){const a=(i*7+ph*3)%28;px(c,P.water3,X+9+a,Y+33,3,1);px(c,P.water3,X+10+((a+13)%28),Y+14,3,1)}}
+function drawReed(c,x,y){const X=x*T,Y=y*T;for(const[a,b,h]of[[3,4,11],[6,1,14],[9,5,10],[12,2,13]]){px(c,P.leaf2,X+a,Y+b,1,h);px(c,'#7E4E2B',X+a-(a%2),Y+b-3,2,5);px(c,P.leaf,X+a+1,Y+b+5,1,h-6)}}
 function drawLily(c,x,y){const X=x*T,Y=y*T;px(c,P.leaf2,X+3,Y+6,10,6);px(c,P.leaf,X+4,Y+6,8,5);px(c,P.water,X+8,Y+6,2,3);px(c,P.pink,X+5,Y+5,3,2)}
 function drawBoat(c,x,y){const X=x*T-8,Y=y*T;px(c,'rgba(0,0,0,.15)',X+2,Y+12,28,3);
   px(c,P.wood2,X+2,Y+5,28,7);px(c,P.wood,X+4,Y+5,24,5);px(c,P.wood3,X+4,Y+5,24,1);px(c,P.wood2,X+5,Y+11,22,2);
@@ -212,6 +219,18 @@ function drawBuilding(c,o,b,locked){const X=o.x*T,Y=o.y*T,col=b.c,st=o.k==='aren
   /* 西式斜屋頂：魚鱗瓦 */
   const shingle=(top,rows,h0,h1,k,cx)=>{const k2=shade(k,-.28),k3=shade(k,.25);cx=cx||40;for(let j=0;j<rows;j++){const hw=Math.round(h0+(h1-h0)*j/(rows-1)),y=top+j;R(k2,cx-hw,y,hw*2,1);R(k,cx-hw+1,y,hw*2-2,1);if(j%3===2)for(let x=cx-hw+1+((j/3|0)%2)*2;x<cx+hw-2;x+=4)R(k2,x,y,2,1)}R(k3,cx-h0+1,top,h0*2-2,1);R(k2,cx-h1,top+rows-1,h1*2,1)};
   px(c,'rgba(0,0,0,.18)',X+2,Y+61,80,5);
+  if((o.k==='cine')){/* 地理動畫館：屋頂上的大地球、底片、燈泡招牌、海報和紅毯 */
+    const w1='#1F6580',w2='#17475A',w3='#2C7C99';
+    R(w2,3,24,74,36);R(w1,4,24,72,35);for(let x=12;x<76;x+=9)R('#1A566D',x,26,1,31);R(w3,4,24,72,1);R(P.stone2,1,56,78,6);R(P.stone,1,56,78,4);R(P.stone3,1,56,78,1);
+    R(w2,8,13,64,12);R(w1,9,13,62,11);R(w3,9,13,62,1);R(w2,20,6,40,8);R(w1,21,6,38,7);R(w3,21,6,38,1);
+    R('#22292C',9,16,62,6);for(let x=11;x<70;x+=5){R('#F4EFE0',x,17,2,1);R('#F4EFE0',x,20,2,1)}
+    disc(40,-6,14,'#1F5E8E');disc(40,-6,13,'#4A9BD8');for(const[a,b,w,h]of[[30,-13,8,3],[29,-10,11,4],[32,-6,6,4],[33,-2,3,4],[43,-15,5,2],[44,-12,8,4],[46,-8,6,5],[47,-3,4,3],[42,2,5,2]])R('#7CC86A',a,b,w,h);R('#A9DDF7',33,-16,4,1);R('#A9DDF7',31,-15,2,1);R('#E8B84A',25,-7,2,3);R('#E8B84A',53,-7,2,3);R('#B8860B',34,7,12,2);R('#E8B84A',35,6,10,1);
+    R('#8E2A22',11,25,58,12);R('#E2574C',12,26,56,10);R('#FFF4DE',15,28,50,6);for(let i=0;i<15;i++){R(i%2?'#FFD54A':'#FFF3B0',11+i*4,24,2,2);R(i%2?'#FFF3B0':'#FFD54A',11+i*4,36,2,2)}
+    for(let j=0;j<5;j++){const v=j<3?j+1:5-j;R('#1C6C8C',38,29+j-(j>4?1:0),v*2,1)}for(const[a,k]of[[19,'#3F9DB5'],[27,'#7DB770'],[49,'#E98A3A'],[57,'#8A5FB0']])R(k,a,30,4,3);
+    for(const[a,k]of[[8,0],[58,1]]){R('#E8B84A',a-1,39,16,17);R('#0E2F3C',a,40,14,15);if(k){R('#9ED8F5',a+1,41,12,6);R('#3D8BD9',a+1,47,12,7);R('#EAF7FF',a+2,48,4,1);R('#EAF7FF',a+7,50,5,1);R('#FFD54A',a+9,42,3,3)}else{R('#F6DFB6',a+1,41,12,13);for(let j=0;j<8;j++)R(j<3?'#FFFFFF':'#6E8F5C',a+7-Math.min(j,5),43+j,Math.min(j,5)*2+1,1);R('#3D8BD9',a+1,51,12,3)}}
+    R(P.ink,28,39,24,20);R('#5A1E18',29,40,22,19);R('#FFE9B0',36,42,8,17);R('#2A1E16',37,43,6,16);for(const a of[29,30,32,33,35])R('#C8453B',a,40,1,18);for(const a of[45,47,48,50])R('#C8453B',a,40,1,18);R('#E2574C',29,40,22,2);R('#E8B84A',35,49,1,3);R('#E8B84A',45,49,1,3);
+    R('#8E2A22',32,59,16,5);R('#E2574C',33,59,14,5);for(const a of[26,53]){R('#E8B84A',a,52,1,9);R('#FFF3B0',a-1,51,3,2)}
+    return}
   if(st==='book'){/* 國語書屋：中式紅瓦、紅柱、書架窗、紅燈籠、竹子 */
     for(const[bx,tp]of[[-12,18],[-9,8],[-5,14]]){R('#3F8F3A',bx,tp,2,60-tp);for(let j=tp+6;j<60;j+=7)R('#2E6B2A',bx,j,2,1);R('#5DB04F',bx-3,tp+2,3,1);R('#5DB04F',bx+2,tp+6,4,1);R('#5DB04F',bx-4,tp+12,4,1)}
     R(P.stone2,0,54,80,8);R(P.stone,1,54,78,4);R(P.stone3,1,54,78,1);R(P.stone2,30,58,20,4);R(P.stone3,31,58,18,1);
@@ -290,11 +309,47 @@ function drawObj(c,o,locks,t){
   else if(o.k==='tree')drawTree(c,o.x,o.y);else if(o.k==='pine')drawPine(c,o.x,o.y);else if(o.k==='bush')drawBush(c,o.x,o.y);
   else if(o.k==='rock')drawRock(c,o.x,o.y);else if(o.k==='lamp')drawLamp(c,o.x,o.y);else if(o.k==='bench')drawBench(c,o.x,o.y);
   else if(o.k==='statue')drawStatue(c,o.x,o.y);else if(o.k==='board')drawBoard(c,o.x,o.y);else if(o.k==='fountain')drawFountain(c,o.x,o.y,t);
-  else if(o.k==='lily')drawLily(c,o.x,o.y);else if(o.k==='boat')drawBoat(c,o.x,o.y)}
+  else if(o.k==='lily')drawLily(c,o.x,o.y);else if(o.k==='reed')drawReed(c,o.x,o.y);else if(o.k==='cine')drawBuilding(c,o,CINE,false);else if(o.k==='boat')drawBoat(c,o.x,o.y)}
 /* 平的東西（地面、花、睡蓮）畫進地面圖；有高度的東西各自一張小圖，和人物一起依前後排序 */
-const FLAT={lily:1};
-function renderGround(L,mk){const cv=mk(MW*T,MH*T),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)drawGround(c,L,x,y);
+const FLAT={lily:1,reed:1};
+/* 圓滑的海岸、池塘和路：把每一種地形的格子模糊以後，用一半的地方當邊界，轉角就會變圓（還是一格一格的像素） */
+function blurField(w,h,f,R){const W=w*T,H=h*T,A=new Float32Array(W*H),B=new Float32Array(W*H);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!f(x,y))continue;for(let j=0;j<T;j++){const o=(y*T+j)*W+x*T;A.fill(1,o,o+T)}}
+  R=R||4;const N=R*2+1;for(let k=0;k<2;k++){
+    for(let y=0;y<H;y++){const o=y*W;let a=A[o]*R;for(let x=0;x<=R;x++)a+=A[o+x];for(let x=0;x<W;x++){B[o+x]=a/N;a+=A[o+Math.min(W-1,x+R+1)]-A[o+Math.max(0,x-R)]}}
+    for(let x=0;x<W;x++){let a=B[x]*R;for(let y=0;y<=R;y++)a+=B[y*W+x];for(let y=0;y<H;y++){A[y*W+x]=a/N;a+=B[Math.min(H-1,y+R+1)*W+x]-B[Math.max(0,y-R)*W+x]}}}
+  return A}
+const rgb=h=>{const n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255]};
+/* 慢慢變化的雜訊：讓草地、海面有深有淺 */
+function vnoise(x,y,s){const X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,a=u*u*(3-2*u),b=v*v*(3-2*v);const p=hash(X,Y,s)*(1-a)+hash(X+1,Y,s)*a,q=hash(X,Y+1,s)*(1-a)+hash(X+1,Y+1,s)*a;return p*(1-b)+q*b}
+function smoothGround(w,h,get,mk,o){o=o||{};const W=w*T,H=h*T,cv=mk(W,H),c=cv.getContext('2d'),im=c.createImageData(W,H),D=im.data,CL=new Uint8Array(W*H);
+  const land=blurField(w,h,(x,y)=>{const g=get(x,y);return g!==G.W&&g!==G.D},o.R||8),green=blurField(w,h,(x,y)=>{const g=get(x,y);return g===G.G||g===G.P||g===G.T},o.R||8),path=blurField(w,h,(x,y)=>get(x,y)===G.P),plaza=blurField(w,h,(x,y)=>get(x,y)===G.T);
+  const K={};for(const k of['water','water2','water3','foam','sand','sand2','sand3','grass','grass2','grass3','grassEdge','dirt','dirt2','dirt3','stone','stone2','stone3'])K[k]=rgb(P[k]);
+  K.deep=rgb('#4F9FD9');K.shal=rgb('#7CC4EC');K.wet=rgb('#DFC07A');K.g0=rgb('#76C45A');K.g1=rgb('#8AD46D');K.bank=rgb('#B98F58');K.d0=rgb('#D3AE74');K.lip=rgb('#A89C86');K.ma=rgb('#E9C98C');K.mb=rgb('#C98F6A');K.mc=rgb('#8FB7B0');
+  const fx=o.cx,fy=o.cy;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,n=(hash(x,y,300)-.5)*.10,l=land[i]+n;let k,cl;
+    if(l<.5){cl=G.W;if(l>.34)k=K.foam;else if(l>.10)k=K.shal;else{const v=vnoise(x/46,y/30,301);k=!o.flat&&v<.36+n?K.deep:K.water}}
+    else{const g=green[i]+n,p=path[i],z=plaza[i],q=p+z+n*.6;
+      if(g<.5){cl=G.S;k=l<.70?K.wet:vnoise(x/20,y/13,302)>.72+n?K.sand3:K.sand}
+      else if(q>=.5){if(z>=p){cl=G.T;if(q<.60)k=K.lip;else if(q<.74)k=K.stone3;else{const r=(y/8)|0,bx=((x+(r%2)*8)/16)|0,yy=y%8,xx=(x+(r%2)*8)%16,v=hash(bx,r,303);k=yy===7||xx===15?K.stone2:yy===0||xx===0?K.stone3:v<.16?[211,202,186]:v>.86?[229,223,211]:K.stone;
+            /* 噴水池外圍的圓形拼花 */
+            if(fx!=null){const dx=x+.5-fx,dy=y+.5-fy,d=Math.sqrt(dx*dx+dy*dy);if(d<62&&d>28){const a=((Math.atan2(dy,dx)+Math.PI)/(Math.PI*2)*24)|0;if(d>58||d<32||d>=44&&d<47)k=K.lip;else if(d>=47)k=a%2?K.ma:K.stone3;else k=a%3===0?K.mb:a%3===1?K.stone3:K.mc}}}}
+        else{cl=G.P;k=q<.62?K.dirt2:vnoise(x/17,y/11,304)>.66+n?K.dirt3:vnoise(x/14,y/10,305)<.24+n?K.d0:K.dirt}}
+      else{cl=G.G;if(l<.62)k=K.bank;else if(l<.74&&g>.90)k=K.grassEdge;else if(g<.66)k=K.grassEdge;else if(q>.34)k=K.grass2;else{const v=vnoise(x/34,y/24,306);k=v<.33+n?K.g0:v>.70+n?K.g1:K.grass}}}
+    CL[i]=cl;const e=i*4;D[e]=k[0];D[e+1]=k[1];D[e+2]=k[2];D[e+3]=255}
+  c.putImageData(im,0,0);
+  const on=(x,y,g)=>x>0&&y>0&&x<W-1&&y<H-1&&CL[y*W+x]===g&&CL[(y+1)*W+x]===g&&CL[(y-1)*W+x]===g&&CL[y*W+x+1]===g&&CL[y*W+x-1]===g;
+  /* 小草、石子、水紋、貝殼 */
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x*T,Y=y*T,h2=(k,m)=>(hash(x,y,k)*m)|0;
+    for(let k=0;k<3;k++){const a=X+h2(70+k,13),b=Y+h2(80+k,12);if(on(a,b,G.G)&&on(a+2,b+2,G.G)&&path[(b+1)*W+a]<.02&&plaza[(b+1)*W+a]<.02){px(c,P.grass2,a,b+1,1,2);px(c,P.grass2,a+2,b+1,1,2);px(c,P.grass2,a+1,b+2,1,1);if(hash(x,y,330+k)<.4)px(c,P.grass3,a+1,b,1,2)}}
+    if(hash(x,y,340)<.05){const a=X+3+h2(341,8),b=Y+3+h2(342,8);if(on(a,b,G.G)&&on(a+4,b+2,G.G)){px(c,P.rock2,a,b+1,4,2);px(c,P.rock3,a,b,3,1)}}
+    for(let k=0;k<3;k++){const a=X+h2(110+k,14),b=Y+h2(120+k,14);if(on(a,b,G.P)&&on(a+2,b,G.P))px(c,hash(x,y,100+k)<.5?P.dirt2:P.dirt3,a,b,2,1)}
+    if(hash(x,y,31)<.30){const a=X+h2(32,10),b=Y+h2(33,12)+1;if(land[b*W+Math.min(W-1,a)]<.02&&CL[b*W+a]===G.W){px(c,P.water3,a,b+1,4,1);px(c,P.water3,a+2,b,2,1);px(c,P.water2,a,b+2,3,1)}}
+    for(let k=0;k<2;k++){const a=X+h2(50+k,14),b=Y+h2(60+k,14);if(on(a,b,G.S))px(c,hash(x,y,40+k)<.5?P.sand2:P.sand3,a,b,2,1)}
+    if(hash(x,y,350)<.045){const a=X+5,b=Y+6;if(on(a,b,G.S)&&on(a+4,b+3,G.S)){if(hash(x,y,351)<.5){px(c,'#F2977A',a+1,b,1,4);px(c,'#F2977A',a-1,b+1,5,1);px(c,'#F2977A',a,b+3,1,1);px(c,'#F2977A',a+2,b+3,1,1)}else{px(c,P.white,a,b,3,2);px(c,'#E9D3C0',a,b+2,3,1)}}}
+    if(get(x,y)===G.D&&o.L)drawGround(c,o.L,x,y)}
+  return cv}
+function renderGround(L,mk){const cv=smoothGround(MW,MH,(x,y)=>L.ground[y*MW+x],mk,{L,cx:32.5*T,cy:22.5*T}),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
   for(const f of L.flowers)drawFlower(c,f);
   for(const o of L.objs)if(FLAT[o.k])drawObj(c,o,null,0);
   return cv}
@@ -353,7 +408,7 @@ function drawPet(c,k,X,Y,fr,face){/* X,Y 是腳底中心（世界像素） */
   c.restore()}
 function renderHome(H,mk,roofCol,items,t,reuse,extra){const cv=reuse||mk(HW*T,HH*T+16),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
   c.fillStyle=P.water;c.fillRect(0,0,cv.width,cv.height);c.translate(0,16);
-  if(!H.gc){H.gc=mk(HW*T,HH*T);const g=H.gc.getContext('2d');g.imageSmoothingEnabled=false;for(let y=0;y<HH;y++)for(let x=0;x<HW;x++)drawGroundSmall(g,H,x,y)}
+  if(!H.gc)H.gc=smoothGround(HW,HH,(x,y)=>H.g[y*HW+x],mk,{flat:1});
   c.drawImage(H.gc,0,0);
   px(c,P.dirt,H.door.x*T+3,H.door.y*T,10,T);
   const h=H.house,X=h.x*T,Y=h.y*T;
@@ -365,17 +420,6 @@ function renderHome(H,mk,roofCol,items,t,reuse,extra){const cv=reuse||mk(HW*T,HH
   for(const e of extra||[])list.push({y:e.y,f:()=>e.fn(c)});
   list.sort((a,b)=>a.y-b.y);for(const e of list)e.f();
   return cv}
-function drawGroundSmall(c,H,x,y){/* 小島：同一套地面畫法，邊界外當海 */
-  const g=H.g[y*HW+x],X=x*T,Y=y*T,nb=(i,j)=>{const a=x+i,b=y+j;return a<0||b<0||a>=HW||b>=HH?G.W:H.g[b*HW+a]};
-  if(g===G.W){px(c,P.water,X,Y,T,T);if(hash(x,y,31)<.35)px(c,P.water3,X+((hash(x,y,32)*10)|0),Y+((hash(x,y,33)*12)|0)+2,4,1);
-    const land=k=>k!==G.W;if(land(nb(0,-1)))for(let i=0;i<T;i+=2)px(c,P.foam,X+i,Y,2,1);if(land(nb(0,1)))for(let i=0;i<T;i+=2)px(c,P.foam,X+i,Y+T-1,2,1);
-    if(land(nb(-1,0)))for(let i=0;i<T;i+=2)px(c,P.foam,X,Y+i,1,2);if(land(nb(1,0)))for(let i=0;i<T;i+=2)px(c,P.foam,X+T-1,Y+i,1,2);return}
-  px(c,P.sand,X,Y,T,T);for(let k=0;k<3;k++)px(c,P.sand2,X+((hash(x,y,50+k)*15)|0),Y+((hash(x,y,60+k)*15)|0));
-  if(g===G.G){px(c,P.grass,X,Y,T,T);for(let k=0;k<4;k++){const a=(hash(x,y,70+k)*14)|0,b=(hash(x,y,80+k)*13)|0;px(c,P.grass2,X+a,Y+b+1,1,2)}
-    px(c,P.grass3,X+((hash(x,y,90)*14)|0),Y+((hash(x,y,95)*14)|0),2,1);
-    const s=k=>k!==G.G;if(s(nb(0,1)))px(c,P.grassEdge,X,Y+T-2,T,2);if(s(nb(-1,0)))px(c,P.grassEdge,X,Y,1,T);if(s(nb(1,0)))px(c,P.grassEdge,X+T-1,Y,1,T)}}
-
-
 /* 小人物（主角、同學共用）：X,Y＝腳底中心；dir 0下 1上 2左 3右；fr 0/1 走路畫格 */
 const SKIN='#F6CFA8',SKIN2='#E3B48A',HAIRS=['#3A2B20','#5A3A22','#2B2B33','#7A4A26'];
 function drawKid(c,X,Y,o){o=o||{};const dir=o.dir||0,fr=o.fr||0,sh=o.shirt||'#2C79C9',hr=o.hair||HAIRS[0],girl=!!o.girl,pants=o.pants||'#3E4A6B';

@@ -944,7 +944,7 @@ if(qs.get('selftest')){const bad=[].concat(...Object.values(GAMES).map(g=>g.test
 [...(G.pre||[]).map(src),...(G.img||[])].forEach(u=>{const i=new Image();i.src=u});
 overlay(`<div class="cv"><div class="pic" style="background-image:url(${PIC})"></div><div class="tx"><h2>${G.t}</h2><ol>${G.how.map(t=>`<li><span>${t}</span></li>`).join('')}</ol><p class="muted">一共 ${G.N} 關、3 顆愛心。${G.tries>1?`同一關錯 ${G.tries} 次會少 1 顆。`:'答錯會少 1 顆。'}</p>${myBest?`<p class="best">最高紀錄 ${myBest} 分</p>`:''}<button class="go" data-go="start">開始</button>${BACK}</div></div>`);
 /* 測試用：window.MGT */
-if(qs.get('t')==='1')window.MGT={G,A,st,level(i){if(G.stop)G.stop();$('ov').hidden=true;st.lv=i;level()},end};
+if(qs.get('t')==='1')window.MGT={G,A,st,level(i){if(G.stop)G.stop();$('ov').hidden=true;if(!this.on){this.on=1;st.lv=0;level();if(G.stop)G.stop()}st.lv=i;level()},end};
 })();
 </script>
 </body>

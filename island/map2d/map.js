@@ -36,6 +36,7 @@ function goToDoor(id){const d=ST.L.doors.find(x=>x.id===id);if(!d)return;const p
 function doorInfo(d){const sid=ST.sid;
   if(d.kind==='subj'){const lock=api.walkLock(sid,d.subj);return {lock,txt:lock?`🔒 ${d.name}還沒開放`:`🚪 進入${d.name}`,ds:{s:d.subj,m:lock||''}}}
   if(d.kind==='duel'){const ok=window.IDUEL&&IDUEL.visible(sid);return {lock:!ok,txt:ok?'⚔️ 進入雙人決鬥場':'🔒 決鬥場還沒開放',ds:ok?{f:'duel'}:{mt:'決鬥場還沒開放，開放時老師會公告'}}}
+  if(d.kind==='geo')return {txt:'🎬 看地理動畫',ds:{f:'geo'}};
   if(d.kind==='lb')return {txt:'🌟 看學習之星',ds:{f:'lb'}};
   if(d.kind==='notice')return {txt:'📋 看公告板',ds:{f:'notice'}};
   if(d.kind==='home')return {txt:'⛵ 坐船去我的小島',ds:{f:'home'}};
@@ -59,8 +60,8 @@ function miniBase(){if(ST.mini)return ST.mini;const full=T.renderBase(ST.L,mk,lo
   c.fillStyle=T.P.water;c.fillRect(0,0,312,220);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';const k=Math.min(312/full.width,220/full.height),w=full.width*k,h=full.height*k;
   c.drawImage(full,(312-w)/2,(220-h)/2,w,h);ST.miniK=k;ST.miniOx=(312-w)/2;ST.miniOy=(220-h)/2;
   c.textAlign='center';c.textBaseline='middle';c.font='900 12px sans-serif';
-  for(const d of ST.L.doors){if(d.kind!=='subj'&&d.kind!=='duel'&&d.kind!=='home')continue;const x=ST.miniOx+(d.rx+d.rw/2)*TS*k,y=ST.miniOy+(d.ry+d.rh/2)*TS*k;
-    c.fillStyle=d.c;c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,y,10,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(d.kind==='duel'?'⚔':d.kind==='home'?'⛵':d.subj[0],x,y+1)}
+  for(const d of ST.L.doors){if(d.kind!=='subj'&&d.kind!=='duel'&&d.kind!=='home'&&d.kind!=='geo')continue;const x=ST.miniOx+(d.rx+d.rw/2)*TS*k,y=ST.miniOy+(d.ry+d.rh/2)*TS*k;
+    c.fillStyle=d.c;c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(x,y,10,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.fillText(d.kind==='duel'?'⚔':d.kind==='home'?'⛵':d.kind==='geo'?'▶':d.subj[0],x,y+1)}
   return ST.mini=m}
 function drawMini(){const cv=document.getElementById('walkMap');if(!cv)return;const c=cv.getContext('2d');if(!c)return;
   if(cv.width!==312){cv.width=312;cv.height=220}c.drawImage(miniBase(),0,0);const k=ST.miniK;
@@ -107,7 +108,7 @@ function syncTags(force){if(!ensureOv())return;const keep={};const sid=ST.sid,es
 function placeTags(){if(!ST.ov)return;const r=ST.cv.getBoundingClientRect(),sc=r.width/ST.cv.width,P=ST.P;
   const at=(el,wx,wy)=>{if(!el)return;const x=(wx*P+ST.tx)*sc,y=(wy*P+ST.ty)*sc;const vis=x>-80&&y>-40&&x<r.width+80&&y<r.height+60;
     if(vis!==!el.hidden)el.hidden=!vis;if(vis)el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`};
-  for(const d of ST.L.doors){const el=ST.tags['d'+d.id];if(el)at(el,(d.rx+d.rw/2)*TS,d.kind==='home'?(d.ry+2)*TS+10:d.ry*TS-2)}
+  for(const d of ST.L.doors){const el=ST.tags['d'+d.id];if(el)at(el,(d.rx+d.rw/2)*TS,d.kind==='home'?(d.ry+2)*TS+10:d.ry*TS-2-(d.up||0))}
   at(ST.tags.me,ST.px,ST.py-24-(ST.moving?Math.abs(Math.sin(ST.step*Math.PI))*1:0));
   for(const k of ST.kids)at(ST.tags['k'+k.id],k.x,k.y-24)}
 function setChip(){const top=ST.cv&&ST.cv.closest('.walk')&&ST.cv.closest('.walk').querySelector('.walk-top');if(!top)return;
@@ -124,12 +125,36 @@ function resize(){const cv=ST.cv,r=cv.getBoundingClientRect();if(!r.width||!r.he
   const css=Math.max(18,Math.min(34,r.width/42));ST.P=Math.max(1,Math.round(css*dpr/16));return true}
 function camera(){const P=ST.P,vw=ST.vw,vh=ST.vh,W=MW*TS*P,H=MH*TS*P;let cx=ST.px*P-vw/2,cy=(ST.py-8)*P-vh/2;
   cx=W<=vw?(W-vw)/2:Math.max(0,Math.min(W-vw,cx));cy=H<=vh?(H-vh)/2:Math.max(0,Math.min(H-vh,cy));ST.tx=-Math.round(cx);ST.ty=-Math.round(cy)}
+/* ---------- 島上會動的小東西：蝴蝶、小鳥、雲影、跳起來的魚、傍晚的路燈 ---------- */
+const SWAY={tree:1,pine:1,bush:0};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BF=['#F48FB1','#FFD54A','#B388FF','#FFFFFF','#FF8A65','#81D4FA'];
+function lifeInit(){const L=ST.L,f=L.flowers.filter((x,i)=>i%9===4).slice(0,16);ST.bf=f.map((q,i)=>({x:q.x*TS+8,y:q.y*TS+4,c:BF[i%BF.length],p:i*1.7}));
+  ST.pondP=[];for(let y=18;y<=26;y++)for(let x=39;x<=50;x++){let k=1;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(L.ground[(y+j)*MW+x+i]!==T.G.W)k=0;if(k)ST.pondP.push([x*TS+8,y*TS+8])}
+  ST.lamps=L.objs.filter(o=>o.k==='lamp').map(o=>[o.x*TS+8,o.y*TS-2]).concat(L.doors.filter(d=>d.kind==='subj'||d.kind==='geo').map(d=>[(d.rx+d.rw/2)*TS,(d.ry+d.rh)*TS-14,1]))}
+/* 池塘：漣漪和偶爾跳起來的魚 */
+function pond(c,t,x0,y0,x1,y1){const P0=ST.pondP;if(calm||!P0||!P0.length)return;
+  for(let i=0;i<2;i++){const T0=5200+i*1700,n=Math.floor(t/T0),u=(t%T0)/T0,q=P0[(n*7+i*5)%P0.length];if(q[0]<x0||q[0]>x1||q[1]<y0||q[1]>y1)continue;
+    if(i===0&&u<.14){const k=u/.14,yy=q[1]-Math.sin(k*Math.PI)*13,xx=q[0]-7+k*14;c.fillStyle='#F28C38';c.fillRect(Math.round(xx)-3,Math.round(yy)-1,6,3);c.fillRect(Math.round(xx)-5,Math.round(yy)-2,2,5);c.fillStyle='#FFF';c.fillRect(Math.round(xx)+1,Math.round(yy)-1,1,1)}
+    else if(u>.12&&u<.5){const k=(u-.12)/.38;c.strokeStyle=`rgba(255,255,255,${(.75*(1-k)).toFixed(2)})`;c.lineWidth=1;c.beginPath();c.ellipse(q[0]+(i?0:7),q[1]+2,3+k*13,1.500+k*5,0,0,7);c.stroke()}}}
+function sky(c,t,x0,y0,x1,y1){if(calm)return;if(!ST.bf)lifeInit();
+  for(const b of ST.bf){const x=b.x+Math.sin(t/1700+b.p)*20+Math.sin(t/610+b.p*2)*6,y=b.y-8+Math.cos(t/1300+b.p*1.3)*11;if(x<x0||x>x1||y<y0||y>y1)continue;const X=Math.round(x),Y=Math.round(y),w=((t/95+b.p*3)|0)%2;c.fillStyle='rgba(0,0,0,.14)';c.fillRect(X-1,Y+9,3,1);c.fillStyle=b.c;if(w){c.fillRect(X-3,Y-2,2,3);c.fillRect(X+2,Y-2,2,3);c.fillRect(X-2,Y+1,1,1);c.fillRect(X+2,Y+1,1,1)}else{c.fillRect(X-1,Y-2,1,3);c.fillRect(X+1,Y-2,1,3)}c.fillStyle='#3A2B20';c.fillRect(X,Y-2,1,3)}
+  /* 雲的影子慢慢飄過 */
+  c.fillStyle='rgba(18,52,72,.085)';for(let i=0;i<4;i++){const x=((t*.0075+i*330)%1500)-240,y=90+i*170+Math.sin(i*2.1)*40;if(x+90<x0||x-90>x1||y+40<y0||y-40>y1)continue;c.beginPath();c.ellipse(x,y,64,21,0,0,7);c.ellipse(x+38,y+9,44,17,0,0,7);c.ellipse(x-40,y+8,38,14,0,0,7);c.fill()}
+  /* 一群小鳥 */
+  {const D=26000,n=Math.floor(t/D),u=(t%D)/9000;if(u<1){const by=110+((n*137)%480),r=n%2,x=r?1100-u*1240:-70+u*1240;for(let i=0;i<4;i++){const bx=Math.round(x+(r?1:-1)*i*11),yy=Math.round(by+(i%2?i*5:-i*4)+Math.sin(t/400+i)*2);if(bx<x0||bx>x1||yy<y0-30||yy>y1)continue;const f=((t/130+i)|0)%3;c.fillStyle='rgba(0,0,0,.13)';c.fillRect(bx-2,yy+44,5,2);c.fillStyle='#FFFFFF';c.fillRect(bx-1,yy,3,2);c.fillStyle='#E3EDF2';if(f===0){c.fillRect(bx-4,yy-2,3,1);c.fillRect(bx+2,yy-2,3,1)}else if(f===1){c.fillRect(bx-4,yy,3,1);c.fillRect(bx+2,yy,3,1)}else{c.fillRect(bx-3,yy+2,2,1);c.fillRect(bx+2,yy+2,2,1)}}}}}
+/* 傍晚以後天色變暗、路燈亮起來（用平板的時間） */
+function dusk(){const now=Date.now();if(ST.dk&&now-ST.dk[0]<30e3)return ST.dk[1];const d=new Date(),h=d.getHours()+d.getMinutes()/60,k=h>=18.500||h<5.500?1:h>=17?(h-17)/1.500:h<6.500?6.500-h:0;ST.dk=[now,k];return k}
+function glow(){if(ST.gl)return ST.gl;const g=mk(96,96),c=g.getContext('2d'),r=c.createRadialGradient(48,48,2,48,48,48);r.addColorStop(0,'rgba(255,214,120,.85)');r.addColorStop(.35,'rgba(255,190,90,.34)');r.addColorStop(1,'rgba(255,170,70,0)');c.fillStyle=r;c.fillRect(0,0,96,96);return ST.gl=g}
+function evening(c,t,x0,y0,x1,y1){const k=dusk();if(k<=.02)return;c.fillStyle=`rgba(24,32,92,${(.40*k).toFixed(3)})`;c.fillRect(x0-40,y0-40,x1-x0+80,y1-y0+80);if(!ST.lamps)lifeInit();
+  c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;const g=glow();for(const q of ST.lamps){if(q[0]<x0-50||q[0]>x1+50||q[1]<y0-50||q[1]>y1+50)continue;const r=(q[2]?38:46)+(calm?0:Math.sin(t/700+q[0])*1.500);c.globalAlpha=(q[2]?.42:.70)*k;c.drawImage(g,q[0]-r,q[1]-r+6,r*2,r*2)}c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=false}
 function draw(t){const c=ST.cv.getContext('2d');if(!c)return;const P=ST.P;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
   c.fillStyle=T.P.water;c.fillRect(0,0,ST.vw,ST.vh);
   c.setTransform(P,0,0,P,ST.tx,ST.ty);c.drawImage(ST.ground,0,0);
   const vx0=-ST.tx/P-24,vy0=-ST.ty/P-40,vx1=vx0+ST.vw/P+48,vy1=vy0+ST.vh/P+80;
   /* 水面閃光 */
   for(const s of ST.spots){if(s[0]<vx0||s[0]>vx1||s[1]<vy0||s[1]>vy1)continue;const a=Math.sin(t/650+s[2]);if(a<.35)continue;c.fillStyle=a>.8?'#FFFFFF':'#BFE6FA';c.fillRect(s[0],s[1],a>.8?3:2,1)}
+  pond(c,t,vx0,vy0,vx1,vy1);
   /* 門口提示 */
   if(ST.near){const p=doorPt(ST.near),a=.45+.35*Math.sin(t/220);c.fillStyle=`rgba(255,213,74,${a.toFixed(2)})`;c.fillRect(p[0]-9,p[1]-8,18,2);c.fillRect(p[0]-9,p[1]+6,18,2);c.fillRect(p[0]-9,p[1]-8,2,16);c.fillRect(p[0]+7,p[1]-8,2,16)}
   if(ST.tgt){const a=(t/300)%1;c.fillStyle=`rgba(255,255,255,${(1-a).toFixed(2)})`;const r=2+a*5;c.fillRect(ST.tgt[0]-r,ST.tgt[1]-1,r*2,1);c.fillRect(ST.tgt[0]-1,ST.tgt[1]-r/2,1,r)}
@@ -141,12 +166,12 @@ function draw(t){const c=ST.cv.getContext('2d');if(!c)return;const P=ST.P;c.setT
   list.push([ST.py,4]);
   list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const it of list){const k=it[1];
-    if(k===0)c.drawImage(it[2].cv,it[2].wx,it[2].wy);
+    if(k===0){const s=it[2],a=SWAY[s.o.k]?Math.sin(t/1100+s.wx*.035+s.wy*.02):0,o=a>.72?1:a<-.72?-1:0;if(!o)c.drawImage(s.cv,s.wx,s.wy);else{const h=s.cv.height,m=h-16,w=s.cv.width;c.drawImage(s.cv,0,0,w,m,s.wx+o,s.wy,w,m);c.drawImage(s.cv,0,m,w,h-m,s.wx,s.wy+m,w,h-m)}}
     else if(k===1)T.drawFountain(c,ST.fountain.x,ST.fountain.y,t);
     else if(k===2){const kd=it[2],b=Math.sin(t/500+kd.ph)>.6?1:0;T.drawKid(c,kd.x,kd.y-b,{dir:kd.dir,fr:0,shirt:kd.shirt,hair:kd.hair,girl:kd.girl})}
     else if(k===3){const q=it[2];T.drawPet(c,m.pet,q[0],q[1],ST.moving?Math.floor(ST.step*2)%2:0,q[2])}
     else T.drawKid(c,ST.px,ST.py,{dir:ST.dir,fr:ST.moving?Math.floor(ST.step*2)%2:0,shirt:m.shirt,girl:m.girl})}
-  c.setTransform(1,0,0,1,0,0)}
+  sky(c,t,vx0,vy0,vx1,vy1);evening(c,t,vx0,vy0,vx1,vy1);c.setTransform(1,0,0,1,0,0)}
 
 function step(dt){const W=api.WALK;let vx=W.joy.x,vy=W.joy.y;const k=W.keys;
   if(M2.home&&M2.home.isOpen())vx=vy=0;else{if(k.left)vx-=1;if(k.right)vx+=1;if(k.up)vy-=1;if(k.down)vy+=1}
@@ -183,7 +208,7 @@ function loop(t){if(!ST.cv||!ST.cv.isConnected||document.getElementById('walkCv'
   ST.raf=requestAnimationFrame(loop)}
 
 function start(sid){api.WALK.near=null;api.WALK.nearest=null;
-  if(!ST.L){ST.L=T.build();ST.ground=T.renderGround(ST.L,mk);ST.spots=T.waterSpots(ST.L)}
+  if(!ST.L){ST.L=T.build();ST.ground=T.renderGround(ST.L,mk);ST.spots=T.waterSpots(ST.L);lifeInit()}
   if(ST.sid!==sid){ST.sid=sid;const p=ST.pos[sid]||(()=>{try{return JSON.parse(sessionStorage.getItem('m2pos-'+sid)||'null')}catch(e){return null}})();
     const ok=p&&freeBox(p[0],p[1]);ST.px=ok?p[0]:ST.L.spawn.x;ST.py=ok?p[1]:ST.L.spawn.y+2;ST.dir=ok?p[2]|0:0;ST.path=null;ST.tgt=null;ST.trail=[];ST.kids=[];ST.live=null;ST.liveAt=0;ST.liveN=0}
   const cv=document.getElementById('walkCv');if(!cv)return;ST.cv=cv;cv.hidden=false;

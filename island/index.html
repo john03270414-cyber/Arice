@@ -2375,7 +2375,7 @@ function walkModeFor(){const ms=walkModes();let p='';try{p=localStorage.getItem(
 function walkModeBtn(sid){const b=document.getElementById('walkMode');if(!b)return;const ms=walkModes(),nx=ms[(ms.indexOf(WALK.mode)+1)%ms.length];b.hidden=ms.length<2;
   b.textContent=WMODE[nx][0]+' 換成'+WMODE[nx][1];b.setAttribute('aria-label','畫面現在是'+(WMODE[WALK.mode]||WMODE['2d'])[1]+'，按一下換成'+WMODE[nx][1]);
   b.onclick=()=>{WALK.mode=nx;WALK.modePick=1;try{localStorage.setItem(walkModeKey(),nx)}catch(e){}walkHudSet(false);initWalk(sid)}}
-const M2V='20261222b';
+const M2V='20261224a';
 function m2Load(){if(window.M2&&M2.ready)return Promise.resolve();if(m2Load.p)return m2Load.p;
   const one=f=>new Promise((ok,no)=>{const el=document.createElement('script');el.src='map2d/'+f+'.js?v='+M2V;el.onload=ok;el.onerror=()=>{el.remove();no(new Error(f))};document.head.appendChild(el)});
   return m2Load.p=one('tiles').then(()=>one('map')).then(()=>one('home')).then(()=>{M2.init({S,A,esc,toast,SFX,render:()=>render(),go,kids,stuById,avatar,walkLock,walkKid,noticesFor,masteredCount,isTrialSid,save,saveStu,stuDoc,ymd,WALK,todayPick,mapMode,
@@ -3141,6 +3141,7 @@ const A={
     if(e.dataset.tu){const [subj,uid]=e.dataset.tu.split('|');SFX.tap();return uid==='__subj'?go('subj',{sid,subj}):go('unit',{sid,subj,uid})}
     if(e.dataset.mgo){if(window.M2&&M2.map)M2.map.goTo(e.dataset.mgo);return}
     if(e.dataset.f==='duel')return A.duelOpen({dataset:{id:sid}});
+    if(e.dataset.f==='geo'){SFX.tap();return window.UI3&&UI3.geoOpen({sid})}
     if(e.dataset.f==='notice'){if(window.M2&&M2.map)M2.map.notices();return}
     if(e.dataset.f==='home'){if(window.M2&&M2.home)M2.home.open(sid);return}
     if(e.dataset.go){const b=WALK_B.find(x=>x.name===e.dataset.go);walkGoTo(b);return}if(e.dataset.m)return toast(e.dataset.m==='題目準備中'?'這科的題目還在準備，做好就會打開':e.dataset.m==='老師還沒開放'?'老師還沒開放這一科':'老師還沒設定你學校的版本');
