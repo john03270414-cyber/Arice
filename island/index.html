@@ -699,7 +699,8 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 @keyframes soIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tl .ev{opacity:1;transform:none}.tl.play .ev,.sonote{animation:none}}
 </style>
-<link rel="stylesheet" href="ui3.css?v=20261224a">
+<link rel="stylesheet" href="ui3.css?v=20261224b">
+<link rel="stylesheet" href="duel3.css?v=20261224a">
 
 <div id="app"></div>
 <button id="scratchBtn" class="scratch-btn" type="button" hidden>✏️ 計算紙</button>
@@ -723,7 +724,8 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 <script src="bank_sc_kangxuan.js?v=20261213b"></script>
 <script src="bank_sc_nanyi.js?v=20261213b"></script>
 <script src="demo.js"></script>
-<script src="duel.js?v=20261222b"></script>
+<script src="duel.js?v=20261224a"></script>
+<script src="duel3.js?v=20261224a"></script>
 <script src="ui3.js?v=20261224a"></script>
 <script>
 (function(){
@@ -3249,7 +3251,7 @@ const A={
   tryStart:e=>{const P=S.tryPick;const un=unitsOf(P.subj,P.pub).find(u=>u.id===P.uid);const k=e.dataset.g;const g=k?GAMES[P.subj].find(x=>x.k===k):null;const items=g&&g.k==='flip'&&window.ENP?ENP.flipDeck(P.subj,P.pub,un):enOrder(P.subj,shuffle((g?gameItemsLoose(un,g):un.items).map(it=>wrap(P.subj,P.pub,un,it))).slice(0,g&&g.board?12:10));if(!items.length)return toast('這個單元的題目不夠玩這個遊戲');newSession({sid:null,trial:true,demo:P.pub==='示範',subj:P.subj,pub:P.pub,uid:un.id,mode:g?'game':'practice',game:g,lives:g&&!g.nl?3:null,items,back:{n:'teacher'}})}
 };
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.xm-town .tw')){e.preventDefault();e.target.closest('.tw').dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-if(window.IDUEL){Object.assign(A,IDUEL.A);IDUEL.init({S,$,esc,toast,shuffle,SFX,say,rightText,students,kids,stuById,pubOf,unitsOf,isOpen,avById,avCode:id=>(S.stu[id]||{}).av||defaultAv(id),stuDoc,saveStu,unitTag,render:()=>render(),go,confetti,isTrialSid,TRIAL_SID,meInfo,schoolsList,SUBJS,save})}
+if(window.IDUEL){Object.assign(A,IDUEL.A);IDUEL.init({S,$,esc,toast,shuffle,SFX,say,rightText,students,kids,stuById,pubOf,unitsOf,isOpen,avById,avCode:id=>(S.stu[id]||{}).av||defaultAv(id),stuDoc,saveStu,unitTag,render:()=>render(),go,confetti,isTrialSid,TRIAL_SID,meInfo,schoolsList,SUBJS,save,fullOn:islFullOn})}
 if(window.UI3)UI3.init({S,A,esc,SM,SUBJS,SFX,XBGM,TYPE_NAME,COVER,MG,MG_NEED,SO_CATS,XMAS:()=>XMAS,render:()=>render(),toast,subjState,unitsOf,isOpen,unitSummary,pubOf,ukey,stuDoc,stuById,saveStu,isTrialSid,kids,avatar,barHTML,charBlock,gamesOf,gameItemsLoose,mgRec,mgKey,mgGateOn,s3dOn,qBody,qLabel,rightText,CELLS,tick,dueList,findQ,masteredCount});
 if(window.ENP){ENP.use({S,esc,render,say,sayEl,answer,shuffle,wrap,SFX});Object.assign(A,ENP.acts)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el)}});

@@ -6,6 +6,7 @@
    - 跟電腦比（老師 12/22，在家一個人也能玩）：規則和兩台平板一樣，對手由 botTick 作答、用道具。強度固定、不看比分放水，也不寫房間文件；成績照樣存到 duelres（bot:1）。
    - 題目只從老師在學習島「已經開放」的單元出（＝學過的），每個人用自己學校的版本。
    - 老師在後台「⚔️ 決鬥場」設定開放日期和學校；沒設定＝學生看不到。
+   - 12/26 10:00 起的新畫面在 duel3.js／duel3.css（D3() 有值的時候用新的）；這裡的 v 開頭畫面是舊的，規則兩邊共用。
    - 斷線：雙方每 8 秒互報一次平安，超過 20 秒沒消息就顯示提醒；重新整理後可以「回到決鬥」。 */
 (function(){
 'use strict';
@@ -69,6 +70,7 @@ function myIdx(){return C.role==='h'?0:1}
 function reset0(){Object.assign(C,{bt:null,roomId:null,code:null,role:null,R:null,local:false,lh:null,acts:[],seq:0,gs:Math.random().toString(36).slice(2,10),lastSeq:-1,ggs:'',off:-1e15,qs:{},joinBuf:'',disp:[0,0],flashSeen:0,lastRes:0,lastQn:0,saved:false,lastPush:0,lastIn:0,roomSeen:0,gSeen:0,connKey:'',busy:false,gset:null,joinAt:0,liveAt:0,joinFlash:false})}
 function cleanup(){document.body.classList.remove('dz-local');C.unsub.forEach(f=>{try{f()}catch(e){}});C.unsub=[];clearInterval(C.tick);C.tick=null;clearInterval(C.animT);C.animT=null}
 const inView=()=>(X.S.view||{}).n==='duel';
+const D3=()=>window.DUEL3&&DUEL3.on()?DUEL3:null;
 
 /* ---------- 進場／大廳 ---------- */
 function enter(sid){cleanup();reset0();C.phase='lobby';C.resume=[];
@@ -80,13 +82,15 @@ async function findResume(){if(!db()||!C.me)return;const sid=C.me.sid;try{const 
     else if(R.P&&R.P[0]&&R.P[0].sid===sid&&now-(R.at||0)>24*3600e3)db().doc('duel/'+d.id).delete().catch(()=>{}); /* 自己一天前的舊房間順手清掉 */});
   C.resume=L.sort((a,b)=>(b.at||0)-(a.at||0));if(inView()&&C.phase==='lobby')render()}catch(e){}}
 function dropEnded(){if(C.role==='h'&&!C.local&&C.R&&!C.R.bot&&C.R.status==='end'&&C.roomId&&db()){const id=C.roomId;setTimeout(()=>db().doc('duel/'+id).delete().catch(()=>{}),2000)}}
-function leave(){guideClose(false);dropEnded();cleanup();document.body.classList.remove('induel');const sid=(X.S.view||{}).sid;C.phase='lobby';X.go(sid?'stu':'home',{sid})}
+function leave(){guideClose(false);dropEnded();cleanup();document.body.classList.remove('induel');document.documentElement.classList.remove('d3');const sid=(X.S.view||{}).sid;C.phase='lobby';X.go(sid?'stu':'home',{sid})}
 
 /* ---------- 畫面 ---------- */
 let lastHTML='';
 let shownPhase='';
 function render(){const el=X.$('#app');if(!el)return;document.body.classList.add('induel');
   if(C.phase!==shownPhase){shownPhase=C.phase;window.scrollTo(0,0)} /* 換畫面回到最上面，不然手機往下滑過再換頁，「返回」會被蓋住 */
+  const n3=D3();document.documentElement.classList.toggle('d3',!!n3);if(n3){document.documentElement.classList.add('u3');if(C.phase==='play'&&C.R){lastHTML='';n3.play();return}
+    const v=n3.view(C.phase);if(v!==lastHTML||!el.querySelector(':scope>.dz')){el.innerHTML=v;lastHTML=v}return}
   if(C.local&&C.phase==='play'&&C.R){renderLocal();tickUI();return}
   let h='';
   if(C.phase==='lobby')h=vLobby();else if(C.phase==='setup')h=vSetup();else if(C.phase==='join')h=vJoin();else if(C.phase==='gsetup')h=vGSetup();else if(C.phase==='wait')h=vWait();else if(C.phase==='play')h=vPlay();else if(C.phase==='end')h=vEnd();
@@ -139,15 +143,15 @@ function guideAuto(sid,n){if(!inView()||C.phase!=='lobby'||!C.me||C.me.sid!==sid
 function guideOpen(){GI=0;guideDraw()}
 function guideClose(done){const el=document.getElementById('dzg');if(el)el.remove();if(GI>=0&&done&&C.me)gMark(C.me.sid);GI=-1}
 function guideGo(k){const n=GI+k;if(n<0)return;if(n>=GUIDE.length){sfx('start');return guideClose(true)}sfx('tap');GI=n;guideDraw()}
-function guideDraw(){let el=document.getElementById('dzg');const G=GUIDE[GI],last=GI===GUIDE.length-1;
+function guideDraw(){let el=document.getElementById('dzg');const G=GUIDE[GI],last=GI===GUIDE.length-1,n3=D3(),ic=h=>n3?n3.ico(h):h;
   if(!el){el=document.createElement('div');el.id='dzg';el.className='dz dzg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);
     el.addEventListener('pointerdown',e=>{GX=[e.clientX,e.clientY]});
     el.addEventListener('pointerup',e=>{if(!GX)return;const dx=e.clientX-GX[0],dy=e.clientY-GX[1];GX=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6)guideGo(dx<0?(GI<GUIDE.length-1?1:0):-1)})}
-  el.setAttribute('aria-label','怎麼玩：'+G.t);
+  el.classList.toggle('d3',!!n3);el.setAttribute('aria-label','怎麼玩：'+G.t);
   el.innerHTML=`<div class="dzg-box"><div class="dzg-hd"><span>${G.e}</span><small>${GI+1} / ${GUIDE.length}</small><button type="button" data-act="dzGX">${last?'關閉':'跳過'}</button></div>
-   <div class="dzg-art" aria-hidden="true">${G.a()}</div><h2>${G.t}</h2><p>${G.d}</p>
+   <div class="dzg-art" aria-hidden="true">${ic(G.a())}</div><h2>${ic(G.t)}</h2><p>${G.d}</p>
    <div class="dzg-dots" aria-hidden="true">${GUIDE.map((_,i)=>`<i class="${i===GI?'on':''}"></i>`).join('')}</div>
-   <div class="dzg-ft"><button type="button" class="dzg-b" data-act="dzGP" ${GI?'':'disabled'}>← 上一張</button><button type="button" class="dzg-b pri" data-act="dzGN">${last?'⚔️ 我會了！':'下一張 →'}</button></div></div>`;
+   <div class="dzg-ft"><button type="button" class="dzg-b" data-act="dzGP" ${GI?'':'disabled'}>← 上一張</button><button type="button" class="dzg-b pri" data-act="dzGN">${last?(n3?'我會了！':'⚔️ 我會了！'):'下一張 →'}</button></div></div>`;
   const b=el.querySelector('.pri');if(b)try{b.focus({preventScroll:true})}catch(e){}}
 document.addEventListener('keydown',e=>{if(GI<0)return;if(e.key==='ArrowRight')guideGo(1);else if(e.key==='ArrowLeft')guideGo(-1);else if(e.key==='Escape')guideClose(true);else return;e.preventDefault()});
 /* 範圍的按鈕：第幾單元放大、名字放小，手機一排放兩個 */
@@ -364,10 +368,12 @@ function onState(){const R=C.R;if(!R)return;
   if(R.flash&&R.flash.id>C.flashSeen){const first=!C.flashSeen&&R.flash.id>1&&C.role==='g'&&!C.joinFlash;C.flashSeen=R.flash.id;C.joinFlash=true;if(!first){bigFlash(R.flash.t,R.flash.ic);sfx(R.flash.ic==='❄️'?'no':'jingle')}}
   const r=R.r;if(r&&r.done&&r.res&&C.lastRes!==r.n){C.lastRes=r.n;const me=myIdx();const ms=C.local?r.res.filter(Boolean):[r.res[me]].filter(Boolean);if(ms.some(m=>m.boss==='win'))sfx('unlock');else if(ms.some(m=>m.boss==='hit'))sfx('heart');else if(ms.some(m=>m.roll))sfx('dice');animate();pushLive(false)}
   const qn=r?(R.local?r.n+'_'+r.turn:r.n):0;if(r&&!r.done&&C.lastQn!==qn){C.lastQn=qn;const it=itemFor(R.local?r.turn:myIdx());if(it&&it.type==='listen')setTimeout(()=>{try{X.say(it.say)}catch(e){}},400)}}
-function animate(){const R=C.R;clearInterval(C.animT);const tgt=R.P.map(p=>p?p.pos:0);
+function animate(){const R=C.R;clearInterval(C.animT);const n3=D3();
+  if(n3&&document.getElementById('d3play')){const f=n3.sail(()=>{clearInterval(C.animT);C.animT=null;if(C.phase==='play'&&C.R)n3.play()});C.animT=setInterval(()=>{if(f()==='go')sfx('tap')},190);return}
+  const tgt=R.P.map(p=>p?p.pos:0);
   C.animT=setInterval(()=>{let moving=false;for(let i=0;i<2;i++){if(!R.P[i])continue;const d=(tgt[i]-C.disp[i]+24)%24;if(d>0&&d<=12){C.disp[i]=(C.disp[i]+1)%24;moving=true}else if(d!==0)C.disp[i]=tgt[i]}
     const b=document.getElementById('dzboard');if(b){const bh=boardInner();b.innerHTML=bh;if(C.lh)C.lh.dzboard=bh}if(moving)sfx('tap');else{clearInterval(C.animT);C.animT=null}},190)}
-function bigFlash(t,ic){const f=document.createElement('div');f.className='dz-flash';f.innerHTML=`<span>${esc(ic||'⚡')}</span><b>${esc(t)}</b>`;document.body.appendChild(f);setTimeout(()=>f.remove(),2600)}
+function bigFlash(t,ic){const f=document.createElement('div');f.className='dz-flash';const n3=D3();f.innerHTML=n3?n3.flash(t,ic):`<span>${esc(ic||'⚡')}</span><b>${esc(t)}</b>`;document.body.appendChild(f);setTimeout(()=>f.remove(),2600)}
 /* 老師後台「即時狀況」：每回合更新一次這位學生（只寫自己的，不寫對手的） */
 function pushLive(done){const R=C.R;if(!R||!db()||!C.me)return;const me=C.local?0:myIdx();const p=R.P[me];if(!p||p.sid!==C.me.sid||X.isTrialSid(p.sid))return;
   if(!done&&Date.now()-(C.liveAt||0)<4000)return;C.liveAt=Date.now();const o=R.P[1-me];const r=R.r;const it=r?itemFor(me):null;
@@ -428,7 +434,8 @@ function aHTML(it,q){
   return ''}
 function ansExplain(i){const it=itemFor(i);if(!it)return '';return `<div class="small muted">正確答案：<b style="color:var(--good)">${esc(X.rightText(it))}</b>${it.exp?'・'+esc(it.exp):''}</div>`}
 function shopPanel(mi){const R=C.R;const p=R.P[mi==null?myIdx():mi];if(!p||!p.shop||R.status!=='play')return '';return `<div class="dz-shop"><div class="spread"><b>🏪 小賣店</b><span class="small muted">${C.local?esc(p.name):'你'}有 ${p.score} 分・道具 ${p.items.length}/4</span></div><div class="dz-shopg">${Object.entries(ITEMS).map(([k,I])=>`<button class="dz-si" data-act="dzBuy" data-k="${k}" ${p.score>=I.cost&&p.items.length<4?'':'disabled'}><span>${I.ic}</span><b>${I.n}</b><small>${I.d}</small><em>${I.cost} 分</em></button>`).join('')}</div></div>`}
-function tickUI(){const R=C.R;if(connState()!==C.connKey&&inView()&&!(C.local&&C.phase==='play')){render();return}
+function tickUI(){const R=C.R;const n3=D3();if(n3){if(!inView())return;if(C.phase==='play'&&R)n3.play();else if(connState()!==C.connKey)render();return}
+  if(connState()!==C.connKey&&inView()&&!(C.local&&C.phase==='play')){render();return}
   if(!R||C.phase!=='play')return;const now=hnow();if(C.local)renderLocal();
   const t=document.querySelector('[data-tick="timer"]');if(t){const left=Math.max(0,(now<R.startAt?R.mins*60000:R.endAt-now));const m=Math.floor(left/60000),s=Math.floor(left/1000)%60;t.textContent=m+':'+String(s).padStart(2,'0');t.classList.toggle('hot',left<60000)}
   document.querySelectorAll('[data-tick="cd"]').forEach(cd=>{const l=Math.ceil((R.startAt-now)/1000);cd.textContent=l>0?l:'開始！'});
@@ -718,8 +725,8 @@ body.induel #chatw,body.induel #tlock,body.induel #fsbtn{display:none!important}
 function injectCSS(){if(document.getElementById('dz-css'))return;const s=document.createElement('style');s.id='dz-css';s.textContent=CSS;document.head.appendChild(s)}
 
 function banner(sid){const c=dcfg();return `<button class="dz-ban" data-act="duelOpen" data-id="${esc(sid)}"><span class="ic">⚔️</span><span class="tx"><b>雙人決鬥場開放中！</b><small>找同學一起比，複習學過的單元${c.mode==='sched'&&c.to?'・開到 '+fmtD(c.to):''}</small></span><em>進入 ▶</em></button>`}
-window.IDUEL={init(api){X=api;injectCSS()},banner,enter,render:()=>render(),visible,openNow,statusLine,A:Object.assign({},DA,TA),teacherView:tView,
+window.IDUEL={init(api){X=api;injectCSS();if(window.DUEL3)DUEL3.init({X,C,CELLS,ITEMS,EVENTS,LANDV,MINS,hnow,myIdx,itemFor,pubFor,qkey,newQ,avH,connBanner,dcfg,schoolOK,openNow,statusLine,subjChoices,openUnits,cntOf})},banner,enter,render:()=>render(),visible,openNow,statusLine,A:Object.assign({},DA,TA),teacherView:tView,
   /* 離開決鬥場畫面（例如被切到別頁）時收掉計時器和監聽 */
-  leaveView(){guideClose(false);if(C.tick||C.unsub.length){if(C.role==='h'&&C.R&&C.R.status==='wait'){C.R.status='end';push()}cleanup();C.phase='lobby';C.R=null}document.body.classList.remove('induel')},
+  leaveView(){guideClose(false);if(C.tick||C.unsub.length){if(C.role==='h'&&C.R&&C.R.status==='wait'){C.R.status='end';push()}cleanup();C.phase='lobby';C.R=null}document.body.classList.remove('induel');document.documentElement.classList.remove('d3')},
   _C:C,_it:i=>itemFor(i),_X:()=>X};
 })();
