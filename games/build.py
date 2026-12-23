@@ -14,6 +14,10 @@ def build(name):
     for q in qs: assert len(q) == 2 and len(q[1]) == 4 and len(set(q[1])) == 4, q
     assert len(qs) <= 28, 'firestore ans map holds 30 keys'
     js = '(function(){"use strict";\n' + rd(os.path.join(L, 'conf.js')) + '\nconst QS=' + json.dumps(qs, ensure_ascii=False) + ';\n'
+    # games/<課>/img/ 裡的圖（生圖工具畫的）內嵌成 IMGS
+    D = os.path.join(L, 'img'); MIME = {'.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png'}
+    imgs = {os.path.splitext(f)[0]: f'data:{MIME[os.path.splitext(f)[1]]};base64,' + base64.b64encode(open(os.path.join(D, f), 'rb').read()).decode() for f in sorted(os.listdir(D)) if os.path.splitext(f)[1] in MIME} if os.path.isdir(D) else {}
+    js += 'const IMGS=' + json.dumps(imgs) + ';\n'
     for f in ['core.js', 'quiz.js', 'net.js', 'race.js']: js += rd(os.path.join(KIT, f)) + '\n'
     js += ''.join(rd(os.path.join(L, f)) + '\n' for f in M.get('src', ['scene.js'])) + rd(os.path.join(KIT, 'flow.js')) + '\n})();'
     bad = re.findall(r'\|\|=|\?\?=|\.at\(|structuredClone|\.findLast\(', js)

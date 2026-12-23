@@ -5,13 +5,13 @@ const X0 = 190, X1 = 810, ARCH = [250, 345, 440, 535, 630, 725, 820, 915];
 const PTR = {}, KEY = {};
 function lane(seed) { return { bx: 500, tx: 500, vx: 0, face: 1, turn: 0, side: 0, load: [[], []], out: 0, in: 0, got: 0, done: 0, charge: 0, storm: 0, pause: 0, next: 1.6, vol: [], arr: [], spl: [], bits: [], vi: 0, lx: null, streak: 0, fog: 0, shake: 0, tips: {}, rng: mulberry(seed), t: 0, draw: [0, 0, 0, 0, 0, 0, 0, 0], msg: '', msgT: 0, fullHit: -9, popT: -9 }; }
 const SCENE = {
-  async boot() { },
+  async boot() { await Promise.race([loadImgs(), new Promise(r => setTimeout(r, 5000))]); },
   layout(w, h, vps) {
-    S.V = vps.map(v => { const port = v.h > v.w * 1.1, s = port ? v.w / 1000 : Math.min(v.w / 1000, v.h / 800), r = Math.max(34, Math.min(62, 58 * s)), wy = v.h - Math.max(2 * r + 34, (port ? 190 : 150) * s), top = v.h * .3, D = clamp((wy - top) / s, 260, 1000); return { ...v, s, port, r, wy, D, ox: (v.w - WW * s) / 2 }; });
+    S.V = vps.map(v => { const port = v.h > v.w * 1.1, s = port ? v.w / 1000 : Math.min(v.w / 1000, v.h / 800), r = Math.max(34, Math.min(62, 58 * s)), wy = v.h - Math.max(2 * r + 34, (port ? 190 : 150) * s), top = v.h * (IM.camp && !port ? .36 : .3), D = clamp((wy - top) / s, 260, 1000); return { ...v, s, port, r, wy, D, ox: (v.w - WW * s) / 2 }; });
     const q = clamp(DPR, 1, 2); if (!S.title || S.tq !== q) { S.tq = q; S.title = cartoonTitle(q, '草船借箭', '三國故事', ['#ffe07a', '#ffb03a', '#ffe07a', '#ffb03a'], ['#e8452f', '#c2302a', '#e8452f', '#c2302a'], '#ffe9c0'); }
   },
   reset(mode) {
-    DUR = TIME = DAY[mode] || 150; if (TEST && QP.get('dur')) DUR = TIME = +QP.get('dur'); CHG = mode === 'duel' ? 52 : 78; S.Tt = 0; S.L = [lane(11), lane(11)]; OUT = null;
+    DUR = TIME = DAY[mode] || 150; if (TEST && QP.get('dur')) DUR = TIME = +QP.get('dur'); CHG = mode === 'duel' ? 52 : 78; S.Tt = 0; S.L = [lane(11), lane(11)]; OUT = null; S.drumQ = 0;
     for (const k in PTR) delete PTR[k]; for (const k in KEY) delete KEY[k];
   },
   idle(dt) { S.Tt += dt * .7; if (OUT) return outro(dt); if (G.st === 'title' && S.L[0]) { const l = S.L[0]; demo(l, dt); } },
@@ -66,7 +66,7 @@ function volley(l) {
 const arrowAt = (a, u, D) => { const x = lerp(a.sx, a.tx, u), y0 = -D + 30, y = lerp(y0, a.ty, u) - Math.sin(u * Math.PI) * a.h * D, dx = a.tx - a.sx, dy = a.ty - y0 - Math.cos(u * Math.PI) * Math.PI * a.h * D; return [x, y, Math.atan2(dy, dx)]; };
 // ———— 一條船 ————
 function runLane(l, p, dt, demoMode) {
-  l.t += dt; l.storm = Math.max(0, l.storm - dt); l.pause = Math.max(0, l.pause - dt); l.fog = Math.max(0, l.fog - dt); l.shake = Math.max(0, l.shake - dt * 2.2); l.msgT = Math.max(0, l.msgT - dt);
+  l.t += dt; l.storm = Math.max(0, l.storm - dt); l.pause = Math.max(0, l.pause - dt); l.fog = Math.max(0, l.fog - dt); l.flash = Math.max(0, (l.flash || 0) - dt); l.shake = Math.max(0, l.shake - dt * 2.2); l.msgT = Math.max(0, l.msgT - dt);
   const v = S.V[p] || S.V[0], D = v ? v.D : 400;
   if (l.pause <= 0 && !OUT) { l.next -= dt; if (l.next <= 0 && (demoMode || TIME > 1.6)) { l.next = demoMode ? 2.2 : volley(l); if (demoMode) volleyAt(l, lerp(X0, X1, l.rng()), 0, 10, 140, 1.5, false); sfx.volley(); } }
   // 船跟著手指走，有重量
@@ -111,12 +111,12 @@ function tips(l, p) {
 function turn(l) { if (!l || G.st !== 'play' || Q.cur || OUT || l.turn || l.out || l.in > .3) return; l.turn = 1; l.side = 1 - l.side; sfx.creak(); }
 function drum(p) {
   const l = S.L[p]; if (!l || G.st !== 'play' || Q.cur || OUT || l.out) return; if (l.charge < CHG) { SFX.drum(.35); return; }
-  l.charge = 0; l.shake = .5; for (let i = 0; i < 4; i++) setTimeout(() => SFX.drum(.6 + i * .1), i * 110); hideSay();
+  l.charge = 0; l.shake = .5; S.drumQ = 1; for (let i = 0; i < 4; i++) setTimeout(() => SFX.drum(.6 + i * .1), i * 110); hideSay();
   const duel = G.mode === 'duel', who = duel ? [0, 1] : [0];
   askFor(who, win => {
-    FIRST = false; if (OUT) return;
-    if (duel) { if (win >= 0) { const w = S.L[win]; w.storm = 5; w.next = .1; w.shake = 1; pop('箭雨！', win); sfx.gong(.7); } else say('諸', '沒有人答對，繼續！', 2); return; }
-    if (win === 0) { l.storm = 6.6; l.next = .1; l.shake = 1; pop('箭雨！'); sfx.gong(.7); if (!l.tips.s) { l.tips.s = 1; say('曹', '有埋伏！別出兵，快放箭！', 3); } }
+    FIRST = false; S.drumQ = 0; if (OUT) return;
+    if (duel) { if (win >= 0) { const w = S.L[win]; w.flash = .8; w.storm = 5; w.next = .1; w.shake = 1; pop('箭雨！', win); sfx.gong(.7); } else say('諸', '沒有人答對，繼續！', 2); return; }
+    if (win === 0) { l.flash = .8; l.storm = 6.6; l.next = .1; l.shake = 1; pop('箭雨！'); sfx.gong(.7); if (!l.tips.s) { l.tips.s = 1; say('曹', '有埋伏！別出兵，快放箭！', 3); } }
     else { l.pause = 2.6; l.vol = []; l.arr = []; say('曹', '鼓聲怪怪的……先停一停，別放箭！', 2.6); }
   });
 }

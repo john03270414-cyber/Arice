@@ -2,6 +2,11 @@
 MUS = { notes: [220, 246.9, 293.7, 329.6, 370, 440, 493.9, 587.3], mel: [5, -1, 4, 3, 2, -1, 3, -1, 4, 5, 7, -1, 6, 5, -1, -1, 3, -1, 2, 1, 0, -1, 1, -1, 2, 3, 2, -1, 1, -1, -1, -1], step: .22, fast: .15, voice: 'pluck', beat: 4, extra(st, t, h) { if (st % 4 === 0) osc(h ? 98 : 73.4, t, .25, .12, 'sine', 60); } };
 const DAY = { solo: 150, race: 120, duel: 90 };
 const WW = 1000, CAP = 38, PER = 66, BL = 190;   // 世界寬、一邊插得下的箭、一枝畫出來的箭代表幾枝、船身半長
+// 生圖工具畫的圖（games/boat/img/，打包時內嵌）；讀不到就用程式畫的
+const IM = {};
+function loadImgs() { return Promise.all(Object.keys(IMGS).map(k => new Promise(r => { const i = new Image(); i.onload = () => { IM[k] = i; r(); }; i.onerror = () => r(); i.src = IMGS[k]; }))); }
+function cover(g, img, x, y, w, h, ay = .5) { const k = Math.max(w / img.width, h / img.height), dw = img.width * k, dh = img.height * k; g.drawImage(img, x + (w - dw) / 2, y + (h - dh) * ay, dw, dh); }
+function cutout(g, img, x, bottom, h) { const w = img.width * h / img.height; g.drawImage(img, x - w / 2, bottom - h, w, h); }
 const sfx = {
   twang() { if (!AC || G.st !== 'play' || !gate('tw', 70)) return; const t = NOW(); osc(180 + Math.random() * 60, t, .12, .05, 'triangle', 90); },
   thunk() { if (!AC || !gate('th', 45)) return; const t = NOW(); osc(120 + Math.random() * 40, t, .08, .14, 'square', 70); hiss(t, .05, .08, 1800, 2); },
@@ -77,39 +82,48 @@ function archer(g, x, y, k, u, seed) {
 }
 function arrowShape(g, x, y, a, k, red, al = 1) {
   g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k); g.globalAlpha = al; g.lineCap = 'round';
-  g.strokeStyle = OL; g.lineWidth = 5; g.beginPath(); g.moveTo(-46, 0); g.lineTo(0, 0); g.stroke(); g.strokeStyle = '#c98a4a'; g.lineWidth = 2.6; g.stroke();
-  g.fillStyle = '#9aa0ad'; g.strokeStyle = OL; g.lineWidth = 1.6; g.beginPath(); g.moveTo(9, 0); g.lineTo(-3, -5); g.lineTo(-3, 5); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = red ? '#e8452f' : '#ffffff'; g.beginPath(); g.moveTo(-48, 0); g.lineTo(-40, -6); g.lineTo(-30, -5); g.lineTo(-34, 0); g.lineTo(-30, 5); g.lineTo(-40, 6); g.closePath(); g.fill(); g.stroke();
+  const P = PT(), ol = P ? '#1c140e' : OL;
+  g.strokeStyle = ol; g.lineWidth = P ? 3.6 : 5; g.beginPath(); g.moveTo(-46, 0); g.lineTo(0, 0); g.stroke(); g.strokeStyle = P ? '#a07446' : '#c98a4a'; g.lineWidth = P ? 2 : 2.6; g.stroke();
+  g.fillStyle = '#9aa0ad'; g.strokeStyle = ol; g.lineWidth = P ? 1.1 : 1.6; g.beginPath(); g.moveTo(9, 0); g.lineTo(-3, -5); g.lineTo(-3, 5); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = red ? (P ? '#b8402e' : '#e8452f') : (P ? '#e6dfcc' : '#ffffff'); g.beginPath(); g.moveTo(-48, 0); g.lineTo(-40, -6); g.lineTo(-30, -5); g.lineTo(-34, 0); g.lineTo(-30, 5); g.lineTo(-40, 6); g.closePath(); g.fill(); g.stroke();
   g.restore();
 }
 // 插在草把上的箭（只畫箭尾那一段）
 function stuckArrow(g, x, y, a, red, al) {
   g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = al; g.lineCap = 'round';
-  g.strokeStyle = OL; g.lineWidth = 4.5; g.beginPath(); g.moveTo(-40, 0); g.lineTo(-8, 0); g.stroke(); g.strokeStyle = '#c98a4a'; g.lineWidth = 2.4; g.stroke();
-  g.fillStyle = red ? '#e8452f' : '#ffffff'; g.strokeStyle = OL; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-42, 0); g.lineTo(-35, -5); g.lineTo(-27, -4); g.lineTo(-30, 0); g.lineTo(-27, 4); g.lineTo(-35, 5); g.closePath(); g.fill(); g.stroke();
+  const P = PT(), ol = P ? '#1c140e' : OL;
+  g.strokeStyle = ol; g.lineWidth = P ? 3.4 : 4.5; g.beginPath(); g.moveTo(-40, 0); g.lineTo(-8, 0); g.stroke(); g.strokeStyle = P ? '#a07446' : '#c98a4a'; g.lineWidth = P ? 1.9 : 2.4; g.stroke();
+  g.fillStyle = red ? (P ? '#b8402e' : '#e8452f') : (P ? '#e6dfcc' : '#ffffff'); g.strokeStyle = ol; g.lineWidth = P ? 1 : 1.4; g.beginPath(); g.moveTo(-42, 0); g.lineTo(-35, -5); g.lineTo(-27, -4); g.lineTo(-30, 0); g.lineTo(-27, 4); g.lineTo(-35, 5); g.closePath(); g.fill(); g.stroke();
   g.restore();
 }
 // ———— 草船（從側面看，船心在 (0,0) 吃水線） ————
+const PT = () => !!IM.camp;   // 有生圖工具的圖時，船改用比較寫實、沉穩的顏色
 function hull(g) {
-  outlined(g, q => { q.moveTo(-BL - 30, -46); q.quadraticCurveTo(-BL + 10, 30, -BL + 60, 34); q.lineTo(BL - 60, 34); q.quadraticCurveTo(BL - 10, 30, BL + 30, -46); q.quadraticCurveTo(BL - 20, -30, BL - 60, -28); q.lineTo(-BL + 60, -28); q.quadraticCurveTo(-BL + 20, -30, -BL - 30, -46); q.closePath(); }, '#a8683a', 4);
-  g.fillStyle = '#8a5230'; g.beginPath(); g.moveTo(-BL + 40, 6); g.lineTo(BL - 40, 6); g.lineTo(BL - 50, 22); g.lineTo(-BL + 50, 22); g.closePath(); g.fill();
+  const P = PT();
+  outlined(g, q => { q.moveTo(-BL - 30, -46); q.quadraticCurveTo(-BL + 10, 30, -BL + 60, 34); q.lineTo(BL - 60, 34); q.quadraticCurveTo(BL - 10, 30, BL + 30, -46); q.quadraticCurveTo(BL - 20, -30, BL - 60, -28); q.lineTo(-BL + 60, -28); q.quadraticCurveTo(-BL + 20, -30, -BL - 30, -46); q.closePath(); }, P ? '#6e4e36' : '#a8683a', P ? 2.5 : 4, P ? '#1c140e' : OL);
+  if (P) { const hg = g.createLinearGradient(0, -30, 0, 34); hg.addColorStop(0, 'rgba(255,220,170,.18)'); hg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = hg; g.beginPath(); g.moveTo(-BL - 30, -46); g.quadraticCurveTo(-BL + 10, 30, -BL + 60, 34); g.lineTo(BL - 60, 34); g.quadraticCurveTo(BL - 10, 30, BL + 30, -46); g.quadraticCurveTo(BL - 20, -30, BL - 60, -28); g.lineTo(-BL + 60, -28); g.quadraticCurveTo(-BL + 20, -30, -BL - 30, -46); g.closePath(); g.fill(); }
+  g.fillStyle = P ? '#4e3524' : '#8a5230'; g.beginPath(); g.moveTo(-BL + 40, 6); g.lineTo(BL - 40, 6); g.lineTo(BL - 50, 22); g.lineTo(-BL + 50, 22); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(60,30,10,.4)'; g.lineWidth = 2; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 50, -26); g.lineTo(i * 50, 30); g.stroke(); }
 }
 function straw(g, t, far) {
   // 草把一束一束站在船上
   for (let i = 0; i < 9; i++) { const x = -BL + 34 + i * ((BL * 2 - 68) / 8), w = 36, h = 110 + (i % 2) * 8, top = -28 - h, sw = Math.sin(t * 1.6 + i) * 1.2;
-    outlined(g, q => { q.moveTo(x - w / 2, -24); q.quadraticCurveTo(x - w / 2 - 4, top + 30, x - 6 + sw, top); q.lineTo(x + 6 + sw, top); q.quadraticCurveTo(x + w / 2 + 4, top + 30, x + w / 2, -24); q.closePath(); }, far ? '#c9a24a' : '#f0c75a', 3);
+    const P = PT(); outlined(g, q => { q.moveTo(x - w / 2, -24); q.quadraticCurveTo(x - w / 2 - 4, top + 30, x - 6 + sw, top); q.lineTo(x + 6 + sw, top); q.quadraticCurveTo(x + w / 2 + 4, top + 30, x + w / 2, -24); q.closePath(); }, P ? '#b8935a' : far ? '#c9a24a' : '#f0c75a', P ? 2 : 3, P ? '#2a1d10' : OL);
+    if (P) { const sg = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); sg.addColorStop(0, 'rgba(255,235,180,.25)'); sg.addColorStop(.6, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(40,25,10,.35)'); g.fillStyle = sg; g.fillRect(x - w / 2 - 4, top, w + 8, -24 - top); }
     g.strokeStyle = far ? 'rgba(120,85,20,.5)' : 'rgba(150,105,25,.55)'; g.lineWidth = 1.6; for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(x + j * 8, -26); g.quadraticCurveTo(x + j * 10, top + 40, x + j * 3 + sw, top + 6); g.stroke(); }
-    g.fillStyle = '#a8683a'; g.fillRect(x - w / 2 + 2, -28 - h * .45, w - 4, 6); }
+    g.fillStyle = PT() ? '#5a3c24' : '#a8683a'; g.fillRect(x - w / 2 + 2, -28 - h * .45, w - 4, 6); }
 }
 function cabin(g, t, scared) {
-  outlined(g, q => { q.moveTo(-70, -28); q.lineTo(-70, -112); q.quadraticCurveTo(0, -150, 70, -112); q.lineTo(70, -28); q.closePath(); }, '#6b4a8a', 4);
-  outlined(g, q => q.roundRect(-56, -104, 112, 64, 10), '#2a2440', 3);
+  const P = PT(), ol = P ? '#1c140e' : OL;
+  outlined(g, q => { q.moveTo(-70, -28); q.lineTo(-70, -112); q.quadraticCurveTo(0, -150, 70, -112); q.lineTo(70, -28); q.closePath(); }, P ? '#2f5257' : '#6b4a8a', P ? 2.5 : 4, ol);
+  outlined(g, q => q.roundRect(-56, -104, 112, 64, 10), P ? '#1d2a2c' : '#2a2440', P ? 2 : 3, ol);
   g.save(); g.beginPath(); g.roundRect(-56, -104, 112, 64, 10); g.clip();
-  g.fillStyle = '#ffd77a'; g.beginPath(); g.arc(0, -60, 70, 0, TAU); g.fill();
-  zhuge(g, -22, -54, .52, t, 'calm'); lusu(g, 26, -52, .5, t, scared);
+  if (P) { const lg = g.createRadialGradient(0, -80, 4, 0, -70, 80); lg.addColorStop(0, '#ffd58a'); lg.addColorStop(1, '#a9773e'); g.fillStyle = lg; } else g.fillStyle = '#ffd77a'; g.beginPath(); g.arc(0, -60, 70, 0, TAU); g.fill();
+  if (IM.zhugeSit && IM.lusu) { g.save(); cutout(g, IM.zhugeSit, -26, -36 + Math.sin(t * 2) * .8, 64); cutout(g, IM.lusu, 28 + (scared ? Math.sin(t * 40) * 1.2 : 0), -36, 62); g.restore(); }
+  else { zhuge(g, -22, -54, .52, t, 'calm'); lusu(g, 26, -52, .5, t, scared); }
   g.restore();
-  outlined(g, q => { q.moveTo(-86, -112); q.quadraticCurveTo(0, -168, 86, -112); q.quadraticCurveTo(0, -140, -86, -112); q.closePath(); }, '#3a2f5a', 3);
+  outlined(g, q => { q.moveTo(-86, -112); q.quadraticCurveTo(0, -168, 86, -112); q.quadraticCurveTo(0, -140, -86, -112); q.closePath(); }, P ? '#2b2622' : '#3a2f5a', P ? 2.5 : 3, ol);
+  if (P) { g.fillStyle = '#ffcf6a'; g.beginPath(); g.arc(-60, -100, 7, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,200,100,.25)'; g.beginPath(); g.arc(-60, -100, 18 + Math.sin(t * 7) * 2, 0, TAU); g.fill(); }
 }
 // 鼓
 function drumIcon(g, x, y, r, hit) {
