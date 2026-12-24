@@ -18,7 +18,7 @@
 <script src="../lib/shim.js?v=1797020000" data-app="island" data-prefix="isl_"></script>
 <script src="../lib/avatar.js?v=1797140000"></script>
 <script src="qart.js?v=1795260000"></script>
-<script src="updates.js?v=1797900000"></script>
+<script src="updates.js?v=1797900001"></script>
 <style>html{background:#1B8FD0}body{margin:0}</style>
 <style>.ar-spin{display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-3px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:arspin .8s linear infinite}@keyframes arspin{to{transform:rotate(360deg)}}.ar-retry{margin-top:12px;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#E2513F;color:#fff;font-size:17px;font-weight:700}</style>
 </head><body>
@@ -701,6 +701,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 </style>
 <link rel="stylesheet" href="ui3.css?v=20261224b">
 <link rel="stylesheet" href="duel3.css?v=20261224a">
+<link rel="stylesheet" href="sea.css?v=20261224a">
 
 <div id="app"></div>
 <button id="scratchBtn" class="scratch-btn" type="button" hidden>✏️ 計算紙</button>
@@ -727,6 +728,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 <script src="duel.js?v=20261224a"></script>
 <script src="duel3.js?v=20261224a"></script>
 <script src="ui3.js?v=20261224a"></script>
+<script src="sea.js?v=20261224a"></script>
 <script>
 (function(){
 'use strict';
@@ -1558,6 +1560,7 @@ function walkHTML(sid){const st=stuById(sid)||{name:'',school:''},a=avatar(sid);
   return `<section class="walk" aria-label="島上走動：走到科目建築門口，點進入開始練習">
   <div class="walk3d" id="walk3d" hidden></div>
   <canvas id="walkCv" width="2400" height="1500"></canvas>
+  <div class="seabox" id="seaBox" hidden></div>
   <div class="walk-load" id="walkLoad" hidden><img data-gem="island" alt="" aria-hidden="true"><span>🏝️ 空中小島載入中…</span></div>
   <div class="walk-top">
     <button type="button" class="wh-toggle" data-act="walkHud" aria-expanded="${open}" aria-label="打開我的島選單"><span class="wh-av" style="--av:${a.c}">${a.e}</span><b>${esc(st.name)}</b><span class="wh-menu" aria-hidden="true">☰</span></button>
@@ -1703,10 +1706,15 @@ function bindWalkJoy(){const joy=document.getElementById('walkJoy'),knob=joy&&jo
   joy.onpointermove=e=>{if(e.buttons)setJoy(e)};
   const end=()=>{WALK.joy={x:0,y:0};if(knob)knob.style.transform=''};
   joy.onpointerup=end;joy.onpointercancel=end}
-function stopWalk(){if(WALK.raf)cancelAnimationFrame(WALK.raf);WALK.raf=0;if(window.M2&&M2.map)M2.map.stop();
+function stopWalk(sea){if(WALK.raf)cancelAnimationFrame(WALK.raf);WALK.raf=0;if(window.M2&&M2.map)M2.map.stop();if(window.SEA&&!sea)SEA.stop();
   if(typeof W3!=='undefined'){if(W3.raf)cancelAnimationFrame(W3.raf);W3.raf=0;W3.disposed=true;w3Dispose()}
   WALK.keys={};WALK.joy={x:0,y:0}}
-function initWalk2D(sid){const cv=document.getElementById('walkCv');if(!cv)return;stopWalk();
+/* 省電 2D 的新畫面（sea.js 航海圖）：12/26 10:00 換上，老師可先試玩；檔案沒載到就用舊的 */
+const seaOn=()=>islFullOn()&&!!window.SEA;
+function initSea(sid){const cv=document.getElementById('walkCv');stopWalk(1);cv.hidden=true;WALK.near=null;WALK.tx=WALK.ty=null;
+  for(const id of['walk3d','walkLoad','walkCross','walkKid','walkView']){const e=document.getElementById(id);if(e)e.hidden=true}
+  const tip=document.getElementById('walkTip');if(tip)tip.textContent='⛵ 點一座小島，小船就開過去打開';walkModeBtn(sid);SEA.start(sid)}
+function initWalk2D(sid){const cv=document.getElementById('walkCv');if(!cv)return;if(seaOn())return initSea(sid);stopWalk();
   cv.hidden=false;const b3=document.getElementById('walk3d');if(b3)b3.hidden=true;
   const ld=document.getElementById('walkLoad');if(ld)ld.hidden=true;
   const hud=document.getElementById('walkTip');if(hud)hud.textContent='🚶 點地面走過去・左下搖桿／WASD・走到門口才打開科目';
@@ -2421,6 +2429,7 @@ function initWalk(sid){const cv=document.getElementById('walkCv'),box=document.g
 document.addEventListener('keydown',e=>{if(!islFullOn()||S.view.n!=='stu'||!(document.getElementById('walkCv')||document.getElementById('walk3d')))return;
   if(window.M2&&M2.home&&M2.home.isOpen())return; /* 新地圖的小視窗開著：方向鍵不走路 */
   const k=e.key.toLowerCase();
+  if(window.SEA&&SEA.on()){if(!document.querySelector('#walkLb:not([hidden]),#walkPf:not([hidden]),.walk-hud.open,.modal,input:focus,textarea:focus')&&SEA.key(k))e.preventDefault();return}
   if((k==='enter'||k===' ')&&WALK.mode==='map'&&window.M2&&M2.map){const f=document.activeElement;if(f&&f!==document.body&&f.closest&&f.closest('button,input,textarea,select,a'))return;if(M2.map.enter())e.preventDefault();return}const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down'};
   if(map[k]){WALK.keys[map[k]]=true;WALK.tx=WALK.ty=null;e.preventDefault()}
   if((k==='enter'||k===' ')&&WALK.near){e.preventDefault();A.walkEnter({dataset:{s:WALK.near.subj||'',f:WALK.near.fac||'',m:(WALK.near.subj&&walkLock(S.view.sid,WALK.near.subj))||''}})}});
@@ -3252,6 +3261,7 @@ const A={
 };
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.xm-town .tw')){e.preventDefault();e.target.closest('.tw').dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 if(window.IDUEL){Object.assign(A,IDUEL.A);IDUEL.init({S,$,esc,toast,shuffle,SFX,say,rightText,students,kids,stuById,pubOf,unitsOf,isOpen,avById,avCode:id=>(S.stu[id]||{}).av||defaultAv(id),stuDoc,saveStu,unitTag,render:()=>render(),go,confetti,isTrialSid,TRIAL_SID,meInfo,schoolsList,SUBJS,save,fullOn:islFullOn})}
+if(window.SEA)SEA.init({S,A,esc,SFX,toast,subjState,unitSummary,stuDoc,avatar,todayPick,mapOn,m2Load});
 if(window.UI3)UI3.init({S,A,esc,SM,SUBJS,SFX,XBGM,TYPE_NAME,COVER,MG,MG_NEED,SO_CATS,XMAS:()=>XMAS,render:()=>render(),toast,subjState,unitsOf,isOpen,unitSummary,pubOf,ukey,stuDoc,stuById,saveStu,isTrialSid,kids,avatar,barHTML,charBlock,gamesOf,gameItemsLoose,mgRec,mgKey,mgGateOn,s3dOn,qBody,qLabel,rightText,CELLS,tick,dueList,findQ,masteredCount});
 if(window.ENP){ENP.use({S,esc,render,say,sayEl,answer,shuffle,wrap,SFX});Object.assign(A,ENP.acts)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el)}});

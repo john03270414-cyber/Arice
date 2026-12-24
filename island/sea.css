@@ -1,0 +1,53 @@
+/* 學習島「省電 2D」新畫面：航海圖。class 都用 sz 開頭，不會影響別的頁面 */
+.seabox{position:absolute;inset:0;z-index:0}
+.sz{position:absolute;inset:0;overflow:hidden;--u:16px;--pp:#FFFEFA;--pi:#17343C;--pm:#56717A;background:#7CC7D4;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer}
+.sz.night{background:#4B568C}
+.walk .sz canvas.sz-bg{position:absolute;inset:0;width:100%;height:100%;cursor:inherit;touch-action:manipulation}
+.sz-is{position:absolute;inset:0;pointer-events:none}
+.sz-i{position:absolute;display:grid;justify-items:center;align-content:start;padding:0;border:0;background:none;color:var(--pi);font:inherit;pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .35s;-webkit-tap-highlight-color:transparent}
+.sz-i.ok{opacity:1}
+.sz-i>img{display:block;width:100%;height:auto;transition:transform .16s cubic-bezier(.3,1.4,.5,1);transform-origin:50% 82%;pointer-events:none}
+.sz-i:active>img{transform:scale(1.06)}
+@media (hover:hover){.sz-i:hover>img{transform:scale(1.04)}}
+.sz-p{position:relative;display:grid;justify-items:center;gap:.22em;margin-top:-9.5%;padding:.36em .85em .48em;border-radius:.85em;background:var(--pp);box-shadow:0 3px 0 rgba(15,45,55,.18);font-size:calc(var(--u)*.94);line-height:1.25;white-space:nowrap}
+.sz-p b{font-weight:400;font-size:1.16em}
+.big .sz-p{font-size:calc(var(--u)*1.04)}.big .sz-p b{font-size:1.24em}
+.sz-s{display:flex;align-items:center;gap:.45em;font-size:max(13px,.82em);color:var(--pm);font-variant-numeric:tabular-nums}
+.sz-bar{width:3.6em;height:.52em;border-radius:1em;background:#DCE7E6;overflow:hidden}.sz-bar u{display:block;height:100%;border-radius:1em;background:#2E9E6B}
+.sz-ic{width:1.15em;height:1.15em;flex:none;margin-right:-.15em}
+.sz-i.lock>img{filter:saturate(.2) brightness(1.04);opacity:.72}.sz-i.lock .sz-p{background:#EDF2F1;color:var(--pm)}
+.sz-i:focus-visible{outline:none}.sz-i:focus-visible .sz-p{outline:4px solid #FFD34D;outline-offset:2px}
+.sz-td{position:absolute;left:calc(50% + var(--dx,0px));top:-4%;padding:.3em .8em .36em;border-radius:.7em;background:#E8573F;color:#fff;font-size:max(14px,calc(var(--u)*.94));line-height:1.2;white-space:nowrap;transform:translateX(-50%);box-shadow:0 3px 0 rgba(120,30,15,.34);animation:szHop 1.5s ease-in-out .6s 4}
+.sz-td::after{content:"";position:absolute;left:max(16px,calc(50% - var(--dx,0px)));top:calc(100% - 1px);margin-left:-7px;border:7px solid transparent;border-top-color:#E8573F;border-bottom:0}
+@keyframes szHop{0%,60%,100%{transform:translate(-50%,0)}30%{transform:translate(-50%,-7px)}}
+.sz-rt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sz-rt path{fill:none;stroke:rgba(255,255,255,.92);stroke-width:5;stroke-linecap:round;stroke-dasharray:1 15;opacity:0;transition:opacity .4s}.sz.sail .sz-rt path{opacity:1;transition:none}
+.sz-b{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.sz-bb{display:block;position:relative;animation:szBob 3.2s ease-in-out infinite;transform-origin:50% 88%}
+.sz-bb img{display:block;width:100%;height:auto;transition:transform .22s}.sz-bf{margin-top:-15%}
+.sz-b.lf .sz-bk,.sz-b.lf .sz-bf{transform:scaleX(-1)}
+.sz-b .av{position:absolute;left:27.5%;bottom:21%;width:calc(var(--bw,100px)*.45);height:calc(var(--bw,100px)*.45);box-sizing:border-box;display:grid;place-items:center;overflow:hidden;border:3px solid #fff;border-radius:50%;background:var(--av,#D6E8FF);font-size:calc(var(--bw,100px)*.29);line-height:1;box-shadow:0 2px 6px rgba(15,45,55,.25)}
+.sz-b .av>*{max-width:100%;max-height:100%}.sz-b .av>svg,.sz-b .av>img{width:100%;height:100%;object-fit:cover}
+.sz-bf{position:relative}
+.sz-wk{position:absolute;left:4%;right:4%;bottom:-3%;height:15%;border-radius:50%;background:rgba(255,255,255,.55);animation:szWk 3.2s ease-in-out infinite}
+.night .sz-wk{background:rgba(222,226,255,.32)}
+.night .sz-bb::after{content:"";position:absolute;left:12%;top:18%;width:82%;height:76%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,206,120,.34),rgba(255,206,120,0));pointer-events:none}
+.sz-b.go .sz-bb{animation-duration:.8s}.sz-b.go .sz-wk{animation-duration:.4s}
+@keyframes szBob{0%,100%{transform:translateY(0) rotate(-1.6deg)}50%{transform:translateY(-4px) rotate(1.6deg)}}
+@keyframes szWk{0%,100%{transform:scaleX(1);opacity:.85}50%{transform:scaleX(.9);opacity:.55}}
+.sz-tip{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);padding:.5em .95em;border-radius:.8em;background:#0E3A49;color:#fff;font-size:max(14px,calc(var(--u)*1));line-height:1.3;white-space:nowrap}
+.sz-tip::after{content:"";position:absolute;left:50%;top:calc(100% - 1px);margin-left:-8px;border:8px solid transparent;border-top-color:#0E3A49;border-bottom:0}
+.sz-gl{position:absolute;left:0;z-index:1;width:96px;height:40px;pointer-events:none;animation:szFly 17s linear forwards}.sz-gl i{position:absolute;width:26px;left:0;top:14px}.sz-gl i+i{left:34px;top:0;width:20px}.sz-gl i+i+i{left:58px;top:20px;width:17px}.sz-gl svg{display:block;width:100%;overflow:visible;fill:none;stroke:#FFFEFA;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 1px rgba(20,70,90,.3));animation:szFlap .62s ease-in-out infinite alternate}.sz-gl i+i svg{animation-delay:-.2s}.sz-gl i+i+i svg{animation-delay:-.4s}
+@keyframes szFly{from{transform:translate(-110px,18px)}to{transform:translate(calc(100vw + 20px),-22px)}}
+@keyframes szFlap{from{transform:scaleY(1)}to{transform:scaleY(.25)}}
+.sz-rg{position:absolute;width:46px;height:18px;margin:-9px 0 0 -23px;border:3px solid rgba(255,255,255,.9);border-radius:50%;pointer-events:none;animation:szRg .7s ease-out forwards}
+@keyframes szRg{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}
+.sz.rest .sz-bb,.sz.rest .sz-wk,.sz.rest .sz-td{animation-play-state:paused}
+.sz.tiny .sz-s{display:none}.sz.tiny .big .sz-p{padding:.22em .7em .3em}
+/* 這個畫面用不到搖桿、小地圖和準心，決鬥場就在海圖上；公告可以拉長 */
+.walk.sz-on .walk-joy,.walk.sz-on canvas.walk-map,.walk.sz-on .walk-cross,.walk.sz-on .wh-duel{display:none}
+.walk.sz-on .walk-top{right:calc(12px + env(safe-area-inset-right,0px))}
+@media (max-width:700px){.walk.sz-on .walk-enter{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:calc(50% - 32px)}}
+@media (max-width:560px){.sz-tip{bottom:auto;top:calc(100% + 5px)}.sz-tip::after{top:auto;bottom:calc(100% - 1px);border:8px solid transparent;border-bottom-color:#0E3A49;border-top:0}.sz-s{font-size:12.5px}.sz-i:not(.big) .sz-s{display:none}.sz-p{padding:.28em .7em .36em}}
+@media (max-height:540px) and (orientation:landscape){.sz-s,.sz-tip{display:none}.walk.sz-on .walk-enter{left:auto;right:calc(88px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:none;min-height:50px;font-size:17px;padding:0 20px}.walk.sz-on .walk-enter:active{transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.sz-bb,.sz-wk,.sz-td{animation:none}.sz-i>img{transition:none}}
