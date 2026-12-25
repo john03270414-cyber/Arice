@@ -25,9 +25,10 @@
     var B = R.board = LV.Board(bw, {
       edit: TEACH, by: ST ? LV.me.sid : 't', nameOf: function (id) { return names[id] || (id === 't' ? '' : '同學'); },
       onOps: function (ops) { out(ops); }, onLaser: function (x, y) { if (T) { hub.castLaser({ x: x, y: y, by: 't' }); if (rec) rec.ops([{ o: 'l', x: x, y: y }]); } else if (peer) peer.sendLaser({ x: x, y: y }); },
-      onSel: showSel, onSelMove: placeSel, onPages: pagesUi, onHist: function (u, r) { LV.$$('[data-undo]', root).forEach(function (b) { b.disabled = !u; }); LV.$$('[data-redo]', root).forEach(function (b) { b.disabled = !r; }); }, onText: textBox,
+      onSel: showSel, onSelMove: placeSel, onPages: pagesUi, onHist: function (u, r) { hs = [u, r]; histUi(); }, onText: textBox,
       onPen: function () { if (TEACH) LV.toast('偵測到觸控筆：之後手掌碰到不會畫線'); }
     });
+    var hs; function histUi() { LV.$$('[data-undo]', root).forEach(function (b) { b.disabled = !hs || !hs[0]; }); LV.$$('[data-redo]', root).forEach(function (b) { b.disabled = !hs || !hs[1]; }); }
     function out(ops) { if (T) commit(ops, ''); else if (peer) peer.send({ t: 'ops', o: ops }); }
 
     /* ================= 老師端核心 ================= */
@@ -318,6 +319,9 @@
     selbar.addEventListener('click', function (e) { var t = e.target.closest('[data-a]'); if (!t) return; if (t.dataset.a === 'del') B.delSel(); else B.dupSel(); });
     function placeSel() {
       var r = B.selRect && B.sel.length ? B.selRect() : null; if (!r) { selbar.hidden = true; return; } var a = B.toPx(r[0], r[1]), b = B.toPx(r[2], r[3]), W = bw.clientWidth, H = bw.clientHeight, sw = selbar.offsetWidth || 150; selbar.style.left = LV.clamp((a[0] + b[0]) / 2 - sw / 2, 4, Math.max(4, W - sw - 4)) + 'px'; selbar.style.top = (a[1] > 54 ? a[1] - 50 : Math.min(H - 44, b[1] + 12)) + 'px';
+      var body = $('.rbody', root), sg = $('.stg', root);
+      if (!fcard.hidden && tall()) { if (fcard.parentNode !== body) body.appendChild(fcard); var ty = sg.offsetTop + sg.offsetHeight + (qbar.hidden ? 0 : 46) + 6; fcard.style.left = ''; fcard.style.top = ty + 'px'; fcard.style.maxHeight = Math.max(120, body.clientHeight - ty - 8) + 'px'; return; }
+      if (fcard.parentNode !== sg) { sg.appendChild(fcard); }
       if (!fcard.hidden) { var cw = fcard.offsetWidth, st = $('.stg', root).clientHeight; fcard.style.maxHeight = (st - 16) + 'px'; var ch = fcard.offsetHeight, x = W - b[0] >= cw + 12 ? b[0] + 14 : a[0] >= cw + 12 ? a[0] - cw - 14 : W - cw - 8; fcard.style.left = x + 'px'; fcard.style.top = LV.clamp(a[1], 8, Math.max(8, st - ch - 8)) + 'px'; }
     }
 
@@ -346,7 +350,7 @@
     function railUi() {
       var h = ''; if (TEACH) { h = TOOLS.map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (B.tool === t[0] ? 'on' : '') + '" aria-pressed="' + (B.tool === t[0]) + '" title="' + t[2] + '" aria-label="' + t[2] + '">' + I(t[1]) + '</button>'; }).join('') + '<hr>' + [['kit', 'kit', '教具'], ['pic', 'img', '放圖片'], ['cov', 'layers', '遮板']].map(function (t) { return '<button type="button" data-x="' + t[0] + '" title="' + t[2] + '" aria-label="' + t[2] + '">' + I(t[1]) + '</button>'; }).join('') + '<hr><button type="button" data-undo disabled title="復原" aria-label="復原">' + I('undo') + '</button><button type="button" data-redo disabled title="重做" aria-label="重做">' + I('redo') + '</button><button type="button" data-x="clr" title="清空這一頁" aria-label="清空這一頁">' + I('trash') + '</button>'; }
       else if (myPen) h = [TOOLS[1], TOOLS[3], TOOLS[6]].map(function (t) { return '<button type="button" data-t="' + t[0] + '" class="' + (B.tool === t[0] ? 'on' : '') + '" aria-label="' + t[2] + '">' + I(t[1]) + '</button>'; }).join('') + '<hr><button type="button" data-undo disabled aria-label="復原">' + I('undo') + '</button>';
-      rail.innerHTML = h;
+      rail.innerHTML = h; histUi();
     }
     rail.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t) return; if (cur) { cur(true); cur = null; }
@@ -357,7 +361,7 @@
     });
     function railUi2() { LV.$$('[data-t]', rail).forEach(function (b) { var on = b.dataset.t === B.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
     function inkUi() {
-      var t = B.tool, g = B.doc.now().bg.th === 'g' && !B.doc.now().bg.f ? 1 : 0, h = ''; if (!B.edit) { ink.innerHTML = ''; return; }
+      var t = B.tool, g = B.doc.now().bg.th === 'g' && !B.doc.now().bg.f ? 1 : 0, h = ''; ink.dataset.t = t; if (!B.edit) { ink.innerHTML = ''; return; }
       if (t === 'shape') h += SHP.map(function (s) { return '<button type="button" class="sh' + (B.shape === s[0] ? ' on' : '') + '" data-sh="' + s[0] + '" aria-label="' + s[2] + '">' + I(s[1], 20) + '</button>'; }).join('') + '<i></i>';
       if (/^(pen|shape|text|hl)$/.test(t)) h += (t === 'hl' ? LV.HLC : LV.INK).map(function (c, i) { var on = (t === 'hl' ? B.hcolor : B.color) === i; return '<button type="button" class="co' + (on ? ' on' : '') + '" data-co="' + i + '" style="--c:' + c[g] + '" aria-label="' + (t === 'hl' ? HN : CN)[i] + '色" aria-pressed="' + on + '"></button>'; }).join('') + '<i></i>';
       if (/^(pen|shape|text|hl|er)$/.test(t)) h += [0, 1, 2].map(function (i) { return '<button type="button" class="sz' + (B.size === i ? ' on' : '') + '" data-sz="' + i + '" aria-label="' + ['細', '中', '粗'][i] + '"><s style="width:' + [6, 11, 18][i] + 'px;height:' + [6, 11, 18][i] + 'px"></s></button>'; }).join(''); ink.innerHTML = h;
@@ -433,7 +437,6 @@
     R.say = say; R.setStage = setStage; R.setMic = setMic; R.setCam = setCam; R.setUp = setUp; R.givePen = givePen; R.useStage = useStage; R.state = function () { return { stage: stage, chat: chat, me: me, up: up, hands: hands, drawer: drawer, pen: myPen, att: att, dead: dead }; }; R.addWidget = addWidget;
     if (ST && root.clientWidth < 900 && root.clientHeight > root.clientWidth * 1.05) { drawer = 'chat'; dr.hidden = false; dr.dataset.k = 'chat'; drawDrawer(); }
     railUi(); botUi(); if (!T) names.t = ''; drawTiles(); inkUi(); pagesUi(); layout(); setTimeout(layout, 60); setTimeout(layout, 400);
-    if (T) { LV.$$('[data-undo],[data-redo]', rail).forEach(function (b) { b.disabled = true; }); }
     return R;
   };
 /* 老師平常 640×480 就很清楚（學生那邊是小格子），切到「大臉」才開 720p；救過一次還斷（lv=1）就用最省的 */
