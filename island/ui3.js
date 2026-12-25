@@ -179,7 +179,7 @@ function profile(v){const sid=v.sid,st=X.stuById(sid);if(!st)return null;const d
     return `<section class="bx3 sj3 z-${z}"><div class="sp3"><h2>${subj}<small>${esc(ss.pub)}版</small></h2><b class="pc3">${tt?Math.round(dn/tt*100):0}%</b></div><ul class="ur3">${rows}</ul>${weak?`<h3>最常錯的題目</h3><ul class="wk3">${weak}</ul>`:''}${subj==='國語'?`<details class="cd3"><summary>我的生字</summary>${X.charBlock(sid,subj,ss.pub,ss.units,'我的生字')}</details>`:''}</section>`}).join('');
   return `<div class="u3p pf3"><header class="u3h"><button type="button" class="u3b" data-act="backStu">${IC.back}地圖</button><span class="av" style="--av:${a.c}">${a.e}</span><div class="u3t"><h1>${esc(st.name)}</h1><p>學習檔案</p></div></header>
   <div class="nm3"><span><b>${ms}</b>題學會了</span><span><b>${total}</b>題做過</span><span><b>${days}</b>天有練習</span><span class="${due?'w':''}"><b>${due}</b>題要救回來</span></div>
-  <p class="lgd3"><i class="g"></i>學會了：同一題答對兩次，中間隔 20 分鐘以上<i class="y"></i>還在練<i class="r"></i>錯很多</p><div class="pfs3">${bl}</div></div>`}
+  <p class="lgd3"><span><i class="g"></i>學會了：同一題答對兩次，中間隔 20 分鐘以上</span><span><i class="y"></i>還在練</span><span><i class="r"></i>錯很多</span></p><div class="pfs3">${bl}</div></div>`}
 
 /* ---------- 接到 index.html ---------- */
 const VIEWS={subj,unit,cover,play,result,profile};

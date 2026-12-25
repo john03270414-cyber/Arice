@@ -699,7 +699,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 @keyframes soIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tl .ev{opacity:1;transform:none}.tl.play .ev,.sonote{animation:none}}
 </style>
-<link rel="stylesheet" href="ui3.css?v=20261224b">
+<link rel="stylesheet" href="ui3.css?v=20261225a">
 <link rel="stylesheet" href="duel3.css?v=20261224a">
 <link rel="stylesheet" href="sea.css?v=20261224a">
 
@@ -727,7 +727,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 <script src="demo.js"></script>
 <script src="duel.js?v=20261224a"></script>
 <script src="duel3.js?v=20261224a"></script>
-<script src="ui3.js?v=20261224a"></script>
+<script src="ui3.js?v=20261225a"></script>
 <script src="sea.js?v=20261224a"></script>
 <script>
 (function(){
@@ -1365,14 +1365,16 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
 #xmaint .cd b{display:block;font:800 28px/1.1 ui-monospace,Menlo,monospace}#xmaint .cd span{font-size:12px;opacity:.85}
 #xmaint ul{list-style:none;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:#FFF1EC;text-align:left;font-size:15.5px;line-height:1.9}
 #xmaint .foot{font-size:13px;color:#8A6A60}
+@media (max-width:430px),(max-height:700px){#xmaint{padding:12px;overflow:auto}#xmaint .card{padding:36px 18px 16px}#xmaint .ic{font-size:46px;margin:4px 0 4px}#xmaint h1{font-size:25px;margin-bottom:6px}#xmaint .msg{font-size:15.5px;margin-bottom:10px}#xmaint .cd{margin-bottom:10px}#xmaint ul{margin-bottom:10px;padding:8px 14px;line-height:1.75}}
+@media (max-height:470px){#xmaint ul,#xmaint .ic{display:none}#xmaint .card{padding-top:44px}}
 @media (prefers-reduced-motion:reduce){#xmaint .fl{display:none}#xmaint .ic{animation:none}}
 </style><div class="fl" aria-hidden="true">${fl}</div><div class="card"><div class="tape" aria-hidden="true"></div><div class="lights" aria-hidden="true"></div>
 <div class="ic" aria-hidden="true">${full?'🏝️🔧':'🎅🔧'}</div><h1 id="xm-mt-h">${full?'學習島版本維修中':'學習島聖誕版更新中'}</h1>
 <p class="msg">${full?'聖誕版結束囉！我們正在換上最新版本，<br>也正在統計聖誕期間表現最好的同學。':'聖誕老人和小精靈正在幫學習島換上聖誕新裝，<br>這段時間暫時不能使用。'}</p>
 <div class="cd" aria-live="polite"><div><b id="xmt-h">--</b><span>小時</span></div><div><b id="xmt-m">--</b><span>分</span></div><div><b id="xmt-s">--</b><span>秒</span></div></div>
 <p class="msg" style="margin-top:-4px">${full?'最新版本 <b>今天早上 10:00</b> 開放':'預計 <b>12 月 1 日（星期二）下午 3:00</b> 完成'}</p>
-<ul>${full?'<li>🏝️ 全螢幕 3D 島，在島上走動找科目</li><li>💬 全體聊天室、看得到誰上線</li><li>📢 公告跑馬燈</li><li>🎵 背景音樂</li>':'<li>🎄 聖誕小鎮地圖，搭小火車去每一科</li><li>🎁 聖誕倒數日曆，每天練習打開禮物拿點數</li><li>🌟 每月學習之星前 2 名加 10 點</li><li>🎵 聖誕音樂、答對灑雪花</li>'}</ul>
-<div class="foot">中正補習班・Arice　時間到了重新整理就能進去囉！</div></div>`;
+<ul>${full?'<li>🗺️ 全新像素地圖</li><li>🎬 24 支地理動畫，看完動手試</li><li>⛵ 五科都換成航線圖</li><li>🎮 單元遊戲全部重畫</li>':'<li>🎄 聖誕小鎮地圖，搭小火車去每一科</li><li>🎁 聖誕倒數日曆，每天練習打開禮物拿點數</li><li>🌟 每月學習之星前 2 名加 10 點</li><li>🎵 聖誕音樂、答對灑雪花</li>'}</ul>
+<div class="foot">時間到了會自動打開，不用一直按！</div></div>`;
     document.body.appendChild(m);tick()}
   function tick(){const W=curWin();const left=Math.max(0,(W?W.to:Date.now())-Date.now());const h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),se=Math.floor(left%6e4/1e3);const p=n=>String(n).padStart(2,'0');
     const a=document.getElementById('xmt-h');if(a){a.textContent=p(h);document.getElementById('xmt-m').textContent=p(mi);document.getElementById('xmt-s').textContent=p(se)}}
