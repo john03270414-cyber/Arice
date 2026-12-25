@@ -25,7 +25,7 @@
 - 決鬥場新畫面 `island/duel3.js`＋`duel3.css`（12/26 10:00 開放）：只管畫面，規則、連線、存成績都還在 `duel.js`，兩邊按鈕的 `data-act` 一樣。整個畫面就是棋盤，三種排法的位置寫在 `GRID`（橫的平板 9×5、直的 5×9、手機 7×7）。小圖在 `island/assets/duel/sprite.webp`（6×6 格，順序看 `IX`），文字裡的表情符號由 `ico()` 自動換成小圖。自己的 class 都用 `q` 結尾或 `q-` 開頭，才不會跟別的頁面打架。改檔後 `island/index.html` 的 `duel3.js?v=`、`duel3.css?v=` 要換。
 
 - 動畫館 `island/geo.html`：地理 24 支＋數學 11 支（`ep-math1/2.js`）＋自然 18 支（`ep-sci1/2.js`），都放在 `island/geo/ep-*.js`（`G.add('代號',{...})`），畫圖工具在 `art.js`、教具（蛋糕、杯子、算式卡……）在 `kit.js`、立體地圖在 `tw3d.js`、播放器在 `core.js`（三科片單在 `G.SB`）。學習島用 iframe 打開，看完和「考考你」的結果用 postMessage 傳回來，存在 `stu/{學生}.geo`，老師後台「🎬 教學動畫」看。改檔後，`geo.html` 裡的 `?v=` 和 `island/ui3.js` 的 `GEOV` 一起換。
-  - 數學、自然教學 12/28 10:00 對學生開放（`ui3.js` 的 `EDU_FROM`／`eduOn()`，或 `ARPV`）；地理早就開了，不受影響。
+  - 數學、自然教學 12/26 10:00 對學生開放（`ui3.js` 的 `EDU_FROM`／`eduOn()`，或 `ARPV`）；地理早就開了，不受影響。
   - 教學以**易懂**為主：一步只講一件事、先問「猜猜看」（步驟的 `ask:{o,a}`）再看圖、講最常錯的地方、最後「動手試」和 3 題「考考你」。分數寫成 `1/2`、`3又1/4`，畫面會自動變成直的，旁白另外用 `v` 或自動唸法。
   - 哪一題對到哪一支：數學在 `EPM`（關鍵字）＋`EPMU`（各版本單元）、自然在 `EPU`，個別指定用 `EPQ`。還沒做的：數學第 1～5 單元、南一自然 SN12、SN13、SN21～SN23、SN43。
 - 學習島新版內頁 `island/ui3.js`＋`ui3.css`（12/26 10:00 開放，`islFullOn()` 判斷）：科目航線圖、單元四站、重點卡、練習、結果、學習檔案、小遊戲封面。只管畫面，出題和存成績還是 `island/index.html`。題目對到哪支動畫寫在 `EPU`（關鍵字）和 `EPQ`（直接指定）。圖在 `island/assets/ui/`。改檔後 `island/index.html` 的 `ui3.js?v=`、`ui3.css?v=` 要換。
