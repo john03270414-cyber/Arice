@@ -1347,7 +1347,9 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
   const inWin=()=>!!curWin();
   const isTeacher=()=>!!(window.ARICE&&ARICE.me&&ARICE.me.role==='teacher');
   const wasIn=inWin();
-  function show(){const W=curWin();if(skip||isTeacher()||!W||document.getElementById('xmaint'))return;const full=W.kind==='full';const m=document.createElement('div');m.id='xmaint';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','xm-mt-h');
+  /* 還沒登入時，告示牌會蓋住登入畫面：給老師一顆「老師登入」，按了先收起來；登入的是學生就再擋回去 */
+  let login=false;const noRole=()=>{const me=window.ARICE&&ARICE.me;return !!document.getElementById('ar-login')&&!!me&&me.role==='none'};
+  function show(){const W=curWin();if(login&&!noRole())login=false;if(skip||login||isTeacher()||!W||document.getElementById('xmaint'))return;const full=W.kind==='full';const m=document.createElement('div');m.id='xmaint';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','xm-mt-h');
     let fl='';for(let i=0;i<40;i++)fl+=`<i style="left:${(Math.random()*100).toFixed(1)}%;width:${(3+Math.random()*5).toFixed(1)}px;height:${(3+Math.random()*5).toFixed(1)}px;animation-duration:${(8+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s"></i>`;
     m.innerHTML=`<style>
 #xmaint{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 500px at 50% 110%,#2E3C7C,transparent 70%),linear-gradient(170deg,#0E1433 0%,#1A2350 55%,#3B3F7A 100%);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:auto}
@@ -1365,6 +1367,7 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
 #xmaint .cd b{display:block;font:800 28px/1.1 ui-monospace,Menlo,monospace}#xmaint .cd span{font-size:12px;opacity:.85}
 #xmaint ul{list-style:none;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:#FFF1EC;text-align:left;font-size:15.5px;line-height:1.9}
 #xmaint .foot{font-size:13px;color:#8A6A60}
+#xmaint .tin{margin:12px auto 0;min-height:44px;padding:0 20px;border:1.5px solid #D9C3B8;border-radius:999px;background:#fff;color:#6B4A40;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}#xmaint .tin:not([hidden]){display:block}#xmaint .tin:focus-visible{outline:3px solid #1E88E5;outline-offset:2px}
 @media (max-width:430px),(max-height:700px){#xmaint{padding:12px;overflow:auto}#xmaint .card{padding:36px 18px 16px}#xmaint .ic{font-size:46px;margin:4px 0 4px}#xmaint h1{font-size:25px;margin-bottom:6px}#xmaint .msg{font-size:15.5px;margin-bottom:10px}#xmaint .cd{margin-bottom:10px}#xmaint ul{margin-bottom:10px;padding:8px 14px;line-height:1.75}}
 @media (max-height:470px){#xmaint ul,#xmaint .ic{display:none}#xmaint .card{padding-top:44px}}
 @media (prefers-reduced-motion:reduce){#xmaint .fl{display:none}#xmaint .ic{animation:none}}
@@ -1374,9 +1377,10 @@ function xmBurst(){if(!XMAS)return;try{if(matchMedia('(prefers-reduced-motion: r
 <div class="cd" aria-live="polite"><div><b id="xmt-h">--</b><span>小時</span></div><div><b id="xmt-m">--</b><span>分</span></div><div><b id="xmt-s">--</b><span>秒</span></div></div>
 <p class="msg" style="margin-top:-4px">${full?'最新版本 <b>今天早上 10:00</b> 開放':'預計 <b>12 月 1 日（星期二）下午 3:00</b> 完成'}</p>
 <ul>${full?'<li>🗺️ 全新像素地圖</li><li>🎬 24 支地理動畫，看完動手試</li><li>⛵ 五科都換成航線圖</li><li>🎮 單元遊戲全部重畫</li>':'<li>🎄 聖誕小鎮地圖，搭小火車去每一科</li><li>🎁 聖誕倒數日曆，每天練習打開禮物拿點數</li><li>🌟 每月學習之星前 2 名加 10 點</li><li>🎵 聖誕音樂、答對灑雪花</li>'}</ul>
-<div class="foot">時間到了會自動打開，不用一直按！</div></div>`;
+<div class="foot">時間到了會自動打開，不用一直按！</div><button type="button" class="tin" hidden>🔒 老師登入</button></div>`;
+    m.querySelector('.tin').onclick=()=>{login=true;m.remove();const e=document.getElementById('ar-em');if(e)e.focus()};
     document.body.appendChild(m);tick()}
-  function tick(){const W=curWin();const left=Math.max(0,(W?W.to:Date.now())-Date.now());const h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),se=Math.floor(left%6e4/1e3);const p=n=>String(n).padStart(2,'0');
+  function tick(){const tb=document.querySelector('#xmaint .tin');if(tb)tb.hidden=!noRole();const W=curWin();const left=Math.max(0,(W?W.to:Date.now())-Date.now());const h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),se=Math.floor(left%6e4/1e3);const p=n=>String(n).padStart(2,'0');
     const a=document.getElementById('xmt-h');if(a){a.textContent=p(h);document.getElementById('xmt-m').textContent=p(mi);document.getElementById('xmt-s').textContent=p(se)}}
   function check(){if(inWin())show();else if(document.getElementById('xmaint')||wasIn){location.reload()}}
   const go=()=>{if(inWin())show();setInterval(()=>{tick();const n=Date.now();const el=document.getElementById('xmaint');
