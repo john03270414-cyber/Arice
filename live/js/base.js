@@ -105,6 +105,20 @@
   /* 長字串切成幾份存（一份文件最多 1 MB） */
   LV.cut = function (s, n) { var a = []; for (var i = 0; i < s.length; i += n) a.push(s.slice(i, i + n)); return a.length ? a : ['']; };
 
+  /* 檢查紀錄：鏡頭斷線、畫面卡住都記在這台裝置；老師按「複製檢查資訊」就能傳給幫忙修的人（沒有學生姓名、沒有內容） */
+  var dg = []; try { dg = JSON.parse(LV.ls('dg') || '[]') || []; } catch (e) { dg = []; }
+  LV.log = function (s) { var d = new Date(); dg.push((d.getMonth() + 1) + '/' + d.getDate() + ' ' + LV.hm(d) + ':' + p2(d.getSeconds()) + ' ' + s); dg = dg.slice(-60); LV.ls('dg', JSON.stringify(dg)); };
+  LV.report = function () {
+    var n = navigator, r = LV.room, a = ['【直播教室檢查資訊】', n.userAgent, '畫面 ' + innerWidth + '×' + innerHeight + ' @' + devicePixelRatio + '　核心 ' + (n.hardwareConcurrency || '?') + '　記憶體 ' + (n.deviceMemory || '?')];
+    try { if (r) { var m = r.o.media || {}, v = m.v && m.v.getSettings(), s = r.stat(); a.push('鏡頭 ' + (v ? v.width + '×' + v.height + ' ' + Math.round(v.frameRate || 0) + '格 ' + m.v.readyState + (m.v.muted ? ' 暫停' : '') : '關') + '　麥克風 ' + (m.a ? m.a.readyState + (m.a.muted ? ' 暫停' : '') : '關') + '　聲音 ' + LV.Audio.ctx().state, '白板清晰度 ' + s.q + '　卡住 ' + s.lag + ' 次，最久 ' + s.max + ' 毫秒　學生 ' + s.n); } } catch (e) { a.push('（讀不到教室狀態）'); }
+    return a.concat(dg.slice(-40)).join('\n');
+  };
+  LV.copyReport = function () {
+    var t = LV.report(), ok = function () { LV.toast('複製好了，貼到訊息裡就可以', 'ok'); };
+    function old() { var x = LV.el('<textarea readonly style="position:fixed;top:0;left:0;opacity:0"></textarea>'); x.value = t; document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length); var y = false; try { y = document.execCommand('copy'); } catch (e) {} x.remove(); if (y) ok(); else LV.toast('這個瀏覽器不能複製，請改用截圖。', 'bad'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+  };
+
   /* 事件 */
   LV.bus = function () { var h = {}; return { on: function (k, f) { (h[k] = h[k] || []).push(f); return function () { h[k] = h[k].filter(function (x) { return x !== f; }); }; }, emit: function (k, a, b) { (h[k] || []).slice().forEach(function (f) { try { f(a, b); } catch (e) { console.error(e); } }); } }; };
 })();

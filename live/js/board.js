@@ -196,23 +196,26 @@
     host.appendChild(root);
     var cv = LV.$$('canvas', root), cx = cv.map(function (c) { return c.getContext('2d'); }), tags = LV.$('.tags', root);
     var cw = 0, ch = 0, dpr = 1, fit = 1, ox = 0, oy = 0, need = { b: 1, i: 1, o: 1 }, raf = 0, dead = false;
-    var lasers = {}, live = null, marquee = null, preview = null, drag = null, penSeen = false, undo = [], redo = [], buf = null, bufT = 0;
+    var lasers = {}, live = null, marquee = null, preview = null, drag = null, penSeen = false, undo = [], redo = [], buf = null, bufT = 0, qual = 1, slow = 0, slowN = 0, kt = 0, lower = false;
     B.el = root;
     function S() { return fit * B.view.z; }
     function setT(c) { var s = S() * dpr; c.setTransform(s, 0, 0, s, (ox + B.view.x) * dpr, (oy + B.view.y) * dpr); }
     function resize() {
-      var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; var d = Math.min(2, window.devicePixelRatio || 1);
+      var r = root.getBoundingClientRect(); if (!r.width || !r.height) return; var d = Math.min(2, window.devicePixelRatio || 1); d = Math.max(Math.min(1, d), Math.min(d, Math.sqrt((matchMedia('(pointer:coarse)').matches ? 2.6e6 : 4.2e6) / (r.width * r.height))) * qual); d = Math.round(d * 100) / 100;
       if (Math.abs(r.width - cw) < .5 && Math.abs(r.height - ch) < .5 && d === dpr) return;
       cw = r.width; ch = r.height; dpr = d; cv.forEach(function (c) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); });
       fit = Math.min(cw / W, ch / H); ox = (cw - W * fit) / 2; oy = (ch - H * fit) / 2; clampView(); all();
     }
     function clampView() { var v = B.view, w = W * S(), h = H * S(), fw = W * fit, fh = H * fit; v.x = LV.clamp(v.x, Math.min(0, fw - w), 0); v.y = LV.clamp(v.y, Math.min(0, fh - h), 0); if (v.z <= 1.001) { v.z = 1; v.x = v.y = 0; } }
     function all() { need.b = need.i = need.o = 1; kick(); }
-    function kick() { if (!raf && !dead) raf = requestAnimationFrame(frame); }
+    function kick() { if (!raf && !dead) { kt = performance.now(); raf = requestAnimationFrame(frame); } }
+    /* 這台跟不上就自動把白板解析度降一點（寫字順比較重要），等這一筆寫完再換，才不會閃 */
+    function pace() { var l = performance.now() - kt; if (!(live || drag) || l > 1000) return; slow = slow * .92 + l * .08; if (++slowN > 40 && slow > 45 && dpr > 1 && qual > .5) { lower = true; slowN = 0; } }
+    B.quality = function () { return dpr; };
     function backLater() { need.b = 1; kick(); }
     function clip(c) { c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
     function frame(ts) {
-      raf = 0; if (dead) return; if (!cw) { resize(); if (!cw) return; }
+      raf = 0; if (dead) return; pace(); if (lower && !live && !drag) { lower = false; qual *= .75; slow = 0; LV.log('白板自動降低清晰度 ' + qual); resize(); } if (!cw) { resize(); if (!cw) return; }
       var pg = B.doc.now(), t = th(pg), again = false, c;
       pg.it.forEach(function (it) { if (it.k === 'w' && it._a) { need.b = 1; if (!it._a.t0) it._a.t0 = ts; var k = LV.clamp((ts - it._a.t0) / it._a.ms, 0, 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, lin = it._a.ms > 1500 ? k : e, v = {}; Object.keys(it.v).forEach(function (q) { var f = it._a.f[q], g = it.v[q]; v[q] = typeof f === 'number' && typeof g === 'number' ? f + (g - f) * lin : g; }); if (k >= 1) { it._a = null; it._v = null; } else { it._v = v; again = true; } } });
       if (need.b) { need.b = 0; c = cx[0]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv[0].width, cv[0].height); c.save(); setT(c); clip(c); LV.drawPaper(c, pg, backLater); pg.it.forEach(function (it) { if (isBack(it)) drawBack(c, it, t, backLater); }); c.restore(); }

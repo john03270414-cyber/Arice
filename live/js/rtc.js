@@ -31,7 +31,7 @@
     dc.onmessage = function (e) { var o; try { o = JSON.parse(e.data); } catch (x) { return; } if (o._f) { var p = parts[o._f] = parts[o._f] || []; p[o.i] = o.s; if (p.filter(function (x) { return x != null; }).length < o.n) return; delete parts[o._f]; try { o = JSON.parse(p.join('')); } catch (x) { return; } } on(o); };
     return W;
   }
-  function limit(sender, kbps, down, fps) { try { var p = sender.getParameters(); if (!p.encodings || !p.encodings.length) return; var e = p.encodings[0]; e.maxBitrate = kbps * 1000; if (down) e.scaleResolutionDownBy = Math.max(1, down); if (fps) e.maxFramerate = fps; sender.setParameters(p).catch(function () {}); } catch (x) {} }
+  function limit(sender, kbps, down, fps) { var key = Math.round(kbps) + '/' + down + '/' + fps; if (sender._l === key) return; try { var p = sender.getParameters(); if (!p.encodings || !p.encodings.length) return; var e = p.encodings[0]; e.maxBitrate = kbps * 1000; if (down) e.scaleResolutionDownBy = Math.max(1, down); if (fps) e.maxFramerate = fps; sender._l = key; sender.setParameters(p).catch(function () { sender._l = ''; }); } catch (x) {} }
   LV.limit = limit;
 
   /* ================= 學生端（也給老師的第二台裝置用） =================
@@ -50,7 +50,7 @@
       var dc = p.createDataChannel('m', { ordered: true }), dl = p.createDataChannel('l', { ordered: false, maxRetransmits: 0 });
       var w = Wire(dc, function (m) { lastMsg = Date.now(); if (m.t === 'ping') { w.send({ t: 'pong', at: m.at }); return; } P.emit('msg', m); });
       lz = Wire(dl, function (m) { P.emit('laser', m); });
-      dc.addEventListener('open', function () { if (pc !== p) return; clearTimeout(timer); wire = w; tries = 0; lastMsg = Date.now(); set('on'); limit(tx[0], o.role === 'cam' ? 1800 : 180, 1, o.role === 'cam' ? 20 : 15); });
+      dc.addEventListener('open', function () { if (pc !== p) return; clearTimeout(timer); wire = w; tries = 0; lastMsg = Date.now(); set('on'); limit(tx[0], o.role === 'cam' ? 1800 : 180, 1, o.role === 'cam' ? 15 : 12); });
       dc.addEventListener('close', function () { if (pc === p) again(600); });
       p.onconnectionstatechange = function () { if (pc !== p) return; var s = p.connectionState; if (s === 'failed') { tries++; again(400); } else if (s === 'disconnected') { clearTimeout(timer); timer = setTimeout(function () { if (pc === p && p.connectionState !== 'connected') again(100); }, 5000); } else if (s === 'connected' && wire) clearTimeout(timer); };
       timer = setTimeout(function () { if (pc === p && !wire) { tries++; if (tries >= 2 && state !== 'relay' && o.role === 's') { set('relay'); LV.put('in/' + o.id, { relay: true, at: Date.now() }, true).catch(function () {}); } again(state === 'relay' ? 25000 : 300); } }, 14000);
@@ -159,10 +159,28 @@
   LV.media = function (c) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject({ say: '這個瀏覽器不能開鏡頭和麥克風，請改用 Safari 或 Chrome。' });
     if (c.audio) LV.Audio.session(true);
-    return navigator.mediaDevices.getUserMedia(c).catch(function (e) {
-      var n = e && e.name, w = c.video ? '鏡頭' : '麥克風';
+    return navigator.mediaDevices.getUserMedia(c).catch(function (e) { if (e && /Overconstrained/.test(e.name) && c.video && c.video !== true && !c.video.deviceId) return navigator.mediaDevices.getUserMedia(Object.assign({}, c, { video: true })); throw e; }).catch(function (e) {
+      var n = e && e.name, w = c.video ? (c.audio ? '鏡頭和麥克風' : '鏡頭') : '麥克風'; LV.log('開' + w + '失敗：' + n);
       throw { name: n, say: /NotAllowed|Security/.test(n) ? '還沒有允許使用' + w + '。請在網址列旁邊（或「設定 → Safari」）把' + w + '改成允許，再試一次。' : /NotFound|Overconstrained/.test(n) ? '這台裝置找不到' + w + '。' : /NotReadable|Abort/.test(n) ? w + '正在被別的程式使用，請先關掉別的視訊程式。' : w + '打不開，請重新整理再試一次。' };
     });
+  };
+  /* 看門狗：鏡頭或麥克風斷線、被系統暫停、畫面定住不動，就自動重開。兩分鐘內救 3 次還是不行就放棄，才不會一直閃。
+     o: {want() 應該開著嗎, busy() 正在開嗎, track(), video() 正在顯示的 <video>（麥克風不用給）, fix(第幾次), give()}，每 1.2 秒叫一次 tick() */
+  LV.Watch = function (name, o) {
+    var W = {}, n = 0, first = 0, until = 0, mut = 0, sus = 0, got = false, arm = null, sig = '', cv = null;
+    W.rest = function (ms) { until = Math.max(until, Date.now() + ms); mut = sus = 0; arm = null; };
+    W.reset = function () { n = 0; W.rest(3000); };
+    function bad(why) { var now = Date.now(); if (now - first > 120000) { first = now; n = 0; } n++; W.rest(1000 * n); LV.log(name + why + '（第 ' + n + ' 次）'); if (n > 3) { n = 0; o.give(); } else o.fix(n); }
+    /* 縮成很小一張比對：真的鏡頭一定有雜訊，完全一樣就是定住了 */
+    function peek(v) { if (!v.videoWidth) return '-'; try { cv = cv || document.createElement('canvas'); cv.width = 24; cv.height = 18; var x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, 24, 18); return Array.prototype.join.call(x.getImageData(0, 0, 24, 18).data); } catch (e) { return String(Math.random()); } }
+    W.tick = function () {
+      if (document.hidden || !o.want() || o.busy() || Date.now() < until) { mut = sus = 0; arm = null; return; } var t = o.track(), v = o.video && o.video();
+      if (!t || t.readyState === 'ended') return bad('斷線'); if (t.muted) { if (++mut >= 4) bad('被系統暫停'); return; } mut = 0; if (!v || !v.srcObject) return;
+      if (v.paused) { var p = v.play(); if (p) p.catch(function () {}); }
+      if (v.requestVideoFrameCallback && (got || arm !== v)) { arm = v; got = false; sus = 0; sig = ''; v.requestVideoFrameCallback(function () { if (arm === v) got = true; }); return; }
+      var s = peek(v); if (s !== sig) { sig = s; sus = 0; } else if (++sus >= 3) bad('畫面停住');
+    };
+    return W;
   };
   LV.MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 })();

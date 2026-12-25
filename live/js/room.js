@@ -52,7 +52,7 @@
       hub.on('laser', function (p, m) { if (p.role !== 'pad' && !p.pen) return; var by = p.role === 'pad' ? 't' : p.sid; B.laserAt(by, m.x, m.y); hub.castLaser({ x: m.x, y: m.y, by: by }, p.id); if (rec) rec.ops([{ o: 'l', x: m.x, y: m.y, by: by }]); });
       hub.start();
       offs.push(LV.col('up').where('sess', '==', o.sess).onSnapshot(function (q) { q.docChanges().forEach(function (c) { if (c.type === 'removed') return; var d = c.doc.data(), p = hub.peers[c.doc.id]; if (!p || !d.m) return; d.m.forEach(function (m) { if (m.i > (p.upi || 0)) { p.upi = m.i; try { fromPeer(p, JSON.parse(m.j)); } catch (e) {} } }); }); }, function (e) { console.warn('up', e); }));
-      every(12000, function () { saver.save(); }); every(5000, keep); every(25000, function () { if (rec) rec.flush(); });
+      every(12000, function () { saver.save(); }); every(8000, keepLater); every(25000, function () { if (rec) rec.flush(); });
       every(5000, function () { hub.list('s').forEach(function (p) { if ((p.ok || p.relay) && att[p.sid]) { att[p.sid].secs += 5; att[p.sid].last = Date.now(); } }); });
       every(30000, function () { if (saver.err) LV.toast('白板存檔失敗，正在重試。請確認網路。', 'bad', 5000); });
       every(8000, function () { if (stage === 'cam') shoot(); });
@@ -64,10 +64,11 @@
     function guard(e) { if (dead) return; e.preventDefault(); e.returnValue = ''; }
     function flushHide(e) { if (T && !dead && (document.hidden || (e && e.type === 'pagehide'))) { keep(); saver.save(); if (rec) rec.flush(); } }
     /* 這台裝置自己也留一份：關掉分頁或當機時，網路上那份可能還沒存完 */
-    var kept = 0; function keep() { if (kept === seq) return; kept = seq; LV.ls('bk', JSON.stringify({ l: o.lesson.id, at: Date.now(), d: B.doc.dump() })); }
+    var kept = 0; function keepLater() { if (kept === seq) return; if (window.requestIdleCallback) requestIdleCallback(function () { if (!dead) keep(); }, { timeout: 4000 }); else keep(); }
+    function keep() { if (kept === seq) return; kept = seq; LV.ls('bk', JSON.stringify({ l: o.lesson.id, at: Date.now(), d: B.doc.dump() })); }
     var seq = 0, soon = 0;
     var hadRelay = {}, dry = null;
-    function relayState() { var l = hub.list('s').filter(function (p) { return p.relay && !p.ok; }); relay.set(l.length > 0); if (!rec && relay.on && !dry) { dry = LV.Recorder(o.lesson.id, t0, null, true); dry.onParts = relay.parts; } if (dry) dry.audio(relay.on && o.media.a ? o.media.a : null); hub.list('s').forEach(function (p) { if (p.ok) delete hadRelay[p.id]; }); l.forEach(function (p) { if (hadRelay[p.id]) return; hadRelay[p.id] = 1; relay.push(Object.assign(initMsg(p, true), { to: p.id })); relay.sync().then(function () { relay.push({ t: 'resync', to: p.id }); }); }); }
+    function relayState() { var l = hub.list('s').filter(function (p) { return p.relay && !p.ok; }); relay.set(l.length > 0); if (!rec && relay.on && !dry) { dry = LV.Recorder(o.lesson.id, t0, null, true); dry.onParts = relay.parts; } if (dry) { var dt = relay.on && o.media.a ? o.media.a : null; if (dry._t !== dt) { dry._t = dt; dry.audio(dt); } } hub.list('s').forEach(function (p) { if (p.ok) delete hadRelay[p.id]; }); l.forEach(function (p) { if (hadRelay[p.id]) return; hadRelay[p.id] = 1; relay.push(Object.assign(initMsg(p, true), { to: p.id })); relay.sync().then(function () { relay.push({ t: 'resync', to: p.id }); }); }); }
     function fromPeer(p, m) {
       if (p.role === 'pad') {
         if (m.t === 'ops') { B.apply(m.o); commit(m.o, p.id); } else if (m.t === 'stage') setStage(m.v); return;
@@ -116,7 +117,7 @@
     function net(s) { var n = $('.net', root); n.hidden = s === 'on'; n.className = 'net ' + s; n.innerHTML = s === 'relay' ? I('nowifi', 16) + '備援模式' : s === 'wait' ? '<i class="spin"></i>' + (hello ? '重新連線中…' : '連線中…') : ''; if (s === 'relay') LV.toast('這個網路連不到視訊，先用備援模式：看得到白板、聽得到老師，也可以留言。', '', 7000); }
 
     /* ================= 版面 ================= */
-    var mode = '';
+    var mode = '', sharp = false;
     function layout() {
       if (dead) return; var W = root.clientWidth, Hh = root.clientHeight, top = $('.rtop', root).offsetHeight, bo = bot.offsetHeight, tall = W < 900 && Hh > W * 1.05, body = $('.rbody', root); root.classList.toggle('tall', tall); root.classList.toggle('short', Hh < 480);
       top = $('.rtop', root).offsetHeight; bo = bot.offsetHeight; var showRail = TEACH || myPen; rail.hidden = !showRail; var rw = showRail && !tall ? rail.offsetWidth || 56 : 0, rh = showRail && tall ? 52 : 0, dockable = W >= 900, dw = drawer && dockable ? 320 : 0, H = Hh - top - bo - rh, A = W - rw - dw, qh = qbar.hidden ? 0 : 46, n = tileCount(), M;
@@ -167,7 +168,7 @@
     /* ================= 舞台：白板／實物／大臉 ================= */
     function setStage(v, quiet) {
       if (v === stage && !quiet) return; if (PAD && !quiet) { peer.send({ t: 'stage', v: v }); }
-      stage = v; root.dataset.stage = v; if (T) { hub.showStage = v === 'cam'; hub.bigFace = v === 'face'; hub.route(); cast({ t: 'stage', v: v }); if (rec) rec.ops([{ o: 'st', v: v }]); if (v === 'cam') setTimeout(shoot, 900); } stageVideo(); botUi();
+      stage = v; root.dataset.stage = v; if (T) { hub.showStage = v === 'cam'; hub.bigFace = v === 'face'; hub.route(); cast({ t: 'stage', v: v }); if (rec) rec.ops([{ o: 'st', v: v }]); if (v === 'cam') setTimeout(shoot, 900); var fv = o.media.v; if (!quiet && (v === 'face') !== sharp) { sharp = v === 'face'; if (fv && fv.readyState === 'live' && !camLv && fv.applyConstraints) { camW.rest(4000); fv.applyConstraints(camWant()).catch(function (e) { LV.log('換清晰度失敗 ' + (e && e.name)); }); } } } stageVideo(); botUi();
     }
     function stageVideo() {
       vbig.hidden = stage === 'board'; if (stage === 'board') { setV(vv, null); return; } var tr = T ? (stage === 'cam' ? hub.stageTrack() : me.cam ? hub.local.face : null) : stage === 'cam' ? rx[2] : rx[0]; setV(vv, tr); vbig.classList.toggle('mir', T && stage === 'face'); $('p', vbig).textContent = tr && !(peer && peer.state === 'relay') ? '' : stage === 'cam' ? (T ? '還沒有接上鏡頭' : '老師正在拍實物，等一下會切回白板') : '老師的鏡頭沒有開';
@@ -179,7 +180,7 @@
           if (a === 'phone') { close(); LV.auxSheet('cam'); }
           else if (a === 'screen') navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 } }).then(function (s) { useStage(s.getVideoTracks()[0]); close(); }).catch(function (x) { if (x && x.name !== 'NotAllowedError') LV.toast('這台不能分享畫面。', 'bad'); });
           else if (a === 'this') navigator.mediaDevices.enumerateDevices().then(function (d) { var cur = hub.local.face && hub.local.face.getSettings ? hub.local.face.getSettings().deviceId : '', l = d.filter(function (x) { return x.kind === 'videoinput' && x.deviceId !== cur; }); $('.devs', b).innerHTML = l.length ? '<p class="lab">選一個鏡頭</p>' + l.map(function (x, i) { return '<button type="button" class="b wide" data-dev="' + esc(x.deviceId) + '">' + esc(x.label || '鏡頭 ' + (i + 1)) + '</button>'; }).join('') : '<p class="lab">這台沒有其他鏡頭，請改用手機拍。</p>'; });
-          else if (t.dataset.dev) LV.media({ video: { deviceId: { exact: t.dataset.dev }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (s) { useStage(s.getVideoTracks()[0]); close(); }).catch(function (x) { LV.toast(x.say || LV.why(x), 'bad'); });
+          else if (t.dataset.dev) LV.media({ video: { deviceId: { exact: t.dataset.dev }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15 } } }).then(function (s) { useStage(s.getVideoTracks()[0]); close(); }).catch(function (x) { LV.toast(x.say || LV.why(x), 'bad'); });
         });
       } });
     }
@@ -188,15 +189,25 @@
     var extra = [];
 
     /* ================= 麥克風、鏡頭 ================= */
-    function setMic(v) {
-      if (v && ST && lockMic && up !== peer.o.id) { LV.toast('老師先關掉麥克風了，要說話請舉手'); return Promise.resolve(); } var a = o.media.a;
-      if (v && (!a || a.readyState === 'ended')) return LV.media({ audio: LV.MIC }).then(function (s) { a = o.media.a = s.getAudioTracks()[0]; if (T) { hub.set('mic', a); if (rec) rec.audio(a); if (dry && relay.on) dry.audio(a); } else peer.setTrack(1, a); me.mic = true; after(); }).catch(function (e) { LV.toast(e.say || LV.why(e), 'bad', 5000); });
-      if (a) a.enabled = v; me.mic = v && !!a; after(); return Promise.resolve(); function after() { sendSt(); botUi(); drawTiles(); }
+    var opening = { v: null, a: null };
+    function after() { sendSt(); botUi(); drawTiles(); }
+    function putA(a) { o.media.a = a; if (T) { hub.set('mic', a); if (rec) rec.audio(a); if (dry && relay.on) { dry._t = a; dry.audio(a); } } else peer.setTrack(1, a); }
+    function putV(t) { o.media.v = t; if (T) hub.set('face', t); else peer.setTrack(0, t); }
+    /* auto：看門狗自己重開，失敗先不跳訊息，等它再試 */
+    function setMic(v, auto) {
+      if (v && ST && lockMic && up !== peer.o.id) { LV.toast('老師先關掉麥克風了，要說話請舉手'); return Promise.resolve(); } if (opening.a) return opening.a.then(function () { if (me.mic !== v) return setMic(v); }); var a = o.media.a;
+      if (v && (auto || !a || a.readyState === 'ended')) { if (a) a.stop(); return opening.a = LV.media({ audio: LV.MIC }).then(function (s) { var t = s.getAudioTracks()[0]; if (dead) { t.stop(); return; } putA(t); me.mic = true; }).catch(function (e) { if (!auto) { me.mic = false; LV.toast(e.say || LV.why(e), 'bad', 5000); } }).then(function () { opening.a = null; micW.rest(4000); if (!dead) after(); }); }
+      if (a) a.enabled = v; me.mic = v && !!a; after(); return Promise.resolve();
     }
-    function setCam(v) {
-      var t = o.media.v; if (!v) { if (t) t.stop(); o.media.v = null; if (T) hub.set('face', null); else peer.setTrack(0, null); me.cam = false; sendSt(); botUi(); drawTiles(); stageVideo(); return Promise.resolve(); }
-      return LV.media({ video: LV.camOf(T, o.face) }).then(function (s) { o.media.v = s.getVideoTracks()[0]; if (T) hub.set('face', o.media.v); else peer.setTrack(0, o.media.v); me.cam = true; sendSt(); botUi(); drawTiles(); stageVideo(); }).catch(function (e) { LV.toast(e.say || LV.why(e), 'bad', 5000); });
+    var camLv = 0; function camWant() { return LV.camOf(T, o.face, camLv, T && stage === 'face'); }
+    function setCam(v, auto) {
+      if (opening.v) return opening.v.then(function () { if (me.cam !== v) return setCam(v); }); var t = o.media.v; if (t) t.stop();
+      if (!v) { putV(null); me.cam = false; after(); stageVideo(); return Promise.resolve(); }
+      return opening.v = LV.wait(t ? 250 : 0).then(function () { return LV.media({ video: camWant() }); }).then(function (s) { var n = s.getVideoTracks()[0]; if (dead) { n.stop(); return; } putV(n); me.cam = true; if (auto) { LV.log('鏡頭重新打開了'); LV.toast('鏡頭剛剛斷了一下，已經自動接回來', 'ok'); } else camW.reset(); }).catch(function (e) { if (!auto) { me.cam = false; putV(null); LV.toast(e.say || LV.why(e), 'bad', 5000); } }).then(function () { opening.v = null; camW.rest(3000); if (!dead) { after(); stageVideo(); } });
     }
+    var camW = LV.Watch('鏡頭', { want: function () { return me.cam; }, busy: function () { return !!opening.v; }, track: function () { return o.media.v; }, video: function () { return tiles.me && tiles.me.v; }, fix: function (n) { if (n > 1) camLv = 1; setCam(true, true); }, give: function () { setCam(false); hint('鏡頭一直斷掉，先幫你關起來，聲音和白板照常。請關掉其他正在用鏡頭的程式再開。', ['再開鏡頭', function () { setCam(true); }]); } });
+    var micW = LV.Watch('麥克風', { want: function () { return me.mic; }, busy: function () { return !!opening.a; }, track: function () { return o.media.a; }, fix: function () { setMic(true, true); }, give: function () { setMic(false); hint('麥克風一直斷掉，先幫你關起來。', ['再開麥克風', function () { setMic(true); }]); } });
+    if (!PAD) every(1200, function () { camW.tick(); micW.tick(); });
 
     /* ================= 請上台、學生選單 ================= */
     function setUp(id) { var p = hub.peers[id]; if (up && up !== id && hub.peers[up] && hub.peers[up].pen) givePen(hub.peers[up], false); up = p ? id : ''; hub.up = up; hub.route(); cast({ t: 'up', id: up, name: p ? p.name : '' }); if (p) { if (att[p.sid]) att[p.sid].up++; if (p.st.hand) { dropHand(id); hub.send(p, { t: 'handdown' }); } } Object.keys(tiles).forEach(paintTile); if (drawer === 'ppl') drawDrawer(); }
@@ -394,10 +405,10 @@
       var t = e.target.closest('button'); if (!t) return; var a = t.dataset.a;
       if (a === 'leave') LV.ask('要離開教室嗎？', PAD ? '離開後可以再連一次。' : '離開後可以再進來。', '離開').then(function (y) { if (y) finish('leave'); });
       else if (a === 'end') { var n = hub.list('s').length; LV.ask('下課？', (n ? '教室裡還有 ' + n + ' 位學生。' : '') + '白板和回放會自動存好，學生可以在課表下面看。', '下課', true, '繼續上課').then(function (y) { if (y) finish('end'); }); }
-      else if (a === 'more') LV.sheet({ title: '更多', dark: true, html: '<div class="mlist"><button data-a="pad">' + I('tablet') + '<b>用平板當手寫板</b><span>這台開視訊，平板用筆寫</span></button><button data-a="phone">' + I('phone') + '<b>用手機當實物鏡頭</b><span>拍真的白板或課本</span></button><button data-a="finger">' + I('hand') + '<b>手指' + (B.finger ? '不要' : '可以') + '寫字</b><span>用觸控筆時，關掉比較不會誤畫</span></button><button data-a="full">' + I('full') + '<b>全螢幕</b></button></div>', on: function (b, close) { b.addEventListener('click', function (e) { var q = e.target.closest('[data-a]'); if (!q) return; close(); if (q.dataset.a === 'pad') LV.auxSheet('pad'); else if (q.dataset.a === 'phone') LV.auxSheet('cam'); else if (q.dataset.a === 'finger') { B.finger = !B.finger; LV.ls('finger', B.finger ? '1' : '0'); LV.toast(B.finger ? '手指可以寫字了' : '手指不會畫線了，只有筆可以'); } else if (q.dataset.a === 'full') { var d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function () {}); else LV.toast('這台裝置不支援，請把網頁加到主畫面。'); } }); } });
+      else if (a === 'more') LV.sheet({ title: '更多', dark: true, html: '<div class="mlist"><button data-a="pad">' + I('tablet') + '<b>用平板當手寫板</b><span>這台開視訊，平板用筆寫</span></button><button data-a="phone">' + I('phone') + '<b>用手機當實物鏡頭</b><span>拍真的白板或課本</span></button><button data-a="finger">' + I('hand') + '<b>手指' + (B.finger ? '不要' : '可以') + '寫字</b><span>用觸控筆時，關掉比較不會誤畫</span></button><button data-a="full">' + I('full') + '<b>全螢幕</b></button><button data-a="rep">' + I('copy') + '<b>複製檢查資訊</b><span>卡住或鏡頭有問題時，貼給幫忙修的人</span></button></div>', on: function (b, close) { b.addEventListener('click', function (e) { var q = e.target.closest('[data-a]'); if (!q) return; close(); if (q.dataset.a === 'pad') LV.auxSheet('pad'); else if (q.dataset.a === 'phone') LV.auxSheet('cam'); else if (q.dataset.a === 'rep') LV.copyReport(); else if (q.dataset.a === 'finger') { B.finger = !B.finger; LV.ls('finger', B.finger ? '1' : '0'); LV.toast(B.finger ? '手指可以寫字了' : '手指不會畫線了，只有筆可以'); } else if (q.dataset.a === 'full') { var d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function () {}); else LV.toast('這台裝置不支援，請把網頁加到主畫面。'); } }); } });
     });
-    function back() { if (document.hidden || dead) return; var m = o.media; if (me.cam && (!m.v || m.v.readyState === 'ended')) setCam(true); if (me.mic && (!m.a || m.a.readyState === 'ended')) setMic(true); LV.$$('video,audio', root).forEach(function (v) { if (v.srcObject && v.paused) v.play().catch(function () {}); }); } document.addEventListener('visibilitychange', back); if (!PAD) every(5000, back);
-    every(1000, function () { $('.clk', root).textContent = LV.dur(Date.now() - t0); });
+    function back(e) { if (document.hidden || dead) return; if (e) { camW.rest(2500); micW.rest(2500); LV.Audio.ctx(); } LV.$$('video,audio', root).forEach(function (v) { if (v.srcObject && v.paused) v.play().catch(function () {}); }); } document.addEventListener('visibilitychange', back); if (!PAD) every(5000, back);
+    var lag = { n: 0, max: 0, at: 0, log: 0 }; every(1000, function () { var n = Date.now(), d = n - lag.at - 1000; if (lag.at && d > 350 && d < 20000 && !document.hidden && !lag.hid) { lag.n++; lag.max = Math.max(lag.max, d); if (n - lag.log > 30000) { lag.log = n; LV.log('畫面卡住 ' + d + ' 毫秒'); } } lag.at = n; lag.hid = document.hidden; $('.clk', root).textContent = LV.dur(n - t0); });
     var lock = null; function wake() { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {}); } wake(); document.addEventListener('visibilitychange', wake);
 
     /* ================= 結束 ================= */
@@ -418,13 +429,14 @@
       } else { if (relayOff) relayOff(); peer.stop(); LV.ref('in/' + peer.o.id).delete().catch(function () {}); LV.ref('up/' + peer.o.id).delete().catch(function () {}); }
       return p.then(function () { LV.$$('audio', root).forEach(LV.Audio.free); B.destroy(); root.remove(); document.documentElement.classList.remove('inroom'); LV.Audio.session(false); if (o.onExit) o.onExit(res); });
     }
-    R.finish = finish; R.peerSess = function (s, cfg) { if (!T && !dead && peer.o.sess !== s) { hello = false; hadRelay = {}; if (relayOff) { relayOff(); relayOff = null; } peer.setSess(s, cfg); } };
+    R.stat = function () { return { q: B.quality(), lag: lag.n, max: lag.max, n: hub ? hub.list('s').length : 0 }; }; R.finish = finish; R.peerSess = function (s, cfg) { if (!T && !dead && peer.o.sess !== s) { hello = false; hadRelay = {}; if (relayOff) { relayOff(); relayOff = null; } peer.setSess(s, cfg); } };
     R.say = say; R.setStage = setStage; R.setMic = setMic; R.setCam = setCam; R.setUp = setUp; R.givePen = givePen; R.useStage = useStage; R.state = function () { return { stage: stage, chat: chat, me: me, up: up, hands: hands, drawer: drawer, pen: myPen, att: att, dead: dead }; }; R.addWidget = addWidget;
     if (ST && root.clientWidth < 900 && root.clientHeight > root.clientWidth * 1.05) { drawer = 'chat'; dr.hidden = false; dr.dataset.k = 'chat'; drawDrawer(); }
     railUi(); botUi(); if (!T) names.t = ''; drawTiles(); inkUi(); pagesUi(); layout(); setTimeout(layout, 60); setTimeout(layout, 400);
     if (T) { LV.$$('[data-undo],[data-redo]', rail).forEach(function (b) { b.disabled = true; }); }
     return R;
   };
-  LV.camOf = function (teacher, face) { return teacher ? { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 }, facingMode: face || 'user' } : { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 }, facingMode: 'user' }; };
+/* 老師平常 640×480 就很清楚（學生那邊是小格子），切到「大臉」才開 720p；救過一次還斷（lv=1）就用最省的 */
+  LV.camOf = function (teacher, face, lv, big) { var z = !teacher ? [320, 240, 15] : lv ? [480, 360, 15] : big ? [1280, 720, 24] : [640, 480, 15]; return { width: { ideal: z[0] }, height: { ideal: z[1] }, frameRate: { ideal: z[2] }, facingMode: (teacher && face) || 'user' }; };
   LV.widgetThumb = function (c, k) { var w = LV.W[k], x = c.getContext('2d'), show = { fadd: { p: 2 }, fmul: { p: 3 }, area: { t: 1 }, net: { t: .55 }, fold: { t: .45 }, sym: { t: .3 }, solid: { n: 6, s: 2 }, mir: { p: 7 }, bar: { k1: 2 } }[k] || {}, s = Math.min(c.width / w.w, c.height / w.h) * .94; function go() { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.translate((c.width - w.w * s) / 2, (c.height - w.h * s) / 2); x.scale(s, s); w.draw(x, Object.assign({}, w.def, show), LV.wpal(0)); } go(); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(go); };
 })();
