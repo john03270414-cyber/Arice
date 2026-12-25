@@ -18,7 +18,7 @@
 <script src="../lib/shim.js?v=1797020000" data-app="island" data-prefix="isl_"></script>
 <script src="../lib/avatar.js?v=1797140000"></script>
 <script src="qart.js?v=1795260000"></script>
-<script src="updates.js?v=1797900001"></script>
+<script src="updates.js?v=1798180001"></script>
 <style>html{background:#1B8FD0}body{margin:0}</style>
 <style>.ar-spin{display:inline-block;width:18px;height:18px;margin-right:10px;vertical-align:-3px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:arspin .8s linear infinite}@keyframes arspin{to{transform:rotate(360deg)}}.ar-retry{margin-top:12px;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#E2513F;color:#fff;font-size:17px;font-weight:700}</style>
 </head><body>
@@ -699,7 +699,7 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 @keyframes soIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tl .ev{opacity:1;transform:none}.tl.play .ev,.sonote{animation:none}}
 </style>
-<link rel="stylesheet" href="ui3.css?v=20261225a">
+<link rel="stylesheet" href="ui3.css?v=20261225b">
 <link rel="stylesheet" href="duel3.css?v=20261224a">
 <link rel="stylesheet" href="sea.css?v=20261224a">
 
@@ -727,8 +727,8 @@ body.scr-open .scratch-btn{bottom:calc(min(46vh,440px) + 14px)}
 <script src="demo.js"></script>
 <script src="duel.js?v=20261224a"></script>
 <script src="duel3.js?v=20261224a"></script>
-<script src="ui3.js?v=20261225a"></script>
-<script src="sea.js?v=20261224a"></script>
+<script src="ui3.js?v=20261225b"></script>
+<script src="sea.js?v=20261225b"></script>
 <script>
 (function(){
 'use strict';
@@ -1582,7 +1582,7 @@ function walkHTML(sid){const st=stuById(sid)||{name:'',school:''},a=avatar(sid);
       <div class="wh-stats"><span><b>${ptsTxt}</b>點數</span><span><b>${streak(sid)}</b>連續天數</span><span><b>${masteredCount(sid)}</b>已學會</span><span><b>${weekCount(sid)}</b>本週題數</span></div>
       <div class="wh-grid">
         ${window.IDUEL&&IDUEL.visible(sid)?`<button type="button" data-act="duelOpen" data-id="${esc(sid)}">⚔️ 雙人決鬥場</button>`:''}
-        ${window.UI3?'<button type="button" data-act="u3Geo">🎬 地理動畫館</button>':''}
+        ${window.UI3?`<button type="button" data-act="u3Geo">🎬 ${UI3.eduOn()?'動畫館：社會、數學、自然':'地理動畫館'}</button>`:''}
         <button type="button" data-act="walkLbOpen">🌟 學習之星</button>
         <button type="button" data-act="walkProfile" data-id="${esc(sid)}">📒 個人檔案</button>
         <button type="button" id="walkBgm" aria-pressed="false">🔇 音樂關</button>
@@ -2387,7 +2387,7 @@ function walkModeFor(){const ms=walkModes();let p='';try{p=localStorage.getItem(
 function walkModeBtn(sid){const b=document.getElementById('walkMode');if(!b)return;const ms=walkModes(),nx=ms[(ms.indexOf(WALK.mode)+1)%ms.length];b.hidden=ms.length<2;
   b.textContent=WMODE[nx][0]+' 換成'+WMODE[nx][1];b.setAttribute('aria-label','畫面現在是'+(WMODE[WALK.mode]||WMODE['2d'])[1]+'，按一下換成'+WMODE[nx][1]);
   b.onclick=()=>{WALK.mode=nx;WALK.modePick=1;try{localStorage.setItem(walkModeKey(),nx)}catch(e){}walkHudSet(false);initWalk(sid)}}
-const M2V='20261224a';
+const M2V='20261225b';
 function m2Load(){if(window.M2&&M2.ready)return Promise.resolve();if(m2Load.p)return m2Load.p;
   const one=f=>new Promise((ok,no)=>{const el=document.createElement('script');el.src='map2d/'+f+'.js?v='+M2V;el.onload=ok;el.onerror=()=>{el.remove();no(new Error(f))};document.head.appendChild(el)});
   return m2Load.p=one('tiles').then(()=>one('map')).then(()=>one('home')).then(()=>{M2.init({S,A,esc,toast,SFX,render:()=>render(),go,kids,stuById,avatar,walkLock,walkKid,noticesFor,masteredCount,isTrialSid,save,saveStu,stuDoc,ymd,WALK,todayPick,mapMode,
@@ -2848,7 +2848,7 @@ function vPin(){
   return `<div class="topbar"><button class="back" data-act="home">← 回首頁</button></div><div class="card stack" style="max-width:380px;margin:0 auto;text-align:center"><h2>${t}</h2>${setting?'<p class="small muted">學生一開始做題，後台就會自動鎖上。</p>':''}<div class="dots">${'●'.repeat(S.pinBuf.length)}${'○'.repeat(Math.max(0,4-S.pinBuf.length))}</div>
   <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'清除',0,'確定'].map(k=>`<button data-act="pinKey" data-k="${k}">${k}</button>`).join('')}</div></div>`;
 }
-const TT=[['live','即時狀況'],['chat','💬 訊息'],['week','📅 本週進度'],['prog','學生進度'],['weak','全班弱點'],['mg','🎮 單元遊戲'],['geo','🎬 地理動畫'],['ntc','公告'],['par','👪 家長'],['pts','🌟 學習之星・加點'],['set','設定'],['duel','⚔️ 決鬥場'],['map','🗺️ 新地圖'],['try','試玩']];
+const TT=[['live','即時狀況'],['chat','💬 訊息'],['week','📅 本週進度'],['prog','學生進度'],['weak','全班弱點'],['mg','🎮 單元遊戲'],['geo','🎬 教學動畫'],['ntc','公告'],['par','👪 家長'],['pts','🌟 學習之星・加點'],['set','設定'],['duel','⚔️ 決鬥場'],['map','🗺️ 新地圖'],['try','試玩']];
 
 /* ---------- 本週進度：對照「小五期末考進度表」每週排的學習島範圍（改範圍時要一起改這裡） ---------- */
 /* 老師後台「本週進度」分頁：11/27 起出現；老師開「試玩新版本」可以先看 */

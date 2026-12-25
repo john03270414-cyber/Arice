@@ -17,7 +17,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function places(sid){const L=SUBJ.map(([s,n,z])=>{const ss=X.subjState(sid,s),o={k:z,n,s,big:1,lock:ss.lock||''};let d=0,t=0;if(!ss.lock)ss.units.forEach(u=>{const q=X.unitSummary(sid,s,ss.pub,u);d+=q.c.done;t+=q.tot});o.d=d;o.t=t;
     o.sub=o.lock?IC.lock+(o.lock==='版本還沒設定'?'還沒設定版本':esc(o.lock)):d>=t&&t?'全部學會了':`<span class="sz-bar"><u style="width:${t?Math.max(d?4:0,d/t*100).toFixed(0):0}%"></u></span><span class="sz-num">學會 ${d}／${t} 題</span>`;return o});
   if(X.mapOn())L.push({k:'home',n:'我的小島',sub:'擺上自己的裝飾'});
-  if(window.UI3){const g=X.stuDoc(sid).geo||{},n=Object.keys(g).filter(k=>g[k]&&g[k].n).length;L.push({k:'geo',n:'地理動畫館',sub:n?`看過 ${n} 部`:'24 部動畫'})}
+  if(window.UI3){const g=X.stuDoc(sid).geo||{},n=Object.keys(g).filter(k=>g[k]&&g[k].n).length;L.push({k:'geo',n:UI3.eduOn()?'動畫館':'地理動畫館',sub:n?`看過 ${n} 部`:UI3.eduOn()?'社會、數學、自然':'24 部動畫'})}
   if(window.IDUEL&&IDUEL.visible(sid))L.push({k:'duel',n:'雙人決鬥場',sub:'跟同學比一場'});
   L.push({k:'star',n:'學習之星',sub:'看本週排名'});return L}
 

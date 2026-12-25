@@ -37,7 +37,7 @@ const SUBJ=[
   {subj:'社會',name:'社會博物館',c:'#B98000',x:13,y:25,style:'museum'},
   {subj:'自然',name:'自然實驗室',c:'#2A9550',x:46,y:25,style:'lab'}];
 /* 地理動畫館：社會博物館和廣場中間 */
-const CINE={x:20,y:25,name:'地理動畫館',c:'#1C6C8C',style:'cine'};
+const CINE={x:20,y:25,name:window.UI3&&UI3.eduOn&&UI3.eduOn()?'動畫館':'地理動畫館',c:'#1C6C8C',style:'cine'};
 const BW=5,BH=4;
 function build(){
   const ground=new Uint8Array(MW*MH),solid=new Uint8Array(MW*MH),keep=new Uint8Array(MW*MH),objs=[],flowers=[];
