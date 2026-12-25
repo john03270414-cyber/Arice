@@ -39,6 +39,8 @@
   - 全班比賽：房間 `camp_rooms/zh1` 只有老師寫；學生只聽房間、不互相讀資料，由老師的畫面統計名次再寫回房間（省 Firestore 免費額度）。學生寫的欄位要符合 `firestore.rules` 的 `campPlayer`。
   - 自己玩的成績每台裝置一天一筆：`camp_players/zh1_{裝置代號}s`，`sess` 是日期（例如 20270121）。
 
+- 維修告示（`island/index.html` 的 `#xmaint`，時間看 `SCHED.updFrom`～`updTo`）：學生和老師都會看到，老師的告示多「試玩新版本」「老師後台」。圖在 `island/assets/ui/mt-*.webp`（`mt-map` 新地圖、`mt-site` 工地、`mt-man` 工人兩格）。12/26 10:00 起老師帳號打開學習島也直接進新地圖（不記成績），名單頁按「回名單」才看得到。
+
 ## 數學直播教室 `live/`
 
 - 自己的網頁，用共用的 `lib/shim.js` 登入（`data-app="live"`）。**開關是資料庫 `live_cfg/main.open`**：老師在直播教室「設定」打開「開放給學生」，學生才進得來、首頁才出現卡片（代替「老師先試」的時間開關）。
