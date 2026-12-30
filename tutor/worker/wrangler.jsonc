@@ -1,0 +1,19 @@
+{
+  // AI 老師的伺服器（Cloudflare Workers 免費方案就能跑）。金鑰不寫在這裡：在 Cloudflare 網頁的 Settings → Variables and Secrets 加 ANTHROPIC_API_KEY（類型選 Secret）
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "arice-tutor",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "vars": {
+    "PROJECT": "arice-77967",
+    "TEACHER": "john03270414@gmail.com",
+    "ORIGIN": "https://john03270414-cyber.github.io",
+    "MODEL": "claude-haiku-5-5"
+  }
+}

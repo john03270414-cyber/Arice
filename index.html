@@ -74,6 +74,7 @@ summary{cursor:pointer;padding:14px 20px;color:var(--ink);font-weight:700;min-he
 <div class="apps">
   <a class="app" href="island/"><img src="island/icon-512.png" alt="" width="96" height="96"><div><b>學習島</b><span>期末考範圍・五科闖關</span></div><i aria-hidden="true">›</i></a>
   <a class="app" href="brave/"><img src="brave/icon-512.png" alt="" width="96" height="96"><div><b>勇者衝鋒</b><span>單元複習・總複習・雙人決鬥</span></div><i aria-hidden="true">›</i></a>
+  <a class="app live" id="tutCard" href="tutor/" hidden><img src="tutor/img/icon-192.png" alt="" width="96" height="96"><div><b>AI 老師</b><span id="tutSub">不會的題目拍下來，選一位名人老師教你</span></div><i aria-hidden="true">›</i></a>
   <a class="app live" id="liveCard" href="live/" hidden><img src="live/img/icon-192.png" alt="" width="96" height="96"><div><b>數學直播教室</b><span id="liveSub">上課、課表、看回放</span></div><i aria-hidden="true">›</i></a>
   <a class="app pts" href="points.html?v=20261206"><span class="pico" aria-hidden="true">🏅</span><div><b>我的點數</b><span id="ptsSub">每天完成進度、大卷考得好都能加點</span></div><i aria-hidden="true">›</i></a>
 </div>
@@ -131,6 +132,8 @@ window.addEventListener('DOMContentLoaded',function(){
       $('liveCard').hidden=false;
       if(m.on&&!m._uid&&Date.now()-(m.at||0)<288e5){$('liveCard').classList.add('on');$('liveSub').textContent='上課中：'+(m.title||'數學課')+(me.role==='teacher'?'':'，快進來！')}
     }).catch(function(){if(me.role==='teacher')$('liveCard').hidden=false});
+    /* AI 老師：老師開「試玩新版本」就看得到；學生要等老師在 AI 老師後台打開「開放給學生」 */
+    fs.doc('tut_cfg/main').get().then(function(s){var c=s.exists?s.data():{},on=c.api&&c.open&&!c._uid;if(on||(me.role==='teacher'&&(window.ARPV||c.api))){$('tutCard').hidden=false;if(!on)$('tutSub').textContent=c.api?'已經接好，學生還看不到':'示範模式，只有老師看得到'}}).catch(function(){});
     $('out').hidden=false;
     $('hello').textContent=(me.name||'同學')+'，歡迎回來！';
     if(me.role==='student'){

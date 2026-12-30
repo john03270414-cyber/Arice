@@ -57,6 +57,16 @@
 - 教具的數學改完要跑 `node --test test/live.test.mjs`。
 - `live/vendor` 是 pdf.js 3.11（舊版 iPad 也能跑）；圖示是 Lucide。
 
+## AI 老師 `tutor/`
+
+- 自己的網頁（學習島關掉也能用），共用 `lib/shim.js` 登入（`data-app="tutor"`）。五位老師：劉徽、李白、達文西、徐霞客、莎士比亞。
+- **開關**：資料庫 `tut_cfg/main` 的 `{api, open}`，在 AI 老師的「老師後台→設定」改。沒有 `api` 就是示範模式（回答寫在 `js/demo.js`，只有老師進得去）。首頁卡片和學習島答錯時的「問 AI 老師」（`island/ui3.js` 的 `TUT`）也看這個開關。
+- **伺服器** `tutor/worker/`：Cloudflare Worker＋一個 Durable Object（`Hub`）。金鑰只放在 Cloudflare 的 Secret `ANTHROPIC_API_KEY`，絕對不能寫進程式。每人每天題數、追問次數、每月花費上限、對話紀錄都在伺服器管，網頁繞不過。送給 Claude 的內容不含學生名字和代號。
+- 說話規則和圖的格式在 `worker/src/prompt.js`；圖由 `js/fig.js` 畫，**加新的圖兩邊都要改**，還要在 `test/tutor.test.mjs` 的 `OK` 加一個例子。直式、短除法的答案由網頁自己算；`TF.check` 會把回答裡的算式重算，算錯就跳出提醒。
+- 檢查：`node --test test/tutor.test.mjs`；伺服器在 `tutor/worker` 跑 `npm i && node test.mjs`（用假的 Claude，不花錢）。
+- 字型用「芫荽」（Iansui，照教育部標準字形）。不要換成霞鶩文楷，它的「為、教、真」是舊寫法。
+- 人物和布景是 `js/art.js` 的 SVG，表情靠外層 class（`is-think`、`is-talk`、`is-happy`）。改檔後 `tutor/index.html` 的 `?v=` 要全部一起加 1。
+
 ## AI 協作分工
 
 - Codex 負責檢查、規劃和圖片生成。
