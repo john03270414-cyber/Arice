@@ -44,15 +44,15 @@
       if (!ok || !max) return '';
       var W = WD(580), bw = W - x0 - 10, y = 10, s = '';
       R.forEach(function (r) {
-        var x = x0, t = 0; if (r.total != null && r.total !== '') y += 30; var y0 = y;
+        var x = x0, t = 0; if (r.total != null && r.total !== '') y += 38; var y0 = y;
         r.parts.forEach(function (q, i) {
           var w = num(q.w == null ? 1 : q.w) / max * bw, v = cut(q.v == null ? '' : q.v, 14), unk = /[?？]/.test(v), fs = Math.min(20, Math.max(13, w / Math.max(1, tw(v, 1)) * .9)); t += w;
-          s += '<rect x="' + f1(x) + '" y="' + y + '" width="' + f1(w) + '" height="44" rx="4" fill="' + (unk ? 'var(--fp)' : q.hi ? P[0] : S[i % 2 ? 1 : 0]) + '" stroke="var(--fi)" stroke-width="2.5"' + (unk ? ' stroke-dasharray="7 5"' : '') + '/>';
+          s += '<rect x="' + f1(x) + '" y="' + y + '" width="' + f1(w) + '" height="44" rx="4" fill="' + (unk || !v.trim() ? 'var(--fp)' : q.hi ? P[0] : S[i % 2 ? 1 : 0]) + '" stroke="var(--fi)" stroke-width="2.5"' + (unk ? ' stroke-dasharray="7 5"' : '') + '/>';
           if (v && tw(v, fs) <= w + 4) s += tx(x + w / 2, y + 22 + fs * .36, v, { fs: f1(fs), b: 1, c: q.hi && !unk ? '#fff' : 'var(--fi)' }); else if (v) s += tx(x + w / 2, y + 64, v, { fs: 15 });
           x += w;
         });
         if (r.label) s += tx(x0 - 12, y + 29, cut(r.label, 8), { a: 'end', fs: 20, b: 1 });
-        if (r.total != null && r.total !== '') s += '<path d="M' + f1(x0) + ' ' + (y0 - 6) + 'q0-9 9-9H' + f1(x0 + t - 9) + 'q9 0 9 9" fill="none" stroke="var(--fm)" stroke-width="2.5"/>' + tx(x0 + t / 2, y0 - 10, cut(r.total, 18), { fs: 18, b: 1, halo: 1 });
+        if (r.total != null && r.total !== '') s += '<path d="M' + f1(x0) + ' ' + (y0 - 6) + 'q0-9 9-9H' + f1(x0 + t - 9) + 'q9 0 9 9" fill="none" stroke="var(--fm)" stroke-width="2.5"/>' + tx(x0 + t / 2, y0 - 23, cut(r.total, 18), { fs: 18, b: 1 });
         y += 74;
       });
       return svg(W, y - 8, s, '線段圖');
@@ -155,7 +155,7 @@
 
   /* 老師說的話 → 畫面。圖寫在 ```圖 … ``` 裡；還沒傳完的圖先顯示「正在畫圖」。 */
   function reply(txt, done) {
-    var out = '', re = /```[^\n`]*\n?([\s\S]*?)(```|$)/g, i = 0, m; txt = String(txt || '');
+    var out = '', re = /```[^\n`{[]*\n?([\s\S]*?)(```|$)/g, i = 0, m; txt = String(txt || '');
     while ((m = re.exec(txt))) {
       out += text(txt.slice(i, m.index)); i = re.lastIndex;
       if (m[2]) { var o = null; try { o = JSON.parse(m[1].trim()); } catch (e) { } (Array.isArray(o) ? o : [o]).forEach(function (x) { out += draw(x); }); } else { if (!done) out += '<div class="fwait"><i></i>正在畫圖</div>'; break; }

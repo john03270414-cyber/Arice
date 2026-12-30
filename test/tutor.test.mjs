@@ -31,3 +31,7 @@ test('文字：不讓網頁語法混進來，分數變直的，日期不動', ()
   assert.match(F.reply('答案是 3又1/4 個'), /class="mw">3/); assert.ok(!/mf/.test(F.reply('考試是 1/13 日')));
   assert.match(F.reply('看圖\n```圖\n{"t":"fbar"', false), /正在畫圖/); assert.ok(!/正在畫圖/.test(F.reply('看圖\n```圖\n{"t":"fbar"', true)));
 });
+test('回答不管斷在哪裡，都不會露出程式碼', () => {
+  const j = '{"t":"fbar","items":[{"n":1,"d":2}]}', T = ['看圖\n```圖\n' + j + '\n```\n懂了嗎', '看圖\n```圖 ' + j + '```\n懂了嗎', '```json\n' + j + '\n```', '```\n[' + j + ',' + j + ']\n```\n好'];
+  for (const t of T) { for (let i = 0; i <= t.length; i++) for (const d of [false, true]) { const h = F.reply(t.slice(0, i), d); assert.ok(!/"t"|&quot;|`|\{/.test(h), i + ' ' + h); } assert.match(F.reply(t, true), /<svg/); }
+});

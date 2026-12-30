@@ -46,7 +46,10 @@
   function fake(b, on) {
     var D = TD[b.who], d = null, x = S.th && S.th.demo; if (x == null) D.forEach(function (q, i) { if (q.q === b.text) x = i; }); if (x != null) { d = D[x]; S.th.demo = x; }
     var t = !d ? '這裡是**示範**，我還沒接上 AI，所以只能回答事先寫好的題目。\n\n回到上一頁，點「示範題目」就能看到我怎麼講解。接上之後，任何題目都可以問我。' : b.act === 'again' ? d.g : b.act === 'quiz' ? d.z : b.id && b.text ? '示範先到這裡！接上 AI 之後，我會看你寫的答案，告訴你哪裡對、哪裡要再想想。' : d.a;
-    return new Promise(function (ok) { on({ id: 'demo' }); var i = 0; setTimeout(function go() { if (!S.th || S.v !== 'chat') return ok(); var n = 3 + Math.floor(Math.random() * 4); if (t.slice(i, i + 3) === '```') { n = t.indexOf('```', i + 3) + 3 - i; } on({ x: t.slice(i, i + n) }); i += n; if (i < t.length) setTimeout(go, n > 9 ? 420 : 34); else { on({ end: 1, subj: d ? d.s : '' }); ok(); } }, 1500); });
+    return new Promise(function (ok) { on({ id: 'demo' }); var th = S.th, Q = [], i = 0;
+      /* 先切好：文字一次 4 個字，整張圖算一塊 */
+      t.split(/(```[\s\S]*?```)/).forEach(function (p) { if (p.slice(0, 3) === '```') Q.push(p.slice(0, 5), p.slice(5)); else for (var k = 0; k < p.length; k += 4) Q.push(p.slice(k, k + 4)); });
+      setTimeout(function go() { if (S.th !== th || S.v !== 'chat') return ok(); var c = Q[i++]; on({ x: c }); if (i < Q.length) setTimeout(go, c.slice(0, 3) === '```' ? 420 : 34); else { on({ end: 1, subj: d ? d.s : '' }); ok(); } }, 1500); });
   }
 
   /* ---------- 共用畫面 ---------- */
