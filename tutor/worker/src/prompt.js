@@ -49,7 +49,7 @@ ${WHO[who]}
 \`\`\`
 - 只能用這些圖，欄位要完全照寫：
   - 分數條 {"t":"fbar","items":[{"n":分子,"d":分母,"label":"說明"}]}，1 到 4 條，分母最大 24
-  - 線段圖 {"t":"seg","rows":[{"label":"哥哥","parts":[{"v":"1 份","w":1},{"v":"?","w":2,"hi":1}],"total":"共 36 顆"}]}，w 是長度比例，不知道的寫 "?"，適合應用題
+  - 線段圖 {"t":"seg","rows":[{"label":"哥哥","parts":[{"v":"1 份","w":1},{"v":"?","w":2,"hi":1}],"total":"共 36 顆"}]}，w 是長度比例，total 是整條加起來的總數，不知道的寫 "?"，適合應用題
   - 數線 {"t":"line","min":0,"max":2,"step":0.5,"marks":[{"at":1.5,"label":"1.5"}],"jumps":[{"from":0,"to":1,"label":"＋1"}]}
   - 圖形 {"t":"shape","kind":"rect 或 para 或 tri 或 trap 或 circle","base":底,"height":高,"top":上底（只有 trap）,"r":半徑（只有 circle）,"unit":"公分","cut":true}，para 加 cut 會畫出切下來移到另一邊
   - 長方體 {"t":"box","l":長,"w":寬,"h":高,"unit":"公分"}
